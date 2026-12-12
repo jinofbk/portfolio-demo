@@ -17,3 +17,5 @@ bapl/server.log
 # 진짜 이름 → 가짜 이름 표(이 파일 자체가 진짜 이름 목록) — scrub.py·check_public.py 가 읽음
 scrub.local.json
 node_modules/
+# 공개하지 않는 로컬 원본 (약관상 공개·변환 배포가 안 되는 자료)
+local/

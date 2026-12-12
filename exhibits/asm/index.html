@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>조립 순서 보기 — 김성진 전시관</title>
+  <meta name="description" content="부품을 어떤 순서로 끼워야 서로 막히지 않는지, 직접 만든 검사 프로그램이 한 단계씩 확인한 조립 순서를 3D로 넘겨 봅니다." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap" />
+  <script src="../shell.js" data-name="조립 순서 보기" data-note="직접 설계한 버튼박스 케이스 · 조립 순서는 충돌 검사로 확인" data-short="직접 설계"></script>
+  <style>
+    /* 전시관 첫 화면과 같은 검은 종이. 3D 색도 여기 변수에서 읽는다(main.js css()) */
+    :root { color-scheme: dark; --paper: #0e0e0d; --ink: #ecebe6; --soft: #a9a8a2; --edge: #262624; --btn: #3a3a37; --try: #ffd84a;
+      --stage: #1b1c1e; --frame: #9aa4ad; --part: #c9c2b2; --fastener: #6d7378; --glass: #9fd3e6; --now: #ff8a2a; --ghost: #8a8984; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif; }
+    .asm { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: calc(100dvh - var(--museum-band)); }
+    .stage { position: relative; min-height: 0; }
+    #view { position: absolute; inset: 0; }
+    #view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #loading { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: var(--stage); color: var(--soft); }
+    #loading[hidden] { display: none; }
+    .panel { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-left: 1px solid var(--edge); overflow-y: auto; }
+    h1 { margin: 0; font-size: 24px; }
+    .panel p { margin: 0; word-break: keep-all; }
+    .what, .origin, .how { color: var(--soft); font-size: 14px; }
+    #lead { font-weight: 500; }
+    .count { font: 500 14px "IBM Plex Mono", Consolas, monospace; color: var(--soft); }
+    .count b { color: var(--ink); font-size: 22px; }
+    #step { width: 100%; accent-color: var(--now); min-height: 32px; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .btns2 { display: flex; gap: 8px; flex-wrap: wrap; }
+    .panel button { font: inherit; font-size: 14px; min-height: 44px; padding: 0 12px; cursor: pointer; border: 1px solid var(--btn); background: transparent; color: var(--ink); }
+    .panel button:disabled { opacity: .4; cursor: default; }
+    .panel button[aria-pressed="true"] { border-color: var(--now); color: var(--now); }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--try); outline-offset: 2px; }
+    #text { min-height: 4.8em; padding: 12px 14px; border-left: 3px solid var(--now); background: var(--stage); }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--soft); }
+    .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+    @media (max-width: 760px) {
+      .asm { display: block; height: auto; }
+      .stage { height: 52dvh; position: sticky; top: var(--museum-band); z-index: 1; }
+      .panel { border-left: 0; border-top: 1px solid var(--edge); padding: 14px 16px 28px; gap: 12px; }
+      h1 { font-size: 20px; }
+      #text { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="asm">
+    <section class="stage" aria-label="3D 조립 화면">
+      <div id="view"></div>
+      <p id="loading">불러오는 중…</p>
+    </section>
+    <aside class="panel">
+      <h1 id="title">조립 순서 보기</h1>
+      <p class="what">부품을 어떤 순서로 끼워야 서로 막히지 않는지, 직접 만든 검사 프로그램이 한 단계씩 확인했습니다.</p>
+      <p id="lead"></p>
+      <div class="count"><b id="n">1</b> / <span id="total">…</span> 단계</div>
+      <input type="range" id="step" min="1" max="1" value="1" aria-label="조립 단계" />
+      <div class="btns"><button type="button" id="prev">◀ 이전</button><button type="button" id="play" aria-pressed="false">▶ 자동</button><button type="button" id="next">다음 ▶</button></div>
+      <p id="text" aria-live="polite"></p>
+      <div class="btns2"><button type="button" id="again">움직임 다시 보기</button><button type="button" id="last">마지막 단계로</button></div>
+      <div class="legend"><span><i style="background: var(--now)"></i>지금 넣는 부품</span><span><i style="background: var(--frame)"></i>이미 넣은 부품</span><span><i style="background: var(--ghost); opacity: .4"></i>앞으로 넣을 부품</span></div>
+      <p class="how">끌어서 돌리기 · 휠이나 두 손가락으로 확대 · 키보드 ← →</p>
+      <p class="origin" id="origin"></p>
+    </aside>
+  </main>
+  <script type="importmap">{ "imports": { "three": "../../vendor/three-0.170.0/three.module.min.js", "three/addons/": "../../vendor/three-0.170.0/addons/" } }</script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

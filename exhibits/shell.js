@@ -19,10 +19,11 @@
     band.innerHTML =
       '<a>← 전시관</a>' +
       "<b></b>" +
-      '<span class="note"><i class="long"></i><i class="short">가짜 데이터</i></span>' +
+      '<span class="note"><i class="long"></i><i class="short"></i></span>' +
       '<button type="button">처음으로</button>';
     band.querySelector("a").href = home;
     band.querySelector(".note .long").textContent = note;
+    band.querySelector(".note .short").textContent = me.dataset.short || "가짜 데이터";
     var b = band.querySelector("b");
     b.textContent = name;
     b.insertAdjacentHTML("beforeend", '<i class="long"> 전시 중</i>');

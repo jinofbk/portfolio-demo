@@ -22,13 +22,16 @@ PAGES = [("harness_a", "하루의 업무가 일일보고로", "견적 메일·�
          ("tabrip", "탭 영상 → 악보", "유튜브 기타 탭 영상을 연주할 Guitar Pro 악보로 (개인 프로젝트, 숫자는 실제 산출)"),
          ("ocr", "악보 사진 → 악보 파일", "종이 악보를 손으로 입력하기 힘들어서 만든 프로그램: 폰으로 찍으면 악보 파일이 됨 (개인 프로젝트, 요약 데모)"),
          ("b2b", "현장 IP 관리 앱", "PC 설치·교체·유지보수용 CRM, 코딩 공부 없이 Gemini CLI로 만든 첫 앱의 실제 화면 (데이터는 가상)")]
+# 영상 없이 체험만 있는 전시물: (폴더, 이름, 설명). 목록 그림은 img/preview_<폴더>.jpg (360x640)
+NO_VIDEO = [("asm", "조립 순서 보기", "직접 설계한 게임용 버튼박스 케이스를 3D로 한 단계씩 조립해 봄. 뚜껑을 덮을 때 버튼 뒷부분이 기판에 닿지 않는지 충돌 검사로 확인 (개인 실험)")]
 VARIANTS = [("harness_b", "전후 비교", "견적서 입력·메일 정리·보고를 전후로 비교합니다."),
             ("harness_c", "확인과 결재", "사람이 확인하는 지점을 따라갑니다.")]
 # 전시관 분야(이 순서로 보임). 전시물이 없는 분야는 칸을 만들지 않는다
 HALLS = [("업무 도구", ("harness_a", "bapl", "b2b", "harness", "forms", "cad", "imp", "dl", "excel")),
-         ("음악", ("tabrip", "ocr"))]
+         ("음악", ("tabrip", "ocr")),
+         ("설계 실험", ("asm",))]
 # 직접 만져 보는 전시물: 영상 페이지 → exhibits/ 아래 폴더. 대표 카드 화면은 img/shot_<폴더>.jpg (capture_shots.py 로 찍음)
-LIVE = {"bapl": "buyflow", "forms": "facility"}
+LIVE = {"bapl": "buyflow", "forms": "facility"} | {k: k for k, *_ in NO_VIDEO}
 # 맨 위 대표 체험 카드 1~2개: (영상 페이지, 카드 설명). 고르려면 이 줄만 바꾼다 — 1개면 전체 폭
 FEATURED = [("bapl", "주문한 물건이 지금 어디쯤인지 보려고 직접 만든 웹앱. 발주부터 입고까지 미션을 따라 눌러 봅니다."),
             ("forms", "목록 한 번 적으면 제출 서류가 채워지고 측정기 검사 기한도 챙깁니다. 미션을 따라 눌러 봅니다.")]
@@ -54,9 +57,11 @@ for page, *_ in PAGES + VARIANTS:
     shutil.copy(HERE / "out" / "video" / f"{page}.mp4", DOCS / "video" / f"{page}.mp4")
 
 INFO = {page: (name, desc) for page, name, desc in PAGES}
-for page in INFO:  # 영상 포스터(첫 장면)
+for page in INFO:  # 영상 포스터(첫 장면). 영상 없는 전시물의 목록 그림은 img/ 에 있어 위에서 이미 복사됨
     with Image.open(HERE / "out" / "cards" / f"{page}_1.png") as im:
         im.resize((360, 640), Image.Resampling.LANCZOS).convert("RGB").save(DOCS / "img" / f"preview_{page}.jpg", quality=88)
+INFO |= {page: (name, desc) for page, name, desc in NO_VIDEO}
+VIDEO = {page for page, *_ in PAGES}
 if (HERE / "exhibits").exists():  # 직접 만져 보는 전시물(공통 띠 shell.css·shell.js 포함)
     shutil.copytree(HERE / "exhibits", DOCS / "exhibits")
 
@@ -94,14 +99,16 @@ def row(page, hall):
     if page in VARIANT_OF:
         more = '<small>다른 구성: ' + " · ".join(f'<a href="{p}.html">{n}</a>' for p, n, _ in VARIANT_OF[page]) + '</small>'
     live = f'<a class="tag" href="exhibits/{LIVE[page]}/" aria-label="{name} 체험해 보기">체험</a>' if page in LIVE else ""
-    return f'''      <li data-hall="{hall}" data-live="{int(page in LIVE)}">
+    href, v = (f"{page}.html", '<span class="v" aria-hidden="true">영상 →</span>') if page in VIDEO else (f"exhibits/{LIVE[page]}/", "")
+    return f'''      <li data-hall="{hall}" data-live="{int(page in LIVE)}" data-video="{int(page in VIDEO)}">
         <img src="img/preview_{page}.jpg" width="54" height="96" alt="" loading="lazy">
-        <span class="txt"><a class="main" href="{page}.html">{name}</a><span>{desc}</span>{more}</span>
-        <span class="end">{live}<span class="v" aria-hidden="true">영상 →</span></span></li>'''
+        <span class="txt"><a class="main" href="{href}">{name}</a><span>{desc}</span>{more}</span>
+        <span class="end">{live}{v}</span></li>'''
 
 
 ALL = [p for _, pages in HALLS for p in pages]
 n_live = sum(p in LIVE for p in ALL)
+n_video = sum(p in VIDEO for p in ALL)
 # 묶음 안에서 체험 되는 줄을 위로 (나머지 순서는 그대로)
 halls = "\n".join(f'''  <div class="hall" data-hall="{hall}">
     <h3>{hall}<small>{len(pages)}점</small></h3>
@@ -111,7 +118,7 @@ halls = "\n".join(f'''  <div class="hall" data-hall="{hall}">
   </div>''' for hall, pages in HALLS)
 pick = lambda group, label, opts: (f'<div role="group" aria-label="{label}">' +
                                    "".join(f'<button type="button" data-{group}="{k}" aria-pressed="{str(i == 0).lower()}">{t}</button>' for i, (k, t) in enumerate(opts)) + '</div>')
-filters = (pick("kind", "보는 방법", [("all", f"전체 {len(ALL)}"), ("live", f"체험만 {n_live}"), ("video", f"영상만 {len(ALL)}")]) +
+filters = (pick("kind", "보는 방법", [("all", f"전체 {len(ALL)}"), ("live", f"체험만 {n_live}"), ("video", f"영상만 {n_video}")]) +
            pick("hall", "분야", [("all", "모든 분야")] + [(h, h) for h, _ in HALLS]))
 (DOCS / "index.html").write_text(HEAD + f'''<title>김성진 전시관</title>
 <meta name="description" content="반복 업무를 자동으로 바꾼 앱부터 음악 도구까지, 직접 만든 것들을 모은 전시관.">
@@ -189,7 +196,7 @@ footer a {{ color: inherit }}
   <header class="site"><a href="https://jinofbk.com/">김성진</a><span>jinofbk.com/portfolio-demo</span></header>
   <section class="top">
     <div><h1>전시관</h1><p>반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p></div>
-    <figure class="count">{pixel_number(len(ALL), f"전시물 {len(ALL)}점")}<figcaption>전시물 {len(ALL)}점 · 체험 {n_live} · 영상 {len(ALL)}</figcaption></figure>
+    <figure class="count">{pixel_number(len(ALL), f"전시물 {len(ALL)}점")}<figcaption>전시물 {len(ALL)}점 · 체험 {n_live} · 영상 {n_video}</figcaption></figure>
   </section>
   <section aria-labelledby="feat-h">
     <div class="head"><h2 id="feat-h">대표 체험 전시물</h2><span>데이터는 모두 가짜이고, 위쪽 띠의 "처음으로"를 누르면 처음 상태로 돌아갑니다.</span></div>
@@ -218,7 +225,7 @@ footer a {{ color: inherit }}
     document.querySelectorAll(".hall").forEach(function (h) {{
       var n = 0;
       h.querySelectorAll("li").forEach(function (li) {{
-        var ok = (cur.kind !== "live" || li.dataset.live === "1") && (cur.hall === "all" || li.dataset.hall === cur.hall);
+        var ok = (cur.kind !== "live" || li.dataset.live === "1") && (cur.kind !== "video" || li.dataset.video === "1") && (cur.hall === "all" || li.dataset.hall === cur.hall);
         li.hidden = !ok; if (ok) n++;
       }});
       h.hidden = !n; h.querySelector("h3 small").textContent = n + "점"; any = any || n > 0;

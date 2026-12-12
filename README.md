@@ -40,6 +40,7 @@
 - `tabrip.html` — 유튜브 기타 탭 영상을 Guitar Pro 악보로 바꾸는 tab-ripper(개인 프로젝트). 첫 장면의 링크 붙여넣기 앱은 구상안, 숫자는 실제 산출
 - `b2b.html` — PC 교체 현장의 IP·프린터·백업을 기록하는 my-b2b-apps(AI 에이전트와 만든 첫 앱)의 실제 화면. `b2b/seed.js` 가 가상 고객사를 localStorage 에 넣고 `b2b/capture.py` 가 폰 폭으로 찍음(폰 폭에서 꺾이는 곳만 캡처용 CSS 로 덮음, 앱 코드는 그대로)
 - `ocr.html` — score-ocr(개인 프로젝트, 저장소 비공개)의 4장면 데모. 실제 판독 MusicXML의 음표 편집 → 빠진 마지막 음 비교 → 여러 판독의 선택 기준 → 별도 왈츠 검증 기록. 하바네라 1883년 판 스캔과 촬영 효과를 공개 시연에 사용하며, 보정 장면은 설명용임을 표시. 부록에서 음높이 전후 비교와 MusicXML 다운로드 가능. 자료·선택 규칙·측정 범위는 [ocr/DEMO_NOTES.md](ocr/DEMO_NOTES.md).
+- `exhibits/asm/` — 체험만 있는 전시물(영상 없음, 전시관 "설계 실험"). ETS2 버튼박스 케이스(직접 설계)를 3D로 한 단계씩 조립해 봄. `C:/Programming/tools/cad-venv/Scripts/python.exe -X utf8 exhibit-src/asm/buttonbox.py` 가 옆 폴더 pcb-lab 의 KiCad 기판 파일을 읽어 build123d 로 몸체를 짓고, 걸음마다 0.5 mm 씩 옮기며 겹치는 부피를 재는 충돌 검사를 통과해야 `buttonbox.glb`·`buttonbox.json` 을 씀. 버튼 자리는 pcb-lab 피그마 배치도(1px=1mm), 하이박스 크기·스위치 뒤 깊이는 실측, 나사·와셔·바닥·일부 스위치 깊이는 어림값(스크립트 EST 절). 화면(`index.html`·`main.js`)은 빌드 없이 `vendor/three-0.170.0` 을 importmap 으로 씀
 - `demo.css` · `demo.js` — 공용 스타일과 재생 (장면 길이 = 애니메이션이 끝나는 시각 + 3.5초)
 - `sfx.py` — 영상 효과음(numpy 합성, 음원 파일 없음). 소리 시각은 `demo.js` 의 클래스별 기본표, 요소의 `data-sfx="소리"`·`data-sfx-at="초:소리 ..."`
 - `bgm/` — 직접 쓴 배경음 후보(MIDI). `bgm/compose.py` 가 멜로디·코드로 `uke_whistle`(우쿨렐레+휘파람)·`marimba_shuffle`(마림바 셔플)·`musicbox_waltz`(오르골 왈츠) 전곡(약 95–107초)을 만듦. 저작권 걱정 없음
@@ -116,7 +117,7 @@ A MP4는 효과음 + 배경음 `bgm/pop_xylo.mid`(A장조 광고 팝, 전주·A�
 0. harness 광고형 시안 고르기(11-08 사용자: "일을 쉽게 처리하고 있다는 걸 광고하는 느낌"). `harness_a.html`(하루 압축, 결과 먼저·큰 시계)·`harness_c.html`(누른 횟수 0→3) 초안 6장면씩, 카드만 찍음·영상 없음. B(전후 대비)는 예전 손작업 시간 세 개(견적서 입력·메일 첨부 정리·일일보고)를 사용자에게 받아야 만듦. 이 편만 "문제 먼저" 원칙 예외. 고른 판이 `harness.html` 을 대체하면 `build_site.py` PAGES 문구도 바꿈. C의 "누른 횟수"는 사진 보내기를 안 셈(문구 결정 대기). 아티팩트 도구가 있는 세션에서 이어 갈 것.
 1. 화면 글 다시 쓰기, 위 표의 "다시 쓸 편" 순서대로(남은 것: cad → excel). 한 편 고치면 그 칸을 "다시 씀(커밋)"으로 바꿉니다. 기준: 처음 보는 사람이 화면만 보고 이해, 장면마다 무슨 문제인지 먼저, 업계 약어·검사 용어(PASS 등)·설명 없는 점수는 빼거나 일상어로, 숫자는 장면당 하나.
 2. 검사: 카드 PNG 만 모델(Opus·Haiku)에게 보여 주고 정답 기준이 있는 문제를 풀게 해 틀린 문항을 찾기(자기 보고 "모르는 단어"는 늘 뭔가를 채워 넣어 쓸모없었음). `quiz.py submit|wait|grade <편>`(문항·정답 기준은 파일 안 `QUESTIONS`, 기준은 사용자가 확인한 것만), 결과는 `out/quiz/<편>/report.md`. 객관식 1번 오답은 `quiz.py order <편>` 으로 재확인(보기 1·2 바꾼 판 + 원순서에 이유 요구, Haiku 3회씩) — harness·forms 는 6/6 화면 탓 아님, imp 는 순서를 바꿔도 늘 2번이라 위치 편향(`out/quiz/imp/q1_order.jsonl`). 편을 다시 쓸 때마다 그 편 문항을 `QUESTIONS` 에 추가하고 돌림(cad·excel 은 아직 문항 없음).
-3. 새 편 3D 조립 검사기(cad-lab, 미스미 inCAD 공개 예제만, three.js + 가짜 커서, 주인공은 AI 제안을 "여기서 걸립니다"로 거부하는 검사기 — 창문 빼기, 문 젖히다 볼트 머리에 걸림). 첫 작업은 헤드리스 크롬에서 WebGL 화면이 찍히는지 확인.
+3. 새 편 3D 조립 검사기(three.js + 가짜 커서, 주인공은 AI 제안을 "여기서 걸립니다"로 거부하는 검사기). 외부 CAD 예제는 약관상 못 씀(12-12) → 직접 설계한 버튼박스 케이스(`exhibits/asm`)로. 첫 작업은 헤드리스 크롬에서 WebGL 화면이 찍히는지 확인.
 
 ### 하면 안 되는 것
 
