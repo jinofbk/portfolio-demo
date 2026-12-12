@@ -28,9 +28,13 @@ body { padding-top: var(--museum-band) !important; }
   background: #17212B; color: #E3E7E0; font: 14px/1.55 "IBM Plex Sans KR", "Malgun Gothic", sans-serif; box-shadow: 0 12px 36px rgba(0, 0, 0, .35); }
 .mt-spot[hidden], .mt-card[hidden] { display: none !important; }
 .mt-spot.full { inset: 0; border-radius: 0; box-shadow: none; animation: none; background: rgba(10, 15, 20, .45); }
-.mt-card.mid { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); width: 360px; }
-.mt-card.dock { left: 10px !important; right: 10px; bottom: 10px; top: auto !important; width: auto; }
-.mt-card.dock.up { bottom: auto; top: calc(var(--museum-band) + 10px) !important; }
+/* 카드 자리(data-pos): 시작 카드만 가운데, 나머지는 구석 하나에 고정 — 내용만 바뀐다 */
+.mt-card[data-pos="mid"] { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 360px; }
+.mt-card[data-pos="br"] { right: 20px; bottom: 20px; }
+.mt-card[data-pos="tr"] { right: 20px; top: calc(var(--museum-band) + 12px); }
+.mt-card[data-pos="bl"] { left: 20px; bottom: 20px; }
+.mt-card[data-pos="dock"] { left: 10px; right: 10px; bottom: 10px; width: auto; }
+.mt-card[data-pos="dockup"] { left: 10px; right: 10px; top: calc(var(--museum-band) + 10px); width: auto; }
 .mt-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .mt-n { color: #FFD84A; font-weight: 700; font-size: 12px; white-space: nowrap; }
 .mt-dots { display: flex; gap: 4px; flex: 1; }
@@ -47,6 +51,6 @@ body { padding-top: var(--museum-band) !important; }
 .mt-wait { color: #98A2AA; font-size: 12px; }
 .mt-wait::before { content: "👆 "; }
 .mt-card.ok { box-shadow: 0 0 0 3px #4ADE80, 0 12px 36px rgba(0, 0, 0, .35); }
-.mt-card.ok .mt-wait { color: #4ADE80; }
+.mt-card.ok .mt-wait { color: #4ADE80; font-size: 14px; font-weight: 700; }
 .mt-card.ok .mt-wait::before { content: "✓ "; }
 @media (prefers-reduced-motion: reduce) { .mt-spot { animation: none; } }

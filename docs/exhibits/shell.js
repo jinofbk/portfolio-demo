@@ -57,6 +57,8 @@
 
   window.museumTour = function (def) {
     var steps = def.steps, st = load(), spot, card, timer, lastTarget, entered = -1;
+    var posKey = "museum-tour-pos:" + name, pos = null;   // 페이지가 새로 떠도(바이플로우) 같은 구석에
+    try { pos = sessionStorage.getItem(posKey); } catch (e) {}
     function pick(t) {
       if (!t) return null;
       var el = typeof t === "function" ? t() : document.querySelector(t);
@@ -102,6 +104,7 @@
       place();
     }
     function place() {
+      if (card.classList.contains("ok")) { spot.style.display = "none"; return; }   // 완료 표시 중: 끝난 곳 강조는 끄고 카드는 제자리
       var s = steps[st.i], el = pick(s.target);
       if (el !== lastTarget) {   // 화면 밖에 있을 때만 굴린다 (큰 칸을 center 로 굴리면 앱 바깥 문서까지 밀린다)
         lastTarget = el;
@@ -113,27 +116,44 @@
       if (!el && !s.target) {   // 짚을 곳이 없는 카드(시작·끝 안내) — 화면 전체를 어둡게 깔아 카드에 눈이 가게
         spot.className = "mt-spot full"; spot.style.display = "block";
         spot.style.left = spot.style.top = spot.style.width = spot.style.height = "";
+      } else if (!el) spot.style.display = "none";
+      if (el) {
+        var r = el.getBoundingClientRect(), pad = 6;
+        spot.style.display = "block";
+        spot.style.left = r.left - pad + "px"; spot.style.top = r.top - pad + "px";
+        spot.style.width = r.width + pad * 2 + "px"; spot.style.height = r.height + pad * 2 + "px";
       }
-      if (!el) { if (s.target) spot.style.display = "none"; card.className = "mt-card " + (phone ? "dock" : "mid"); card.style.left = card.style.top = ""; return; }
-      var r = el.getBoundingClientRect(), pad = 6;
-      spot.style.display = "block";
-      spot.style.left = r.left - pad + "px"; spot.style.top = r.top - pad + "px";
-      spot.style.width = r.width + pad * 2 + "px"; spot.style.height = r.height + pad * 2 + "px";
-      if (phone) { card.className = "mt-card dock" + (r.top > innerHeight * 0.55 ? " up" : ""); card.style.left = card.style.top = ""; return; }
-      card.className = "mt-card";
-      var cw = card.offsetWidth, ch = card.offsetHeight, gap = 14;
-      var top = r.bottom + gap + ch < innerHeight ? r.bottom + gap : r.top - gap - ch;
-      if (top < 44) top = Math.min(innerHeight - ch - 12, Math.max(44, r.top));   // 위아래 다 모자라면 옆으로
-      var left = Math.min(innerWidth - cw - 12, Math.max(12, r.left));
-      if (top === r.top || (top < r.bottom && top + ch > r.top)) left = r.right + gap + cw < innerWidth ? r.right + gap : Math.max(12, r.left - gap - cw);
-      card.style.left = left + "px"; card.style.top = top + "px";
+      // 카드 자리는 구석 하나로 고정하고 내용만 바꾼다 — 짚을 곳을 가릴 때만 다음 구석으로 옮기고, 옮긴 자리는 계속 쓴다
+      if (st.i === 0 && !el && !phone) { card.dataset.pos = "mid"; return; }   // PC 시작 카드만 가운데
+      var order = phone ? ["dock", "dockup"] : ["br", "tr", "bl"];
+      if (order.indexOf(pos) < 0) pos = order[0];
+      card.dataset.pos = pos;
+      if (!el || r.width * r.height > innerWidth * innerHeight * 0.35) return;   // 큰 칸은 어디 둬도 겹친다 — 그대로
+      var pr = { left: r.left - 8, right: r.right + 8, top: r.top - 8, bottom: r.bottom + 8 };
+      if (!hit(card.getBoundingClientRect(), pr)) return;
+      for (var k = 0; k < order.length; k++) {
+        card.dataset.pos = order[k];
+        if (!hit(card.getBoundingClientRect(), pr)) { pos = order[k]; try { sessionStorage.setItem(posKey, pos); } catch (e) {} return; }
+      }
+      card.dataset.pos = pos;   // 다 겹치면 원래 자리
     }
+    function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
     function go(i) { st.i = Math.max(0, Math.min(steps.length - 1, i)); st.mem = {}; save(st.i, st.mem); entered = -1; render(); }
     function tick() {
       var s = steps[st.i];
       if (s.done) {
         var ok = false; try { ok = s.done(st.mem || {}); } catch (e) {}
-        if (ok) { card.classList.add("ok"); var w = card.querySelector(".mt-wait"); if (w) w.textContent = "잘했어요!"; clearInterval(timer); setTimeout(function () { go(st.i + 1); timer = setInterval(tick, 300); }, 650); return; }
+        if (ok) {   // 완료 표시는 놓치지 않게 1.6초 — 그동안 카드는 제자리
+          card.classList.add("ok"); spot.style.display = "none"; var w = card.querySelector(".mt-wait"); if (w) w.textContent = "잘했어요! 다음 미션으로";
+          // 진행(다음 미션의 init 포함)은 바로 저장한다 — 1.6초 안에 다른 화면으로 가거나 다음 미션을 먼저 해 버려도 놓치지 않게.
+          // 화면 내용만 1.6초 뒤에 바꾼다
+          var next = st.i + 1, ns = steps[next], mem = {};
+          if (ns.init) { mem = ns.init() || {}; mem._in = 1; }
+          save(next, mem);
+          clearInterval(timer);
+          setTimeout(function () { card.classList.remove("ok"); st.i = next; st.mem = mem; entered = -1; render(); timer = setInterval(tick, 300); }, 1600);
+          return;
+        }
       }
       var hasGo = !!card.querySelector(".mt-go"), need = !!(s.go && !pick(s.target));
       if (hasGo !== need) render(); else place();
