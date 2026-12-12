@@ -6,6 +6,7 @@
   var on = function (label) { var b = q(".dk-navi.on"); return !!b && b.textContent.trim().indexOf(label) === 0; };
   var goNav = function (label) { return function () { var m = q(".modal-close"); if (m) m.click(); var b = navi(label); if (b) b.click(); }; };
   var SAVED = "fac-tour-saved", CHIP = "fac-tour-chip";
+  var seenStk = false;   // 스티커 미리보기를 한 번 열었는지 (한 페이지 앱이라 새로 뜨지 않는 한 남는다)
   // 상세의 [저장]을 실제로 눌렀는지 (저장하면 상세가 바로 닫혀서 화면만으로는 저장/닫기를 못 가른다), 비교 칩을 직접 눌렀는지
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".modal-actions .btn.primary");
@@ -19,7 +20,7 @@
     text: "측정기·생산설비 수십 대의 교정 기한, 인증, 정부에 내는 직접생산확인 서류를 한곳에서 챙기는 앱입니다. 데이터는 모두 가짜입니다. 해 볼 일을 하나 고르세요." };
 
   if (PHONE) {   // 폰 화면은 현장에서 설비를 찾아보는 다른 화면 — 비교·재교정 차트가 없다
-    museumTour({ intro: { title: intro.title, text: intro.text + " 설비 비교·재교정 일정 미션은 PC 화면에서 열립니다." }, tours: [
+    museumTour({ intro: { title: intro.title, text: intro.text + " 나머지 미션(설비 비교·재교정 일정·KC 스티커·계산서 점검)은 PC 화면에서 열립니다." }, tours: [
       { id: "phone", title: "폰 화면 둘러보기", desc: "현장에서 설비를 찾아보고 사진을 올리는 화면입니다.",
         steps: [
           { title: "곧 만료되는 것부터",
@@ -109,6 +110,62 @@
           done: function () { return !!q(".modal .id-line"); } },
         { title: "재교정 일정 끝 🎉",
           text: "1년치 교정 일정을 한 화면에서 봤습니다. 같은 달에 몰린 설비는 '갱신 묶음' 탭에서 한 번에 맡길 묶음으로 볼 수 있습니다." }
+      ] },
+
+    { id: "sticker", title: "KC 스티커 번호 내주기", desc: "제품에 붙일 KC 스티커 번호를 겹치지 않게 내주고, 스티커 뭉치를 넘긴 곳을 남깁니다.",
+      steps: [
+        { title: "KC 시리얼 열기",
+          text: "전기 제품에는 KC 인증 스티커를 붙이고, 스티커마다 일련번호가 하나씩 들어갑니다. 번호가 겹치면 안 되니 여기서만 내줍니다. 메뉴의 'KC 시리얼'을 누르세요.",
+          target: function () { return navi("KC 시리얼"); }, go: goNav("KC 시리얼"), goLabel: "KC 시리얼로",
+          done: function () { return on("KC 시리얼"); } },
+        { title: "어느 제품의 스티커인지",
+          text: "'새로 발급'의 라벨 칸에서 제품 하나를 고르세요. 그 아래에 이번에 찍힐 첫 번호가 나옵니다. 번호는 제품 종류마다 이어서 매겨집니다.",
+          target: ".sr-form > select", go: goNav("KC 시리얼"), goLabel: "KC 시리얼로",
+          done: function () { return !!q(".sr-preview"); } },
+        { title: "번호 내주기",
+          text: "수량은 그대로 두거나 몇 장으로 바꾸고 '발급'을 누르세요. 확인 창이 뜨면 확인을 누릅니다. 한 번 나간 번호는 제품에 붙는 표시라 되돌리지 않습니다.",
+          target: function () { return [].filter.call(document.querySelectorAll(".sr-issue .sr-actions .btn.primary"), function (b) { return /발급/.test(b.textContent); })[0]; },
+          go: goNav("KC 시리얼"), goLabel: "KC 시리얼로",
+          done: function () { return !!q(".sr-last"); } },
+        { title: "스티커 모양 보기",
+          text: "방금 받은 번호대 옆의 '미리보기'를 누르면 실제로 찍힐 스티커가 나옵니다. 장마다 번호가 하나씩 올라갑니다. 다 봤으면 오른쪽 위 ×로 닫으세요.",
+          target: function () { return q(".pv-modal .pv-grid") || q(".sr-last button.btn-sm:not(.primary)"); },
+          done: function () { if (q(".pv-modal")) seenStk = true; return seenStk && !q(".pv-modal"); } },
+        { title: "뭉치를 넘겼다고 남기기",
+          text: "발급 이력 맨 위 줄(방금 낸 번호)의 '인계'를 누르세요. 스티커를 받은 업체 이름을 아무거나 적고 '인계 기록'을 누른 뒤 확인합니다. 이 기록이 있어야 나중에 번호만 보고 어느 현장으로 갔는지 찾습니다.",
+          target: function () {
+            if (q(".pv-modal")) return q(".pv-modal .modal-close");
+            var tr = q(".sr-issue tr.sr-trace");
+            if (tr) { var inp = tr.querySelector(".sr-form input"); return inp && !inp.value.trim() ? inp : tr.querySelector(".btn.primary"); }
+            return [].filter.call(document.querySelectorAll(".sr-issue tbody tr:first-child .sr-dl button"), function (b) { return b.textContent.trim() === "인계"; })[0];
+          },
+          done: function () { return !!q(".sr-issue tbody tr:first-child td:nth-child(8) b"); } },
+        { title: "KC 스티커 끝 🎉",
+          text: "번호 내주기 → 스티커 확인 → 넘긴 곳 기록까지 해 봤습니다. 업체가 몇 장 붙이고 몇 장 버렸는지 '사용보고'로 받으면 '개체' 탭에서 번호마다 어디 있는지 보입니다." }
+      ] },
+
+    { id: "invoice", title: "원부자재 계산서 점검", desc: "직접생산 갱신에 낼 세금계산서가 1년을 넘긴 자재를 찾아 새 계산서 날짜로 고칩니다.",
+      steps: [
+        { title: "원부자재 열기",
+          text: "직접생산 확인을 갱신할 때는 부품을 실제로 사 왔다는 최근 1년 안의 세금계산서를 냅니다. 메뉴의 '원부자재'를 누르세요.",
+          target: function () { return navi("원부자재"); }, go: goNav("원부자재"), goLabel: "원부자재로",
+          done: function () { return on("원부자재"); } },
+        { title: "1년 넘은 계산서",
+          text: "빨간 줄은 마지막 계산서가 1년을 넘긴 자재입니다. 이대로면 갱신 서류에 못 넣습니다. 위의 칩에도 몇 건인지 나옵니다.",
+          target: ".mat-over", go: goNav("원부자재"), goLabel: "원부자재로" },
+        { title: "새 계산서로 고치기",
+          text: "얼마 전에 같은 자재를 또 샀다고 칩시다. 빨간 줄의 '편집'을 눌러 계산서일자를 이번 달 날짜로 바꾸고 '저장'을 누르세요.",
+          target: function () {
+            var save = q(".modal-actions .btn.primary");
+            if (save) return q(".modal input[type=date]") && !flag(SAVED) ? q(".modal input[type=date]") : save;
+            return q(".mat-over .btn-sm");
+          },
+          go: goNav("원부자재"), goLabel: "원부자재로",
+          init: clear(SAVED),
+          done: function () { return flag(SAVED) && !q(".modal") && !q(".mat-over"); } },
+        { title: "원부자재 끝 🎉",
+          text: "빨간 줄과 '1년초과' 칩이 사라졌습니다. 갱신철 전에 이 화면만 훑으면 어떤 자재의 계산서를 새로 받아야 하는지 바로 나옵니다.",
+          target: ".materials-page .summary" }
       ] }
   ] });
 })();

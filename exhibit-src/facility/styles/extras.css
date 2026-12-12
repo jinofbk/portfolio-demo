@@ -62,3 +62,9 @@ td.sr-over b { color: #067647; }
 .lp-fill.ok   { background: #e9f8f0; color: #067647; }
 .lp-fill.warn { background: #fff5e6; color: #9a5b00; }
 .lp-fill.bad  { background: #fdecec; color: #b42318; }
+
+/* 창 머리(제목 + ✕) — 라벨 인쇄·서식 편집 등 .modal-head 를 쓰는 창. 규칙이 없어 ✕ 가 제목 아래로 떨어져 있었다 */
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.modal-head h3 { margin: 0; }
+.modal-x { background: transparent; border: 0; font-size: 18px; color: var(--muted); width: 34px; height: 34px; border-radius: 8px; }
+.modal-x:hover { background: var(--surface-2); color: var(--text); }

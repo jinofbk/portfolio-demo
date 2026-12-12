@@ -1,7 +1,7 @@
 // 설비관리 전시용 가짜 서버. 원래 서버(FastAPI + SQLite)가 돌려주던 모양을 브라우저 메모리에서 흉내 낸다.
 // 데이터는 이 모듈이 처음 읽힐 때 seed.js 에서 만들고, 새로고침하면 처음으로 돌아간다(저장하지 않음).
 // 모양의 근거: 원래 저장소 scripts/routers/*.py · schema.py(v_equipments). 전시에 안 쓰는 기능은 BLOCKED 로 답한다.
-import { ME, PEOPLE, ITEMS, seedEquipments, AUDIT_SEED } from "./seed.js";
+import { ME, PEOPLE, ITEMS, seedEquipments, AUDIT_SEED, SERIAL_LABELS, SERIAL_PROJECTS } from "./seed.js";
 
 const DAY = 86400000;
 const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -340,14 +340,130 @@ on("PUT", "/materials/{id}", ({ p, body }) => { const m = db.materials.find(x =>
 on("DELETE", "/materials/{id}", ({ p }) => { db.materials = db.materials.filter(x => x.id !== Number(p.id)); return null; });
 on("GET", "/materials/{id}/files", () => ({ items: [] }));
 
-// 휴대폰 첫 화면이 읽는 KC 시리얼 현황(시리얼 기능 자체는 막음)
-// ponytail: KC 시리얼은 빈 목록만(라벨 인쇄·프린터가 본체라 전시에서 뺌). 보여 주려면 라벨·블록 가짜 데이터부터
-on("GET", "/serials/stats", () => ({ 상태별: {}, 발급가능라벨: 0, 타사수: 0, 최근발급: [], 제품군별: {}, 명의별: {}, 블록수: 0, 출고건수: 0 }));
-on("GET", "/serials/labels", () => ({ items: [], 명의목록: [], 제품군목록: [] }));
-on("GET", "/serials/blocks", () => ({ items: [] }));
-on("GET", "/serials/projects", () => ({ items: [], 명의별: {} }));
-on("GET", "/serials/units", () => ({ total: 0, items: [] }));
+// KC 시리얼(제품에 붙이는 KC 스티커 번호): 발급·인계·사용보고까지 가짜 데이터로. 인쇄·프린터·CSV 는 막음(미리보기는 api.js 가 화면 안에 그린다)
+// 번호는 {명의코드}-{제품군}-{YY}-{5자리}, 조합마다 어중간한 수에서 시작(원래 규칙)
+const YY = String(new Date().getFullYear() % 100).padStart(2, "0");
+const pad5 = (n) => String(n).padStart(5, "0");
+const serialOf = (l, n) => `${l.명의코드}-${l.제품군}-${YY}-${pad5(n)}`;
+const kcLabels = SERIAL_LABELS.map((l, i) => ({ id: i + 1, ...l, 가로mm: 70, 세로mm: 40, 규격확인: true, 발급중지: false, ezpx파일: null }));
+const kcNext = Object.fromEntries(kcLabels.map(l => [l.id, l.첫번호]));
+const kcBlocks = [];
+let nextBlock = 1;
+function issueBlock(l, 수량, extra = {}, t = Date.now()) {
+  const 시작n = kcNext[l.id]; kcNext[l.id] += 수량;
+  const prj = SERIAL_PROJECTS.find(p => p.code === extra.프로젝트코드);
+  const b = { id: nextBlock++, 라벨_id: l.id, 시작n, 수량, created_at: stamp(t), 발급자: extra.발급자 || "", 비고: extra.비고 || "",
+    프로젝트코드: prj ? prj.code : "", 프로젝트명: prj ? prj.name : "", 인쇄장수: extra.인쇄장수 || 0, 마지막인쇄: extra.인쇄장수 ? stamp(t + 3600e3) : null,
+    인계처: null, 인계일: null, 현장: null, 발주참조: null, 보고: null };
+  kcBlocks.unshift(b);
+  return b;
+}
+const kcLabel = (b) => kcLabels.find(l => l.id === b.라벨_id);
+function blockOut(b) {
+  const l = kcLabel(b), r = b.보고;
+  const 보고합 = r ? r.부착 + r.폐기 + r.반납 : 0;
+  return { id: b.id, 시작: serialOf(l, b.시작n), 끝: serialOf(l, b.시작n + b.수량 - 1), 범위: `${serialOf(l, b.시작n)} ~ ${serialOf(l, b.시작n + b.수량 - 1)}`,
+    개체수: b.수량, 수량: b.수량, 명의: l.명의, 명의코드: l.명의코드, 자사: l.자사, 모델명: l.모델명, 품명: l.품명, 인증번호: l.인증번호, 제품군: l.제품군,
+    가로mm: l.가로mm, 세로mm: l.세로mm, 규격확인: true, created_at: b.created_at, 발급자: b.발급자, 비고: b.비고, 프로젝트코드: b.프로젝트코드, 프로젝트명: b.프로젝트명,
+    인쇄횟수: b.인쇄장수 ? 1 : 0, 인쇄장수: b.인쇄장수, 마지막인쇄: b.마지막인쇄, 인쇄부족: b.인쇄장수 > 0 && b.인쇄장수 < b.수량,
+    인계처: b.인계처, 인계일: b.인계일, 현장: b.현장, 발주참조: b.발주참조, 보고됨: !!r, 보고합, 보고_부착: r?.부착, 보고_폐기: r?.폐기, 보고_반납: r?.반납, 보고일: r?.보고일,
+    보고밀림: !!b.인계처 && !r && (Date.now() - new Date(b.인계일).getTime()) / DAY > 30, 경고: null };
+}
+// 개체 = 블록의 낱장. 인계 전 '발급', 인계 뒤 '인계', 사용보고의 부착·폐기 수만큼 앞에서부터 '부착'·'폐기'
+function kcUnits() {
+  return kcBlocks.flatMap(b => {
+    const l = kcLabel(b), r = b.보고;
+    return Array.from({ length: b.수량 }, (_, k) => ({
+      id: b.id * 10000 + k, 블록_id: b.id, 시리얼: serialOf(l, b.시작n + k), 명의: l.명의, 명의코드: l.명의코드, 자사: l.자사, 모델명: l.모델명, 제품군: l.제품군,
+      상태: !b.인계처 ? "발급" : r && k < r.부착 ? "부착" : r && k < r.부착 + r.폐기 ? "폐기" : "인계",
+      제조일: b.created_at.slice(0, 7), 거래처: null, 출고일: null, 현장: b.현장, 공구: null, 설치위치: null }));
+  });
+}
+(function seedSerials() {
+  const [amp, spk] = kcLabels;
+  const b1 = issueBlock(amp, 20, { 발급자: "최도윤", 비고: "시민회관 방송앰프 납품분", 프로젝트코드: SERIAL_PROJECTS[0].code, 인쇄장수: 20 }, today0() - 41 * DAY + 10 * 3600e3);
+  Object.assign(b1, { 인계처: "한결조립", 인계일: plusDays(-40), 현장: "시민회관 방송설비 교체", 보고: { 부착: 18, 폐기: 1, 반납: 1, 보고일: plusDays(-12) } });
+  issueBlock(spk, 12, { 발급자: "정서연", 비고: "전시장 스피커 예비분", 인쇄장수: 12 }, today0() - 9 * DAY + 14 * 3600e3);
+})();
+const kcStats = () => {
+  const units = kcUnits(), by = (k) => units.reduce((a, u) => ((a[u[k]] = (a[u[k]] || 0) + 1), a), {});
+  return { 상태별: by("상태"), 발급가능라벨: kcLabels.length, 타사수: new Set(kcLabels.filter(l => !l.자사).map(l => l.명의)).size,
+    최근발급: kcBlocks.slice(0, 5).map(blockOut), 제품군별: by("제품군"), 명의별: by("명의코드"), 블록수: kcBlocks.length, 출고건수: 0 };
+};
+const kcBlock = (id) => kcBlocks.find(b => b.id === Number(id)) || fail(404, "블록 없음");
+
+on("GET", "/serials/stats", kcStats);
+on("GET", "/serials/labels", () => ({
+  items: kcLabels.map(l => ({ ...l, 다음번호: serialOf(l, kcNext[l.id]),
+    발급현황: kcUnits().filter(u => u.명의코드 === l.명의코드 && u.제품군 === l.제품군).reduce((a, u) => ((a[u.상태] = (a[u.상태] || 0) + 1), a), {}) })),
+  명의목록: [...new Set(kcLabels.map(l => l.명의))], 제품군목록: [...new Set(kcLabels.map(l => l.제품군))] }));
+on("GET", "/serials/blocks", () => ({ items: kcBlocks.map(blockOut) }));
+on("POST", "/serials/blocks", ({ body }) => {
+  const l = kcLabels.find(x => x.id === Number(body.라벨_id)) || fail(400, "라벨 서식이 없습니다");
+  const n = Number(body.수량);
+  if (!(n >= 1 && n <= 2000)) fail(400, "수량은 1~2000");
+  return blockOut(issueBlock(l, n, { 발급자: body.발급자 || ME.이름, 비고: body.비고, 프로젝트코드: body.프로젝트코드 }));
+});
+on("POST", "/serials/blocks/{id}/project", ({ p, body }) => {
+  const b = kcBlock(p.id), prj = SERIAL_PROJECTS.find(x => x.code === body.프로젝트코드);
+  Object.assign(b, { 프로젝트코드: prj ? prj.code : "", 프로젝트명: prj ? prj.name : "" });
+  return { 메시지: prj ? `사업을 ${prj.code} 로 지정했습니다` : "사업 지정을 뺐습니다" };
+});
+on("POST", "/serials/blocks/{id}/handover", ({ p, body }) => {
+  const b = kcBlock(p.id);
+  if (!(body.인계처 || "").trim()) fail(400, "인계처를 적으세요");
+  Object.assign(b, { 인계처: body.인계처.trim(), 인계일: body.인계일 || plusDays(0), 현장: body.현장 || null, 발주참조: body.발주참조 || null });
+  return { 메시지: `${b.수량}장을 '${b.인계처}' 로 넘긴 것으로 기록했습니다` };
+});
+on("POST", "/serials/blocks/{id}/handover/cancel", ({ p }) => {
+  Object.assign(kcBlock(p.id), { 인계처: null, 인계일: null, 현장: null, 발주참조: null, 보고: null });
+  return { 메시지: "인계 기록을 지웠습니다" };
+});
+on("POST", "/serials/blocks/{id}/report", ({ p, body }) => {
+  const b = kcBlock(p.id);
+  if (!b.인계처) fail(400, "인계 기록부터 남기세요");
+  b.보고 = { 부착: +body.부착 || 0, 폐기: +body.폐기 || 0, 반납: +body.반납 || 0, 보고일: body.보고일 || plusDays(0) };
+  return { 메시지: "사용보고를 저장했습니다" };
+});
+on("GET", "/serials/printer/status", () => fail(503, "전시관에는 라벨 프린터가 없습니다 — 발급 뒤 '미리보기'로 스티커 모양을 볼 수 있습니다"));
+on("GET", "/serials/projects", () => ({ items: SERIAL_PROJECTS,
+  명의별: Object.fromEntries(kcLabels.map(l => [l.명의코드, SERIAL_PROJECTS.filter(p => p.명의코드 === l.명의코드).map(p => p.code)])) }));
+on("GET", "/serials/units", ({ q }) => {
+  const t = (q.get("q") || "").toLowerCase();
+  const items = kcUnits().filter(u => (!q.get("제품군") || u.제품군 === q.get("제품군")) && (!q.get("명의코드") || u.명의코드 === q.get("명의코드"))
+    && (!q.get("상태") || u.상태 === q.get("상태")) && (!q.get("블록_id") || u.블록_id === Number(q.get("블록_id")))
+    && (!t || [u.시리얼, u.모델명, u.명의, u.현장].some(s => (s || "").toLowerCase().includes(t))));
+  return { total: items.length, items: items.slice(0, Number(q.get("limit")) || 300) };
+});
+// api.js 가 '미리보기' 창 대신 화면 안에 스티커를 그릴 때 쓰는 값
+export function stickerPreview(path) {
+  const m = /^\/serials\/blocks\/(\d+)\/preview(?:\?(.*))?$/.exec(path);
+  const b = m && kcBlocks.find(x => x.id === Number(m[1]));
+  if (!b) return null;
+  const l = kcLabel(b), mfg = new URLSearchParams(m[2] || "").get("mfg") || b.created_at.slice(0, 7);
+  return { ...blockOut(b), 제조년월: mfg, 시리얼들: Array.from({ length: b.수량 }, (_, k) => serialOf(l, b.시작n + k)) };
+}
 on("GET", "/serials/shipments", () => ({ items: [] }));
+
+// 설비 라벨(네임태그·관리카드·자산관리물표): 인쇄 항목과 QR 주소 후보. 인쇄 화면은 api.js 가 화면 안에 그린다
+const LABEL_FIELDS = [
+  ["mgmt", "관리번호", "both"], ["name", "설비명", "both"], ["model", "모델·규격", "both"], ["serial", "식별번호", "both"],
+  ["corp", "법인", "both"], ["exp", "교정만료일", "both"], ["lab", "교정기관", "card"], ["cert", "성적서번호", "card"],
+  ["year", "구입년도", "card"], ["qr", "QR (폰으로 찍으면 설비 상세)", "both"], ["resp", "관리책임 (부서·담당자)", "both"],
+].map(([key, label, scope]) => ({ key, label, scope }));
+const QR_BASE = "http://equip.example";
+on("GET", "/labels/options", () => ({ fields: LABEL_FIELDS,
+  default_tag: ["mgmt", "name", "model", "exp", "qr"], default_card: ["mgmt", "name", "model", "serial", "corp", "exp", "lab", "cert", "year", "qr", "resp"], default_plate: ["resp"],
+  base_candidates: [{ url: QR_BASE, label: "사내 주소", note: "전시용 가짜 주소라 실제로는 열리지 않습니다" }] }));
+on("POST", "/labels/qr-base", ({ body }) => ({ qr_base: body.base || QR_BASE }));
+export function labelPreview(path) {
+  const m = /^\/labels\?(.*)$/.exec(path);
+  if (!m) return null;
+  const q = new URLSearchParams(m[1]), ids = (q.get("ids") || "").split(",").map(Number);
+  const rows = ids.map(byId).filter(Boolean).map(view);
+  return { type: q.get("type") || "tag", fields: (q.get("fields") || "").split(",").filter(Boolean), rows,
+    base: q.get("base") || QR_BASE, resp1: q.get("resp1") || "", resp2: q.get("resp2") || "" };
+}
 on("GET", "/serials/route-check", () => ({ 부족합계: 0, 사업별: [], 수주오류: "전시관에는 발주 앱 연결이 없습니다" }));
 
 // ── 진입점 ─────────────────────────────────────────────────

@@ -7,7 +7,7 @@
   var nav = function (p) { return '.side a.nav-item[href$="/app' + p + '"]'; };
   var count = function (s) { var c = q(s); return c ? +c.textContent : null; };
   var awaiting = function () { return here() === "/" ? count('.status-tabs a[href*="status=awaiting"] .tab-count') : null; };
-  var RECV = "bf-tour-received";
+  var RECV = "bf-tour-received", DEL = "bf-tour-deleted";
   var PHONE = matchMedia("(max-width: 760px), ((pointer: coarse) and (max-height: 500px))").matches;   // 앱의 폰 화면 기준과 같게
 
   // 열린 모달 iframe 문서들 (안쪽 것이 뒤에)
@@ -36,6 +36,15 @@
     if (f.matches && f.matches("form.flow-arrival") && (f.classList.contains("flow-partial") || (e.submitter && e.submitter.value === "yes"))) {
       try { localStorage.setItem(RECV, "1"); } catch (x) {}
     }
+  }, true);
+  // '선택 삭제'를 눌렀을 때 줄 수를 적어 둔다 — 5초 뒤 목록이 다시 뜨며 줄이 줄면 지운 것. '되돌리기'를 누르면 지움
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("#bulk-delete, .toast-undo");
+    if (!t) return;
+    try {
+      if (t.id === "bulk-delete" && q(".row-check:checked")) localStorage.setItem(DEL, String(document.querySelectorAll(".row-check").length));
+      else if (t.classList.contains("toast-undo")) localStorage.removeItem(DEL);
+    } catch (x) {}
   }, true);
 
   var planSteps = [
@@ -170,7 +179,57 @@
             done: function () { return [].some.call(document.querySelectorAll(".rfq-note"), function (n) { return /견적요청'으로 바꿈/.test(n.textContent); }); } },
           { title: "견적요청 끝 🎉",
             text: "품목 줄 → 메일 본문 → 상태 표시까지 해 봤습니다. 견적이 오면 발주계획에서 '확정'으로 바꾸고 '발주 흐름' 미션처럼 발주서를 만듭니다." }
-        ]) }
-    ]
+        ]) },
+
+      // 폰 목록엔 체크 칸이 없어 PC 에서만
+      PHONE ? null : { id: "trash", title: "지운 발주서 되살리기", desc: "발주서를 하나 지워 보고, '지운 전표'에서 그대로 되살립니다.",
+        steps: [
+          { title: "발주서 하나 지우기",
+            text: "발주서 목록에서 아무 줄이나 맨 앞 칸을 체크하고 아래 '선택 삭제'를 누르세요. 5초 동안 '되돌리기'가 뜨는데, 이번엔 그냥 두면 목록에서 빠집니다.",
+            target: function () { return q(".row-check:checked") ? q("#bulk-delete") : q(".row-check"); },
+            go: APP, goLabel: "발주서 목록으로",
+            init: function () { try { localStorage.removeItem(DEL); } catch (x) {} return {}; },
+            done: function () { var n = +(localStorage.getItem(DEL) || 0); return here() === "/" && n > 0 && document.querySelectorAll(".row-check").length < n; } },
+          { title: "지운 전표 열기",
+            text: "지운 전표는 바로 없어지지 않고 따로 모입니다. 메뉴 아래쪽 '기준 정보' 묶음을 펼쳐 '지운 전표'를 누르세요.",
+            target: function () {
+              var a = q(nav("/trash")), g = a && a.closest("details");
+              return g && !g.open ? g.querySelector("summary") : a;
+            },
+            go: APP + "trash", goLabel: "지운 전표로",
+            done: function () { return here() === "/trash"; } },
+          { title: "되살리기",
+            text: "맨 위 줄이 방금 지운 발주서입니다. 누가 언제 지웠는지도 같이 적혀 있습니다. '되살리기'를 누르세요.",
+            target: "form[action*='/restore'] button", go: APP + "trash", goLabel: "지운 전표로",
+            done: function () { return /^\/orders\/\d+$/.test(here()); } },
+          { title: "그대로 돌아왔습니다",
+            text: "품목·금액·진행 이력이 지우기 전 그대로입니다. 지우고 되살린 기록은 '활동 로그'에도 남습니다.",
+            target: ".page-head" },
+          { title: "되살리기 끝 🎉",
+            text: "지우기 → 지운 전표 → 되살리기까지 해 봤습니다. 잘못 지워도 '정말 지울까요?'를 매번 묻는 대신 되돌릴 길을 둡니다." }
+        ] },
+
+      { id: "project", title: "프로젝트 한 건 챙기기", desc: "현장 하나에 필요한 물건 중 아직 안 산 것과 들어올 날짜를 봅니다.",
+        steps: [
+          { title: "프로젝트 열기",
+            text: "현장(프로젝트)마다 살 것이 수십 줄입니다. 메뉴의 '프로젝트'를 누르세요. 줄마다 입고가 얼마나 끝났는지 막대로 보입니다.",
+            target: nav("/projects"), go: APP + "projects", goLabel: "프로젝트로",
+            done: function () { return here() === "/projects"; } },
+          { title: "가람시 문화회관 고르기",
+            text: "'가람시 문화회관 음향 개보수'를 누르세요.",
+            target: 'a.row-link[href$="/projects/PJ000001"]', go: APP + "projects/PJ000001", goLabel: "가람시 문화회관으로",
+            done: function () { return here() === "/projects/PJ000001" || /\/projects\/PJ000001/.test(editUrl()); } },   // PC 는 모달로 열린다
+          { title: "남은 것만 보기",
+            text: "필요한 물건마다 발주·입고 수량이 있습니다. 위의 '남은 것'을 누르면 아직 발주도 안 한 줄만 남습니다.",
+            target: function () { return fq('.pv-filter a[data-pv="left"]'); }, go: APP + "projects/PJ000001", goLabel: "가람시 문화회관으로",
+            done: function () { return !!fq('.pv-filter a[data-pv="left"].is-active'); } },
+          { title: "언제 들어오나",
+            text: "아래 발주서 목록에 거래처·금액·납기·상태가 있습니다. '부분입고'는 일부만 왔다는 뜻이고, 품목 아래 작은 글씨가 들어온 날짜와 개수입니다.",
+            target: function () { return fq(".project-view section.card + section.card" + (PHONE ? " .section-head" : "")); },   // 폰은 표가 모달보다 길어 머리만
+            go: APP + "projects/PJ000001", goLabel: "가람시 문화회관으로" },
+          { title: "프로젝트 끝 🎉",
+            text: "남은 것 → 발주한 것의 납기까지 한 화면에서 봤습니다. 계정 없는 현장 동료에게는 메뉴의 '입고 현황' 주소를 넘기면 금액 없이 같은 진행을 봅니다." }
+        ] }
+    ].filter(Boolean)
   });
 })();

@@ -1,5 +1,6 @@
 // 전시관판: 서버 대신 브라우저 안의 가짜 서버(fake/server.js)에 묻는다. 내보내는 이름·오류 모양은 원래 api.js 와 같다.
-import { handle, BLOCKED } from "../../fake/server.js";
+import { handle, BLOCKED, stickerPreview, labelPreview } from "../../fake/server.js";
+import { showSticker, showLabels } from "../../fake/preview.js";
 
 export const API_BASE = "";
 
@@ -36,4 +37,15 @@ document.addEventListener("click", (e) => {
   if (a) { e.preventDefault(); e.stopPropagation(); blocked(); }
 }, true);
 const open = window.open.bind(window);
-window.open = (url, ...rest) => (typeof url === "string" && url.startsWith("/") ? (blocked(), null) : open(url, ...rest));
+// 인쇄 미리보기 두 가지만 화면 안에 그린다: KC 스티커(주소로 바로 엶), 설비 라벨(빈 창을 먼저 열고 나중에 주소를 넣음)
+const preview = (url) => {
+  const st = stickerPreview(url.replace(/[?&]t=\d+$/, "")), lb = !st && labelPreview(url);
+  if (st) showSticker(st); else if (lb) showLabels(lb); else blocked();
+};
+window.open = (url, ...rest) => {
+  // 빈 창 = 라벨 인쇄. 진짜 창 대신 주소만 받아 두는 가짜 창을 준다
+  if (url === "" || url == null) return { close() {}, focus() {}, set location(u) { preview(String(u)); } };
+  if (typeof url !== "string" || !url.startsWith("/")) return open(url, ...rest);
+  preview(url);
+  return null;
+};

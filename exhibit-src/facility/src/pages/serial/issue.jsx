@@ -16,7 +16,7 @@ export function SerialIssue({ showToast, isAdmin, onChanged }) {
   const [qty, setQty] = useState(10);
   const [issuer, setIssuer] = useState("");
   const [note, setNote] = useState("");
-  const [pcode, setPcode] = useState("");        // 이카운트 프로젝트 코드
+  const [pcode, setPcode] = useState("");        // 회계 프로그램의 프로젝트 코드
   const [prj, setPrj] = useState(null);          // { items, 명의별 } 또는 { error }
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState(null);
@@ -33,7 +33,7 @@ export function SerialIssue({ showToast, isAdmin, onChanged }) {
   useEffect(() => { load(); }, [load]);
 
   // 라벨을 고르면 그 명의의 발주처가 맞는 프로젝트가 하나뿐일 때만 미리 골라 둔다.
-  // 둘 이상이면(어우리: 강진광주선_2 / 함양울산선) 짐작하지 않고 사람이 고르게 둔다
+  // 둘 이상이면(A사: 사업 A / 사업 B) 짐작하지 않고 사람이 고르게 둔다
   useEffect(() => {
     const lb = data?.items.find(x => String(x.id) === String(lid));
     const 맞는것 = (lb && prj?.명의별?.[lb.명의코드]) || [];
@@ -101,8 +101,8 @@ export function SerialIssue({ showToast, isAdmin, onChanged }) {
         + `이번에 ${block.가로mm}×${block.세로mm}mm 로 맞춰서 보냅니다.\n`
         + `라벨을 그 규격으로 갈아 끼웠는지 확인하세요.` : "";
     // 비고와 라벨이 어긋난 블록은 따로 한 번 더 세운다. 비고는 인쇄에 안 들어가는데
-    // 발급 이력에서는 비고가 먼저 눈에 들어와서, 'VMS MCU' 라고 적힌 블록으로 LCS
-    // 라벨을 뽑을 수 있다 (어우리 #14, 2026-10-01 확인)
+    // 발급 이력에서는 비고가 먼저 눈에 들어와서, '제품 A 제어부' 라고 적힌 블록으로 제품 B
+    // 라벨을 뽑을 수 있다 (A사 블록 #14, 2026-10-01 확인)
     if (block.경고 && !window.confirm(
       `!! 이 블록은 비고와 라벨이 다릅니다\n\n${block.경고}\n\n` +
       `그래도 인쇄할까요? 잘못 찍힌 KC 라벨은 번호를 재사용할 수 없습니다.`)) return;
@@ -111,7 +111,7 @@ export function SerialIssue({ showToast, isAdmin, onChanged }) {
       // 실제로 라벨에 찍히는 세 줄 — 비고가 아니라 이것이 인쇄된다
       `품명 ${block.품명 || "(없음)"}\n모델명 ${block.모델명}\n등록번호 ${block.인증번호 || "(없음)"}\n\n` +
       `${block.가로mm}×${block.세로mm}mm 라벨이 장착됐는지 확인하세요.\n` +
-      `제조년월 ${mfg} 로 ${count}장을 G530+로 직접 인쇄합니다. 계속할까요?${다름}${미래}${용지}`)) return;
+      `제조년월 ${mfg} 로 ${count}장을 라벨 프린터로 직접 인쇄합니다. 계속할까요?${다름}${미래}${용지}`)) return;
     setPrinting(true);
     const 보내기 = (시리얼없이, 매수) => api(`/serials/blocks/${block.id}/print`, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -195,7 +195,7 @@ export function SerialIssue({ showToast, isAdmin, onChanged }) {
           <button className="btn-sm ghost" onClick={loadPrinter}>새로 확인</button>
         </div>
         {!printer ? (
-          <div className="dp-hint">G530+ 확인 중…</div>
+          <div className="dp-hint">라벨 프린터 확인 중…</div>
         ) : printer.error ? (
           <div className="sr-printer-error">{printer.error}</div>
         ) : (
@@ -250,7 +250,7 @@ export function SerialIssue({ showToast, isAdmin, onChanged }) {
             <input value={issuer} placeholder="이름 (선택)" onChange={e => setIssuer(e.target.value)} />
             <label>비고</label>
             <input value={note} placeholder="용도·발주번호 등 (선택)" onChange={e => setNote(e.target.value)} />
-            <label>사업(이카운트)</label>
+            <label>사업(회계 프로그램)</label>
             <ProjectSelect prj={prj} 명의코드={sel?.명의코드} value={pcode} onChange={setPcode} />
           </div>
           {sel && (
@@ -426,7 +426,7 @@ export function SerialIssue({ showToast, isAdmin, onChanged }) {
           </table>
         )}
         <div className="dp-hint" style={{ marginTop: 8 }}>
-          CSV는 라벨 프린터(GoLabel II)에 물리는 용도. 엑셀에서 한글이 깨지면 '엑셀용' 쪽을 쓰면 됨.
+          CSV는 라벨 프린터 프로그램에 물리는 용도. 엑셀에서 한글이 깨지면 '엑셀용' 쪽을 쓰면 됨.
           하도처에 스티커를 넘겼으면 <b>인계</b>를 눌러 어느 업체·어느 현장으로 갔는지
           남길 것 — 그 뒤로는 낱장 추적이 안 되고 이 기록이 유일한 근거가 됨
         </div>

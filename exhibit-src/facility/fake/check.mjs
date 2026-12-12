@@ -1,6 +1,6 @@
 // 가짜 서버 자가 점검: node exhibit-src/facility/fake/check.mjs
 import assert from "node:assert/strict";
-import { handle, BLOCKED } from "./server.js";
+import { handle, BLOCKED, labelPreview } from "./server.js";
 
 const call = (m, p, b) => handle(m, p, b);
 const total0 = call("GET", "/equipments?limit=1000").json.total;
@@ -47,4 +47,25 @@ const no = call("POST", "/serials/blocks/1/print", {});
 assert.equal(no.status, 503);
 assert.equal(no.json.detail, BLOCKED);
 assert.ok(!BLOCKED.includes("자리표시자"));
+
+// KC 스티커: 발급은 다음 번호부터 이어지고, 인계하면 개체가 '인계', 사용보고의 부착 수만큼 '부착'
+const kc = call("GET", "/serials/labels").json.items[0];
+const blk = call("POST", "/serials/blocks", { 라벨_id: kc.id, 수량: 3 }).json;
+assert.equal(blk.시작, kc.다음번호);
+assert.equal(call("GET", "/serials/labels").json.items[0].다음번호.slice(-5), String(+kc.다음번호.slice(-5) + 3).padStart(5, "0"));
+assert.equal(call("POST", "/serials/blocks", { 라벨_id: kc.id, 수량: 0 }).status, 400);
+const unitsOf = () => call("GET", `/serials/units?블록_id=${blk.id}`).json.items.map(u => u.상태).join(",");
+assert.equal(unitsOf(), "발급,발급,발급");
+assert.equal(call("POST", `/serials/blocks/${blk.id}/handover`, { 인계처: " " }).status, 400);
+call("POST", `/serials/blocks/${blk.id}/handover`, { 인계처: "시험조립" });
+call("POST", `/serials/blocks/${blk.id}/report`, { 부착: 2, 폐기: 1, 반납: 0 });
+assert.equal(unitsOf(), "부착,부착,폐기");
+assert.equal(call("GET", "/serials/blocks").json.items[0].인계처, "시험조립");
+
+// 설비 라벨: 인쇄 화면 주소에서 종류·설비·항목을 읽어 낸다(없는 id 는 뺌)
+const opt = call("GET", "/labels/options").json;
+assert.ok(opt.default_tag.every(k => opt.fields.some(f => f.key === k)));
+const lp = labelPreview("/labels?type=card&ids=1,2,99999&fields=mgmt,qr&resp1=품질팀");
+assert.deepEqual([lp.type, lp.rows.length, lp.fields.join(), lp.resp1], ["card", 2, "mgmt,qr", "품질팀"]);
+assert.equal(labelPreview("/serials/blocks/1/preview"), null);
 console.log("가짜 서버 점검 통과");
