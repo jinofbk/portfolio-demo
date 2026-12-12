@@ -31,7 +31,7 @@ const CLIP = [];   // 단면: 켜면 평면 하나가 들어간다. 모든 재�
 const mat = (v, o = 1) => new THREE.MeshStandardMaterial({ color: css(v), flatShading: true, metalness: 0.1, roughness: 0.6,
   transparent: o < 1, opacity: o, depthWrite: o === 1, clippingPlanes: CLIP });
 const M = { frame: mat("--frame"), part: mat("--part"), fastener: mat("--fastener"), glass: mat("--glass", 0.45),
-  now: mat("--now"), ghost: mat("--ghost", 0.07),
+  now: mat("--now"), ghost: mat("--ghost", 0.07), sel: mat("--sel"),
   clash: new THREE.MeshBasicMaterial({ color: css("--clash"), depthTest: false, transparent: true, opacity: 0.95 }) };   // 겹침은 가려도 보이게
 
 const [gltf, info] = await Promise.all([
@@ -214,7 +214,7 @@ $("play").onclick = () => {
   playing = setInterval(() => (cur < steps.length - 1 ? go(cur + 1) : stop()), 450);
 };
 addEventListener("keydown", (e) => {
-  if (e.target.closest("input,button,a")) return;   // 단계 슬라이더는 브라우저가 화살표로 한 칸 옮기고 input 을 낸다(여기서 또 옮기면 두 칸)
+  if (e.target.closest("input,button,a") || document.querySelector(".asm").dataset.tab !== "asm") return;   // 단계 슬라이더는 브라우저가 화살표로 한 칸 옮기고 input 을 낸다(여기서 또 옮기면 두 칸)
   if (e.key === "ArrowRight") { stop(); go(cur + 1); }
   if (e.key === "ArrowLeft") { stop(); go(cur - 1); }
 });
@@ -372,4 +372,25 @@ renderer.setAnimationLoop(() => {
 });
 go(0);
 $("loading").hidden = true;
+
+// ── 도면·기판 탭(views.js)에 넘기는 것: 조립을 멈추고 다 조립된 모습(재질 = 종류 색)으로 세우기, 조립 탭으로 돌아오기 ──
+function poseStatic() {
+  if (probOn) setProblem(false);
+  stop();
+  anim = null;
+  $("explode").value = 0;
+  setCut(null);
+  for (const [b, o] of Object.entries(node)) {
+    o.matrixAutoUpdate = false;
+    o.visible = !EXTRA.has(b);
+    o.material = M[info.cls[b]] || M.part;
+    o.matrix.identity();
+  }
+  caps();
+  flyTo(home.p.clone(), home.q.clone());
+  zoomed = false;
+}
+function back() { flyTo(home.p.clone(), home.q.clone()); zoomed = false; go(cur, false); }
+const views = await import("./views.js");
+await views.init({ THREE, $, css, scene, camera, controls, renderer, root, node, M, info, flyTo, fitDist, home, poseStatic, back });
 document.body.dataset.ready = "1";

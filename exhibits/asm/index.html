@@ -13,7 +13,7 @@
     /* 전시관 첫 화면과 같은 검은 종이. 3D 색도 여기 변수에서 읽는다(main.js css()) */
     :root { color-scheme: dark; --paper: #0e0e0d; --ink: #ecebe6; --soft: #a9a8a2; --edge: #262624; --btn: #3a3a37; --try: #ffd84a;
       --stage: #1b1c1e; --frame: #9aa4ad; --part: #c9c2b2; --fastener: #6d7378; --glass: #9fd3e6; --now: #ff8a2a; --ghost: #8a8984;
-      --clash: #ff3b3b; --gapline: #ffd84a; }
+      --clash: #ff3b3b; --gapline: #ffd84a; --sel: #39c6ff; --est: #ffad4d; --sheet: #f3f1ea; --dim: #8fc1ff; }
     body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif; }
     .asm { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: calc(100dvh - var(--museum-band)); }
     .stage { position: relative; min-height: 0; }
@@ -53,8 +53,65 @@
     .gaps button { text-align: left; padding: 8px 12px; line-height: 1.45; }
     .gaps b { font-family: "IBM Plex Mono", Consolas, monospace; margin-right: 6px; }
     .gaps small { display: block; color: var(--soft); font-size: 12px; }
+    /* 탭 */
+    .tabs { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--edge); }
+    .tabs button, .stage-sw button { font: inherit; font-size: 14px; min-height: 40px; padding: 0 16px; border: 1px solid transparent; background: transparent; color: var(--soft); cursor: pointer; }
+    .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--now); }
+    .stage-sw { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--edge); }
+    .stage-sw[hidden], .pick[hidden] { display: none; }
+    .stage-sw button[aria-pressed="true"] { color: var(--ink); border-color: var(--sel); }
+    .pick { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 8px 12px; background: var(--paper); border-left: 3px solid var(--sel); font-size: 14px; }
+    .asm[data-tab="draw"], .asm[data-tab="board"] { grid-template-columns: minmax(0, 1fr) min(54vw, 780px); }
+    .pane { display: flex; flex-direction: column; gap: 14px; }
+    .pane[hidden] { display: none; }
+    .pane > * { flex-shrink: 0; }
+    .pane h2 { margin: 0; font-size: 15px; }
+    .info { padding: 10px 14px; border-left: 3px solid var(--sel); background: var(--stage); white-space: pre-line; min-height: 3em; }
+    .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .sheet-bar .key { font-size: 13px; color: var(--soft); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .key i { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--ink); margin-left: 6px; }
+    .key .k-dash { border-top-style: dashed; }
+    .key .k-est { border-top-color: var(--est); }
+    .sheet { overflow: auto; border: 1px solid var(--edge); background: var(--stage); }
+    .sheet.paper { background: var(--sheet); }
+    .sheet svg { display: block; width: 100%; height: auto; }
+    .sheet.big svg { width: 230%; }
+    .sheet .wait { margin: 0; padding: 20px; color: var(--soft); }
+    .parts { border-collapse: collapse; width: 100%; font-size: 13px; }
+    .parts th, .parts td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--edge); }
+    .parts th { color: var(--soft); font-weight: 500; }
+    .parts tbody tr { cursor: pointer; }
+    .parts tr[aria-selected="true"] td { color: var(--sel); }
+    .parts .est, .info .est { color: var(--est); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .panel .chips button { min-height: 36px; padding: 0 10px; font: 500 13px "IBM Plex Mono", Consolas, monospace; }
+    .chips button[aria-pressed="true"] { border-color: var(--sel); color: var(--sel); }
+    /* 도면 (drawing.svg 를 그대로 넣음: 단위 = mm) */
+    .drawing { font-family: "IBM Plex Sans KR", "Malgun Gothic", sans-serif; }
+    .drawing .o { fill: var(--ink); fill-opacity: 0; stroke: var(--ink); stroke-width: .45; }
+    .drawing .h { fill: var(--ink); fill-opacity: 0; stroke: var(--soft); stroke-width: .3; stroke-dasharray: 2 1.2; }
+    .drawing .c { fill: none; stroke: var(--soft); stroke-width: .2; }
+    .drawing .d line { stroke: var(--dim); stroke-width: .22; }
+    .drawing .d .x { stroke-width: .15; }
+    .drawing .d .ar { fill: var(--dim); }
+    .drawing .d text, .drawing text.d { fill: var(--dim); font-size: 3.6px; text-anchor: middle; }
+    .drawing text.lab { text-anchor: start; }
+    .drawing .est line { stroke: var(--est); } .drawing .est .ar { fill: var(--est); } .drawing .est text, .drawing text.est { fill: var(--est); }
+    .drawing .tag { fill: var(--soft); font-size: 3.4px; text-anchor: middle; pointer-events: none; }
+    .drawing .vt { fill: var(--soft); font-size: 4.2px; }
+    .drawing .pd { display: none; pointer-events: none; }
+    .drawing .pd.on { display: inline; }
+    .drawing .p { cursor: pointer; }
+    .drawing .p[data-part="board"] rect { pointer-events: stroke; }
+    .drawing .p.sel .o, .drawing .p.sel .h { stroke: var(--sel); stroke-width: .8; stroke-dasharray: none; fill: var(--sel); fill-opacity: .18; }
+    .drawing .p.sel .tag { fill: var(--sel); }
+    .drawing .pd .sw { stroke: var(--sel); }
+    .hl { fill: var(--sel); fill-opacity: .18; stroke: var(--sel); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: none; }
     @media (max-width: 760px) {
       .asm { display: block; height: auto; }
+      .asm[data-tab="draw"] .stage, .asm[data-tab="board"] .stage { height: 42dvh; }
+      .tabs button, .stage-sw button { padding: 0 12px; }
+      .stage-sw { top: 66px; left: 10px; right: auto; }
       .stage { height: 52dvh; position: sticky; top: var(--museum-band); z-index: 1; }
       .panel { border-left: 0; border-top: 1px solid var(--edge); padding: 14px 16px 28px; gap: 12px; }
       h1 { font-size: 20px; }
@@ -64,11 +121,19 @@
 </head>
 <body>
   <main class="asm">
-    <section class="stage" aria-label="3D 조립 화면">
+    <section class="stage" aria-label="3D 화면">
       <div id="view"></div>
+      <nav class="tabs" role="tablist" aria-label="보기 고르기">
+        <button type="button" role="tab" id="tab-asm" aria-selected="true" aria-controls="pane-asm">조립</button>
+        <button type="button" role="tab" id="tab-draw" aria-selected="false" aria-controls="pane-draw" tabindex="-1">도면</button>
+        <button type="button" role="tab" id="tab-board" aria-selected="false" aria-controls="pane-board" tabindex="-1">기판</button>
+      </nav>
+      <div class="stage-sw" id="stage-sw" role="group" aria-label="3D 화면에 보일 것" hidden><button type="button" id="sw-board" aria-pressed="true">기판 3D</button><button type="button" id="sw-case" aria-pressed="false">케이스 3D</button></div>
+      <p class="pick" id="pick" hidden></p>
       <p id="loading">불러오는 중…</p>
     </section>
     <aside class="panel">
+     <div id="pane-asm" class="pane" role="tabpanel" aria-labelledby="tab-asm">
       <h1 id="title">조립 순서 보기</h1>
       <p class="what">부품을 어떤 순서로 끼워야 서로 막히지 않는지, 직접 만든 검사 프로그램이 한 단계씩 확인했습니다.</p>
       <p id="lead"></p>
@@ -90,6 +155,27 @@
       </section>
       <p class="how">끌어서 돌리기 · 휠이나 두 손가락으로 확대 · 키보드 ← →</p>
       <p class="origin" id="origin"></p>
+     </div>
+     <div id="pane-draw" class="pane" role="tabpanel" aria-labelledby="tab-draw" hidden>
+      <h1>케이스 도면</h1>
+      <p class="what">3D에서 부품을 누르면 도면의 같은 자리가 밝아지고 그 부품의 치수선이 나옵니다. 도면이나 아래 표를 눌러도 됩니다.</p>
+      <p class="info" id="draw-info" aria-live="polite">부품을 하나 눌러 보세요.</p>
+      <div class="sheet-bar"><span class="key"><i class="k-ink"></i>바깥선 <i class="k-dash"></i>안쪽(점선) <i class="k-est"></i>어림값 치수</span><button type="button" id="draw-big" aria-pressed="false">크게 보기</button></div>
+      <div class="sheet" id="drawing"><p class="wait">불러오는 중…</p></div>
+      <table class="parts" id="draw-table"><thead><tr><th>부품</th><th>크기</th><th>X</th><th>Y</th></tr></thead><tbody></tbody></table>
+      <p class="origin">치수는 build123d 모델과 같은 값(buttonbox.py)에서 그림. 원점은 뚜껑 뒤 왼쪽 모서리, X는 오른쪽·Y는 앞쪽으로 mm. 구멍 자리는 피그마 배치도, 상자 크기는 하이박스 실측.</p>
+     </div>
+     <div id="pane-board" class="pane" role="tabpanel" aria-labelledby="tab-board" hidden>
+      <h1>기판</h1>
+      <p class="what">KiCad 설계 파일에서 그대로 뽑은 회로도·배선 그림·3D입니다. 어디서든 부품을 누르면 회로도·기판·케이스 3D에서 같은 부품이 함께 밝아집니다.</p>
+      <p class="info" id="board-info" aria-live="polite">부품을 하나 눌러 보세요.</p>
+      <div class="chips" id="board-chips" aria-label="부품 바로 고르기"></div>
+      <div class="sheet-bar"><h2>회로도</h2><button type="button" id="sch-all">전체 보기</button></div>
+      <div class="sheet paper" id="sch"><p class="wait">불러오는 중…</p></div>
+      <div class="sheet-bar"><h2>배선 (앞면 구리·뒷면 구리·실크)</h2><button type="button" id="pcb-all">전체 보기</button></div>
+      <div class="sheet" id="pcb"><p class="wait">불러오는 중…</p></div>
+      <p class="origin" id="board-origin"></p>
+     </div>
     </aside>
   </main>
   <script type="importmap">{ "imports": { "three": "../../vendor/three-0.170.0/three.module.min.js", "three/addons/": "../../vendor/three-0.170.0/addons/" } }</script>

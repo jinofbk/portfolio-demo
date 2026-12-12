@@ -203,7 +203,7 @@ SEQ = [
     dict(kind="move", bodies=[f"washer_{i}" for i in range(1, 5)], frm="+z", text="구멍 4곳에 와셔를 올립니다. 기판 구멍(4.3 mm)이 나사보다 커서 머리가 빠지지 않게 받칩니다."),
     dict(kind="move", bodies=[f"screw_{i}" for i in range(1, 5)], frm="+z", text="3 mm 태핑 나사로 기판을 기둥에 고정합니다. 나사가 기둥의 밑구멍을 파고 들어가며 조여집니다."),
     dict(kind="move", bodies=["J1", "J2", "J3", "J4", "J5", "J6"], frm="+z", text="버튼 선이 꽂힐 입력 커넥터 6개입니다. 커넥터 하나에 버튼 5개와 공통선 1개가 들어갑니다."),
-    dict(kind="move", bodies=["J7"], frm="+z", text="J7은 버튼 조명용 5 V 전원입니다. 비상등 버튼의 램프가 여기에 연결됩니다."),
+    dict(kind="move", bodies=["J7"], frm="+z", text="J7은 버튼 조명용 5 V 전원입니다."),   # 어느 버튼 램프인지는 spec 에 없음
     dict(kind="move", bodies=["J9"], frm="+z", text="J9는 커버 토글의 조명 선입니다. 토글을 켰는지도 이 선으로 읽습니다."),
     dict(kind="move", bodies=["J11"], frm="+z", text="J11은 LED 띠에 전원을 주는 커넥터입니다."),
     dict(kind="move", bodies=["led"], frm="-y", text="LED 띠를 뒤 벽 안쪽에 붙입니다. 띠의 자리와 길이는 어림값입니다."),
@@ -329,6 +329,160 @@ PROBLEM = dict(case="case_wide", clash="clash", body=b_hit, d=d_hit, text=(
     f"지금 설계는 기둥을 뚜껑 기둥과 같은 {BOSS_BODY[0]}×{BOSS_BODY[1]} mm로 줄여 이 버튼과 기둥 사이를 {gap_now:.1f} mm 띄웠습니다."))
 
 
+# ── 도면: 평면도(뚜껑을 위에서, 원점 = 뒤 왼쪽 모서리 = 피그마 원점)·정면도(앞에서) → exhibits/asm/drawing.svg ──
+# 부품마다 data-part 와, 그 부품을 고르면 켜지는 치수 묶음(.pd)을 둔다. 어림값 치수는 .est (화면에 '어림')
+def fmt(v):
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def tbox(x0, y0, z0, x1, y1, z1):   # 세계 상자 → three.js 상자 [min xyz, max xyz]
+    return [round(v, 2) for v in (min(x0, x1), min(z0, z1), -max(y0, y1), max(x0, x1), max(z0, z1), -min(y0, y1))]
+
+
+def bbox3(shape):
+    b = shape.bounding_box()
+    return tbox(b.min.X, b.min.Y, b.min.Z, b.max.X, b.max.Y, b.max.Z)
+
+
+MX, MY = 34, 30                         # 평면도 왼쪽 위 여백
+H_ALL = BODY_H + LID_H
+FY0 = MY + W + 46                       # 정면도 윗변(뚜껑 윗면)
+SVG_W, SVG_H = MX + L + 40, FY0 + H_ALL + 34
+px = lambda x: MX + x                   # noqa: E731
+py = lambda fy: MY + fy                 # noqa: E731  피그마 y(뒤 0 → 앞 120)
+pz = lambda z: FY0 + H_ALL - z          # noqa: E731  정면도 높이
+
+
+def arrow(x, y, dx, dy):
+    s, w = 2.2, 0.8
+    return f'<path class="ar" d="M{x:.2f},{y:.2f} l{(-dx * s - dy * w):.2f},{(-dy * s + dx * w):.2f} l{(2 * dy * w):.2f},{(-2 * dx * w):.2f}z"/>'
+
+
+def dim(a, b, at, text, vertical=False, est=False, ext_from=None):
+    """a→b 구간(가로면 x, 세로면 y), at = 치수선 자리. ext_from = 연장선 시작 좌표(없으면 안 그림)"""
+    cls = "d est" if est else "d"
+    text = text + (" 어림" if est else "")
+    if vertical:
+        o = [f'<line x1="{at:.2f}" y1="{a:.2f}" x2="{at:.2f}" y2="{b:.2f}"/>', arrow(at, a, 0, -1), arrow(at, b, 0, 1)]
+        if ext_from is not None:
+            o += [f'<line class="x" x1="{ext_from:.2f}" y1="{v:.2f}" x2="{at + (1.5 if at > ext_from else -1.5):.2f}" y2="{v:.2f}"/>' for v in (a, b)]
+        o.append(f'<text x="{at - 1.4:.2f}" y="{(a + b) / 2:.2f}" transform="rotate(-90 {at - 1.4:.2f} {(a + b) / 2:.2f})">{text}</text>')
+    else:
+        o = [f'<line x1="{a:.2f}" y1="{at:.2f}" x2="{b:.2f}" y2="{at:.2f}"/>', arrow(a, at, -1, 0), arrow(b, at, 1, 0)]
+        if ext_from is not None:
+            o += [f'<line class="x" x1="{v:.2f}" y1="{ext_from:.2f}" x2="{v:.2f}" y2="{at + (1.5 if at > ext_from else -1.5):.2f}"/>' for v in (a, b)]
+        o.append(f'<text x="{(a + b) / 2:.2f}" y="{at - 1.4:.2f}">{text}</text>')
+    return f'<g class="{cls}">{"".join(o)}</g>'
+
+
+DRAW = {}   # 부품 id → 표·3D 강조에 쓰는 값
+svg_parts, svg_pd = [], []
+
+
+def part(pid, label, size, x, y, shapes, dims, box, est=()):
+    DRAW[pid] = dict(label=label, size=size, x=round(x, 1), y=round(y, 1), est=list(est), box=box)
+    g = f'<g class="p" data-part="{pid}">{shapes}</g>'
+    svg_parts.append(g) if pid in BODIES else svg_parts.insert(0, g)   # 구멍(스위치)이 맨 위: 기판 점선 상자가 누름을 가로채지 않게
+    svg_pd.append(f'<g class="pd" data-for="{pid}">{"".join(dims)}</g>')
+
+
+z_out = z_lid + LID_H
+for i, (name, kor, kind, fx, fy, size) in enumerate(HOLES, 1):
+    rear, front = REAR[kind], FRONT.get(kind, FRONT_EST)
+    est = ([f"뒤 깊이 {fmt(rear)}"] if kind in EST_REAR else []) + ([f"앞 머리 {fmt(front)}"] if kind not in FRONT else [])
+    if isinstance(size, tuple):
+        a, b = size
+        shp = f'<rect class="o" x="{px(fx - a / 2):.2f}" y="{py(fy - b / 2):.2f}" width="{a}" height="{b}"/>'
+        hw, stext = a / 2, f"{a}×{b}"
+    else:
+        shp = f'<circle class="o" cx="{px(fx):.2f}" cy="{py(fy):.2f}" r="{size / 2}"/>'
+        hw, stext = size / 2, f"⌀{size}"
+    shp += f'<text class="tag" x="{px(fx):.2f}" y="{py(fy) + 1.6:.2f}">{i}</text>'
+    dims = [dim(px(0), px(fx), py(fy), fmt(fx)), dim(py(0), py(fy), px(fx), fmt(fy), vertical=True),
+            f'<text class="d lab" x="{px(fx + hw) + 1.5:.2f}" y="{py(fy) - hw - 1:.2f}">{stext}</text>',
+            # 정면도: 스위치 옆모습(점선)과 뚜껑 안쪽 면에서 뒤 깊이
+            f'<rect class="h sw" x="{px(fx - hw + FIT / 2):.2f}" y="{pz(z_ceil):.2f}" width="{2 * hw - FIT:.2f}" height="{rear:.2f}"/>',
+            dim(pz(z_ceil), pz(z_ceil - rear), px(fx + hw) + 4, f"뒤 {fmt(rear)}", vertical=True, est=kind in EST_REAR)]
+    part(name, f"구멍 {i} · {kor}", stext, fx, fy, shp, dims, bbox3(BODIES[name][2]), est)
+
+CORNER = {(0, 0): "앞 왼쪽", (0, 1): "뒤 왼쪽", (1, 0): "앞 오른쪽", (1, 1): "뒤 오른쪽"}
+for ix, cx in enumerate((0, L - BOSS_BODY[0])):
+    for iy, cy in enumerate((0, W - BOSS_BODY[1])):
+        bx_, by_ = BOSS_BODY
+        fy0 = W - cy - by_
+        shp = (f'<rect class="h" x="{px(cx):.2f}" y="{py(fy0):.2f}" width="{bx_}" height="{by_}"/>'
+               f'<rect class="h" x="{px(cx):.2f}" y="{pz(BODY_H):.2f}" width="{bx_}" height="{BODY_H}"/>')
+        side = px(cx + bx_) + 3 if ix == 0 else px(cx) - 3
+        dims = [dim(px(cx), px(cx + bx_), py(fy0) - 3 if iy else py(fy0 + by_) + 5, fmt(bx_)),
+                dim(py(fy0), py(fy0 + by_), side, fmt(by_), vertical=True),
+                dim(pz(0), pz(BODY_H), side, fmt(BODY_H), vertical=True)]
+        part(f"boss_{ix}{iy}", f"몸통 모서리 기둥 ({CORNER[ix, iy]})", f"{bx_}×{by_}", cx + bx_ / 2, fy0 + by_ / 2, shp, dims,
+             tbox(cx, cy, 0, cx + bx_, cy + by_, BODY_H))
+
+for i, (x, y) in enumerate(HOLE_W, 1):
+    fy = W - y
+    shp = (f'<circle class="h" cx="{px(x):.2f}" cy="{py(fy):.2f}" r="{POST_D / 2}"/>'
+           f'<path class="c" d="M{px(x) - 5:.2f},{py(fy):.2f}h10M{px(x):.2f},{py(fy) - 5:.2f}v10"/>'
+           f'<rect class="h" x="{px(x - POST_D / 2):.2f}" y="{pz(FLOOR + POST_H):.2f}" width="{POST_D}" height="{POST_H}"/>')
+    dims = [dim(px(0), px(x), py(fy) + 6, fmt(x)), dim(py(0), py(fy), px(x) + 6, fmt(fy), vertical=True, est=True),
+            f'<text class="d est lab" x="{px(x) + 4.5:.2f}" y="{py(fy) - 4.5:.2f}">⌀{POST_D} 어림</text>',
+            dim(pz(FLOOR), pz(FLOOR + POST_H), px(x) + 7, fmt(POST_H), vertical=True)]
+    part(f"post_{i}", f"기판 기둥 H{i}", f"⌀{POST_D} × {POST_H}", x, fy, shp, dims,
+         tbox(x - POST_D / 2, y - POST_D / 2, FLOOR, x + POST_D / 2, y + POST_D / 2, z_top + WASHER["t"] + SCREW["head_k"]),
+         est=["기둥 지름", "앞뒤 자리(기판과 뒤 벽 사이 2 mm 어림)"])
+
+(bx0, by0), (bx1, by1) = bw(0, 0), bw(BW, BH)
+fb0, fb1 = W - max(by0, by1), W - min(by0, by1)
+shp = (f'<rect class="h" x="{px(min(bx0, bx1)):.2f}" y="{py(fb0):.2f}" width="{abs(bx1 - bx0):.2f}" height="{fb1 - fb0:.2f}"/>'
+       f'<rect class="h" x="{px(min(bx0, bx1)):.2f}" y="{pz(z_top):.2f}" width="{abs(bx1 - bx0):.2f}" height="{PCB_T}"/>')
+dims = [dim(px(min(bx0, bx1)), px(max(bx0, bx1)), py(fb1) + 6, fmt(abs(bx1 - bx0))),
+        dim(py(fb0), py(fb1), px(min(bx0, bx1)) - 6, fmt(fb1 - fb0), vertical=True),
+        dim(px(max(bx0, bx1)), px(L), py(fb1) + 12, fmt(L - max(bx0, bx1))),
+        dim(pz(0), pz(Z_PCB), px(min(bx0, bx1)) - 6, f"밑면 {fmt(Z_PCB)}", vertical=True, est=True)]
+part("board", "기판 (KiCad 외곽)", f"{fmt(abs(bx1 - bx0))}×{fmt(fb1 - fb0)}", (bx0 + bx1) / 2, (fb0 + fb1) / 2, shp, dims,
+     tbox(min(bx0, bx1), min(by0, by1), Z_PCB, max(bx0, bx1), max(by0, by1), z_top), est=["앞뒤 자리", "높이(바닥 두께 어림)"])
+
+ux0, ux1 = pico_c[0] - USB_HOLE[0] / 2, pico_c[0] + USB_HOLE[0] / 2
+shp = f'<rect class="h" x="{px(ux0):.2f}" y="{pz(z_usb + USB_HOLE[1] / 2):.2f}" width="{USB_HOLE[0]}" height="{USB_HOLE[1]}"/>'
+dims = [dim(px(0), px(pico_c[0]), pz(z_usb) , fmt(pico_c[0])),
+        dim(pz(z_usb - USB_HOLE[1] / 2), pz(z_usb + USB_HOLE[1] / 2), px(ux1) + 4, fmt(USB_HOLE[1]), vertical=True, est=True),
+        dim(px(ux0), px(ux1), pz(z_usb + USB_HOLE[1] / 2) - 3, fmt(USB_HOLE[0]), est=True)]
+part("usb", "USB 구멍 (뒤 벽)", f"{USB_HOLE[0]}×{USB_HOLE[1]}", pico_c[0], 0, shp, dims,
+     tbox(ux0, W - BODY_WALL, z_usb - USB_HOLE[1] / 2, ux1, W, z_usb + USB_HOLE[1] / 2), est=["구멍 크기", "높이"])
+
+static = [
+    f'<rect class="o" x="{px(0)}" y="{py(0)}" width="{L}" height="{W}"/>',
+    f'<rect class="o" x="{px(0)}" y="{pz(H_ALL)}" width="{L}" height="{H_ALL}"/>',
+    f'<line class="o" x1="{px(0)}" y1="{pz(BODY_H)}" x2="{px(L)}" y2="{pz(BODY_H)}"/>',
+    f'<line class="h" x1="{px(BODY_WALL)}" y1="{pz(FLOOR)}" x2="{px(L - BODY_WALL)}" y2="{pz(FLOOR)}"/>',
+    f'<line class="h" x1="{px(LID_WALL)}" y1="{pz(z_ceil)}" x2="{px(L - LID_WALL)}" y2="{pz(z_ceil)}"/>',
+    dim(px(0), px(L), py(0) - 8, fmt(L), ext_from=py(0)),
+    dim(py(0), py(W), px(0) - 8, fmt(W), vertical=True, ext_from=px(0)),
+    dim(pz(0), pz(H_ALL), px(0) - 8, fmt(H_ALL), vertical=True, ext_from=px(0)),
+    dim(pz(0), pz(BODY_H), px(L) + 8, f"몸통 {fmt(BODY_H)}", vertical=True, ext_from=px(L)),
+    dim(pz(BODY_H), pz(H_ALL), px(L) + 8, f"뚜껑 {fmt(LID_H)}", vertical=True, ext_from=px(L)),
+    dim(pz(z_ceil), pz(H_ALL), px(L) + 17, f"윗판 {fmt(LID_TOP)}", vertical=True, ext_from=px(L)),
+    dim(pz(0), pz(FLOOR), px(L) + 17, f"바닥 {fmt(FLOOR)}", vertical=True, est=True, ext_from=px(L)),
+    f'<text class="vt" x="{px(0)}" y="{py(0) - 17}">평면도 · 뚜껑을 위에서 (원점 = 뒤 왼쪽 모서리, 단위 mm)</text>',
+    f'<text class="vt" x="{px(0)}" y="{pz(H_ALL) - 10}">정면도 · 앞에서 (점선 = 안쪽)</text>',
+]
+drawing = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SVG_W} {SVG_H}" class="drawing" role="img" '
+           f'aria-label="버튼박스 케이스 평면도와 정면도">{"".join(static)}{"".join(svg_parts)}{"".join(svg_pd)}</svg>')
+(OUT / "drawing.svg").write_text(drawing, encoding="utf-8")
+
+# 기판 부품의 케이스 안 자리 (기판 탭에서 케이스 3D 강조용). 높이는 그 부품 몸체가 있으면 몸체, 없으면 기판 위 2 mm 표시
+REFS = {}
+for ref, f in FP.items():
+    if f["crt"]:
+        a, b, c, d = f["crt"]
+        (X0, Y0), (X1, Y1) = bw(a, b), bw(c, d)
+        REFS[ref] = bbox3(BODIES[ref][2]) if ref in BODIES else tbox(X0, Y0, Z_PCB, X1, Y1, z_top + 2)
+    elif ref.startswith("H"):
+        x, y = bw(*f["at"])
+        REFS[ref] = tbox(x - 2.2, y - 2.2, Z_PCB, x + 2.2, y + 2.2, z_top + 0.5)
+print(f"도면: 부품 {len(DRAW)}개, 기판 부품 자리 {len(REFS)}개")
+
+
 # ── 내보내기: three.js 는 Y 가 위 → (x, y, z) → (x, z, −y) ──
 def mesh(shape):
     v, f = shape.tessellate(0.05, 0.3)
@@ -373,6 +527,9 @@ info = dict(
            for n, s in enumerate(SEQ, 1)],
     gaps=GAPS,
     problem=PROBLEM,
+    draw=DRAW,
+    refs=REFS,
+    names=BODIES_KOR,
 )
 (OUT / "buttonbox.json").write_text(json.dumps(info, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print(f"{len(BODIES)}개 몸체, {len(SEQ)}걸음, GLB {(OUT / 'buttonbox.glb').stat().st_size // 1024} KB")
