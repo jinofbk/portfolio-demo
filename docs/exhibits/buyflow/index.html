@@ -27,7 +27,16 @@
       function fail(msg) { box.innerHTML = "<p>" + msg + "</p><p><a href='../../'>← 전시관으로</a></p>"; }
       if (!("serviceWorker" in navigator)) return fail("이 브라우저에서는 전시를 열 수 없습니다 (서비스 워커 미지원 · 사생활 보호 모드면 일반 창에서 열어 주세요).");
       try {
-        var reg = await navigator.serviceWorker.register("sw.js", { scope: "./" });
+        var reg = await navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" });
+        // 옛 버전 워커가 깔린 브라우저에선 ready 가 옛 워커로 바로 풀려서 옛 화면(튜토리얼 없음)이 뜬다.
+        // 새 sw.js 가 있는지 먼저 묻고, 새 워커가 깔리는 중이면 자리를 넘겨받을 때까지 기다린다 (sw.js 가 skipWaiting).
+        try { await reg.update(); } catch (e) {}   // 오프라인이면 그냥 지금 워커로
+        var nw = reg.installing || reg.waiting;
+        if (nw) await new Promise(function (ok) {
+          if (nw.state === "activated") return ok();
+          nw.addEventListener("statechange", function () { if (nw.state === "activated" || nw.state === "redundant") ok(); });
+          setTimeout(ok, 8000);
+        });
         await navigator.serviceWorker.ready;
         var sw = reg.active || reg.waiting || reg.installing;
         await new Promise(function (ok) {

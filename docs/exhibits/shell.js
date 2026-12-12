@@ -109,7 +109,12 @@
         if (el && (rr.bottom < 44 || rr.top > innerHeight - 40)) el.scrollIntoView({ block: rr.height < innerHeight * 0.6 ? "center" : "start", behavior: "smooth" });
       }
       var phone = innerWidth <= 640;
-      if (!el) { spot.style.display = "none"; card.className = "mt-card " + (phone ? "dock" : "mid"); card.style.left = card.style.top = ""; return; }
+      spot.className = "mt-spot";
+      if (!el && !s.target) {   // 짚을 곳이 없는 카드(시작·끝 안내) — 화면 전체를 어둡게 깔아 카드에 눈이 가게
+        spot.className = "mt-spot full"; spot.style.display = "block";
+        spot.style.left = spot.style.top = spot.style.width = spot.style.height = "";
+      }
+      if (!el) { if (s.target) spot.style.display = "none"; card.className = "mt-card " + (phone ? "dock" : "mid"); card.style.left = card.style.top = ""; return; }
       var r = el.getBoundingClientRect(), pad = 6;
       spot.style.display = "block";
       spot.style.left = r.left - pad + "px"; spot.style.top = r.top - pad + "px";
