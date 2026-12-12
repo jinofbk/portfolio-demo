@@ -33,7 +33,8 @@ LID_H, BODY_H = 15, 41              # box_parts_mm lid_outer 15, body_outer 41
 LID_TOP = LID_H - 12                # lid_inner 12 → 뚜껑 윗판 3
 LID_WALL, BODY_WALL = 4.5, 2.7      # top_wall_thick 4.5, bottom_wall_thick 2.7
 # 몸통 모서리 볼트 기둥: 하이박스 실측 bolt_boss_mm 는 13.5×22.8 인데, 그대로 두면 왼쪽 아래 16 mm 버튼(피그마 21, 104)의 몸통이
-# 다 내려오기 4.5 mm 전에 기둥과 0.258 mm³ 겹친다(12-12 이 검사). 새로 짓는 케이스라 뚜껑 기둥(피그마 12×24)과 같은 크기로 맞춘다
+# 다 내려오기 전에 기둥에 걸린다(아래 '문제 보기' 검사가 매번 다시 잼). 새로 짓는 케이스라 뚜껑 기둥(피그마 12×24)과 같은 크기로 맞춘다
+HIBOX_BOSS = (13.5, 22.8)
 BOSS_BODY = (12, 24)
 POST_H = 5.5                        # mounting.post_height_mm
 PCB_T = 1.6                         # pcb_thickness_mm
@@ -138,15 +139,19 @@ pico_c = bw(*FP["U1"]["at"])
 usb_y = pico_c[1] + PICO[1] / 2      # Pico 1번 핀 쪽 끝 = USB 쪽 (KiCad 1번 패드가 기판 x≈3.5, 뒤 벽 쪽)
 z_usb = Z_PCB + PCB_T + PICO[2] + USB_RECEPT[2] / 2
 
-body = box(0, 0, 0, L, W, BODY_H) - box(BODY_WALL, BODY_WALL, FLOOR, L - BODY_WALL, W - BODY_WALL, BODY_H + 1)
-for cx in (0, L - BOSS_BODY[0]):
-    for cy in (0, W - BOSS_BODY[1]):
-        body += box(cx, cy, 0, cx + BOSS_BODY[0], cy + BOSS_BODY[1], BODY_H)
-        body -= cyl(cx + BOSS_BODY[0] / 2, cy + BOSS_BODY[1] / 2, BODY_H - 20, BOSS_HOLE, 21)
-for x, y in HOLE_W:
-    body += cyl(x, y, FLOOR - 0.5, POST_D, POST_H + 0.5)
-    body -= cyl(x, y, FLOOR - 1, PILOT_D, POST_H + 1.01)
-body -= box(pico_c[0] - USB_HOLE[0] / 2, W - BODY_WALL - 1, z_usb - USB_HOLE[1] / 2, pico_c[0] + USB_HOLE[0] / 2, W + 1, z_usb + USB_HOLE[1] / 2)
+def make_body(boss):
+    body = box(0, 0, 0, L, W, BODY_H) - box(BODY_WALL, BODY_WALL, FLOOR, L - BODY_WALL, W - BODY_WALL, BODY_H + 1)
+    for cx in (0, L - boss[0]):
+        for cy in (0, W - boss[1]):
+            body += box(cx, cy, 0, cx + boss[0], cy + boss[1], BODY_H)
+            body -= cyl(cx + boss[0] / 2, cy + boss[1] / 2, BODY_H - 20, BOSS_HOLE, 21)
+    for x, y in HOLE_W:
+        body += cyl(x, y, FLOOR - 0.5, POST_D, POST_H + 0.5)
+        body -= cyl(x, y, FLOOR - 1, PILOT_D, POST_H + 1.01)
+    return body - box(pico_c[0] - USB_HOLE[0] / 2, W - BODY_WALL - 1, z_usb - USB_HOLE[1] / 2, pico_c[0] + USB_HOLE[0] / 2, W + 1, z_usb + USB_HOLE[1] / 2)
+
+
+body = make_body(BOSS_BODY)
 
 board = box(*bw(0, 0), Z_PCB, *bw(BW, BH), Z_PCB + PCB_T)
 for x, y in HOLE_W:
@@ -268,13 +273,60 @@ def check():
     return rep
 
 
+def three(v):   # 세계 (x, y, z) → three.js (x, z, −y)
+    return [v[0], v[2], -v[1]]
+
+
 rep = check()
-gaps = sorted((BODIES[s][2].distance_to(BODIES[o][2]), s, o) for s in SW for o in ["case", "board", *CONN, "led"])
-g, s_, o_ = gaps[0]
-print("뚜껑 아래 가장 가까운 틈:", [(round(a, 2), b, c) for a, b, c in gaps[:4]])
 BODIES_KOR = {k: v[0] for k, v in BODIES.items()}
+KIND = {n: k for n, _, k, *_ in HOLES}
+EST_REAR = {"b12", "rock", "key"}   # 위 EST 절의 REAR.update
+
+
+def where_on_case(p, boss):
+    if abs(p.Z - FLOOR) < 0.01:
+        return "바닥"
+    if (p.X <= boss[0] or p.X >= L - boss[0]) and (p.Y <= boss[1] or p.Y >= W - boss[1]):
+        return "몸통 기둥"
+    return "몸통 벽"
+
+
+# 뚜껑을 덮은 뒤 스위치 ↔ 몸통 쪽 몸체 사이 최단 거리와 그 두 점 (단면 화면이 이 선을 그린다)
+body_side = [b for b in BODIES if b != "lid" and b not in SW]
+gaps = sorted([(*BODIES[s][2].distance_to_with_closest_points(BODIES[o][2]), s, o) for s in SW for o in body_side], key=lambda r: r[0])
+GAPS = []
+for g, p1, p2, s, o in gaps[:4]:
+    other = where_on_case(p2, BOSS_BODY) if o == "case" else BODIES_KOR[o]
+    est = ([f"{BODIES_KOR[s]} 깊이"] if KIND[s] in EST_REAR else []) + (["바닥 두께"] if other == "바닥" else []) + \
+          (["LED 띠 자리"] if o == "led" else []) + (["나사·와셔 크기"] if o.startswith(("screw", "washer")) else [])
+    GAPS.append(dict(a=s, b=o, d=round(g, 2), label=f"{BODIES_KOR[s]} ↔ {other}", est=est,
+                     p=[three(tuple(p1)), three(tuple(p2))]))
+print("뚜껑 아래 가장 가까운 틈:", [(x["d"], x["label"], x["est"]) for x in GAPS])
 SEQ[-1]["text"] = (f"버튼을 다 끼운 뚜껑을 그대로 내려 덮습니다. 내려오는 동안 스위치 뒷부분이 기판·커넥터·벽에 닿지 않는지 0.5 mm마다 검사했습니다. "
-                   f"가장 가까운 곳은 {BODIES_KOR[s_]}와 {'바닥' if o_ == 'case' else BODIES_KOR[o_]} 사이 {g:.1f} mm입니다.")
+                   f"가장 가까운 곳은 {GAPS[0]['label'].replace(' ↔ ', '와 ')} 사이 {GAPS[0]['d']:.1f} mm입니다.")
+
+# ── 문제 보기: 몸통 기둥을 하이박스 실측(13.5×22.8)으로 바꿔 같은 뚜껑 덮기를 다시 검사 ──
+wide = make_body(HIBOX_BOSS)
+hit = None
+for k in range(int(LIFT / STEP), -1, -1):   # 뚜껑 묶음을 통째로 0.5 mm씩 내리며 처음 겹치는 높이
+    d = k * STEP
+    hit = next(((d, b, v) for b in ["lid", *SW] if (v := shared(Pos(0, 0, d) * BODIES[b][2], wide)) > TOL), None)
+    if hit:
+        break
+assert hit, "하이박스 기둥으로도 안 걸림: 문제 보기를 지울 것"
+d_hit, b_hit, v_hit = hit
+clash = (Pos(0, 0, d_hit) * BODIES[b_hit][2]) & wide        # 처음 닿은 높이에서 겹친 부분 (화면의 빨강)
+full = (BODIES[b_hit][2] & wide).bounding_box().size        # 끝까지 눌렀을 때 겹치는 부분의 크기
+n_hits = sum(shared(BODIES[b][2], wide) > TOL for b in SW)
+fx, fy = next((x, y) for n, _, _, x, y, _ in HOLES if n == b_hit)
+spot = ("왼쪽" if fx < L / 2 else "오른쪽") + " " + ("위" if fy < W / 2 else "아래")
+gap_now = BODIES[b_hit][2].distance_to(body)
+print(f"문제 보기: {b_hit} 가 {d_hit} mm 앞에서 {v_hit:.3f} mm³, 끝까지 {full.X:.2f}×{full.Z:.2f} mm, 같이 걸리는 스위치 {n_hits}개, 지금 틈 {gap_now:.2f}")
+PROBLEM = dict(case="case_wide", clash="clash", body=b_hit, d=d_hit, text=(
+    f"하이박스를 잰 그대로 몸통 모서리 기둥을 {HIBOX_BOSS[0]:g}×{HIBOX_BOSS[1]:g} mm로 두면, 배치도 {spot}의 {BODIES_KOR[b_hit]}이 "
+    f"뚜껑을 다 덮기 {d_hit:g} mm 전에 기둥 모서리에 걸립니다(빨간 부분, {v_hit:.3f} mm³). 끝까지 누르면 폭 {full.X:.1f} mm, "
+    f"깊이 {full.Z:.1f} mm만큼 기둥을 파고듭니다" + (f"(같이 걸리는 스위치 {n_hits}개)" if n_hits > 1 else "") + ". "
+    f"지금 설계는 기둥을 뚜껑 기둥과 같은 {BOSS_BODY[0]}×{BOSS_BODY[1]} mm로 줄여 이 버튼과 기둥 사이를 {gap_now:.1f} mm 띄웠습니다."))
 
 
 # ── 내보내기: three.js 는 Y 가 위 → (x, y, z) → (x, z, −y) ──
@@ -308,11 +360,8 @@ def glb(meshes):
             struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + bytes(buf))
 
 
-def three(v):
-    return [v[0], v[2], -v[1]]
-
-
-(OUT / "buttonbox.glb").write_bytes(glb([(n, *mesh(b[2])) for n, b in BODIES.items()]))
+(OUT / "buttonbox.glb").write_bytes(glb([(n, *mesh(b[2])) for n, b in BODIES.items()] +
+                                        [("case_wide", *mesh(wide)), ("clash", *mesh(clash))]))
 info = dict(
     title="게임용 버튼박스 케이스",
     origin="직접 설계 · 기판은 KiCad 파일, 버튼 자리는 피그마 배치도에서 가져옴 · 나사·와셔·일부 스위치 깊이는 어림값",
@@ -322,6 +371,8 @@ info = dict(
     steps=[{"n": n, "kind": s["kind"], "bodies": s["bodies"], **({"from": three(way(s["frm"]))} if "frm" in s else {}),
             **({"group": "lid", "lift": s["lift"]} if s["kind"] == "group" else {}), "text": s["text"]}
            for n, s in enumerate(SEQ, 1)],
+    gaps=GAPS,
+    problem=PROBLEM,
 )
 (OUT / "buttonbox.json").write_text(json.dumps(info, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print(f"{len(BODIES)}개 몸체, {len(SEQ)}걸음, GLB {(OUT / 'buttonbox.glb').stat().st_size // 1024} KB")
