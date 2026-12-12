@@ -1,11 +1,11 @@
 // KC 시리얼 · 사업 대조 — 사업별 필요한 스티커 대비 발급 수량  (pages/serial.jsx 682~837행에서 옮김, 2026-10-04)
 // 2026-10-21: 필요 수량을 바플에서 읽음 — 물량 줄의 VCU 수량, 없으면 수주서의 '제어기' 줄.
-//   8노선 엑셀(총계 시트) 표는 뺌. 수주서 합계와 노선별로 같았고(VMS 31 · LCS 77),
-//   엑셀로는 수주서가 아직 없는 새 사업(교통안전·용인·안의)이 안 잡혔다.
+//   사업별 엑셀(총계 시트) 표는 뺌. 수주서 합계와 사업별로 같았고(제품 A 31 · 제품 B 77),
+//   엑셀로는 수주서가 아직 없는 새 사업 몇 곳이 안 잡혔다.
 import { useCallback, useEffect, useState } from "react";
 import { api, errText } from "../../lib/api.js";
 
-const 칸들 = ["VMS MCU", "VMS VCU", "LCS MCU", "LCS VCU"];
+const 칸들 = ["제품 A MCU", "제품 A VCU", "제품 B MCU", "제품 B VCU"];
 
 export function SerialRoute({ showToast }) {
   const [data, setData] = useState(null);
@@ -51,7 +51,7 @@ export function SerialRoute({ showToast }) {
           <table className="dp-table" style={{ marginTop: 12 }}>
             <thead><tr>
               <th style={{ width: "28%" }}>사업</th>
-              <th style={{ width: "12%" }}>필요 VMS·LCS</th>
+              <th style={{ width: "12%" }}>필요 제품 A·B</th>
               {칸들.map(k => <th key={k} style={{ width: "8%" }}>{k}</th>)}
               <th>판정</th>
             </tr></thead>
@@ -64,7 +64,7 @@ export function SerialRoute({ showToast }) {
                       {r.코드 && <span className="mono">{r.코드} </span>}{r.이름}
                     </td>
                     <td className="mono">
-                      {r.필요 ? <>{r.필요.VMS} · {r.필요.LCS} <span className="dp-hint">{r.필요.출처}</span></> : "-"}
+                      {r.필요 ? <>{r.필요.제품A} · {r.필요.제품B} <span className="dp-hint">{r.필요.출처}</span></> : "-"}
                     </td>
                     {칸들.map(k => (
                       <td key={k} className={"mono" + (r.발급[k] > (r.인쇄?.[k] || 0) ? " sr-owed" : "")}
@@ -87,8 +87,8 @@ export function SerialRoute({ showToast }) {
             필요 옆 글자는 어디서 읽었는지입니다 — <b>물량</b>: 바플 사업 물량 줄의 VCU 수량,
             <b> 수주</b>: 바플 수주서의 품명 '제어기' 줄. 새 사업은 바플 발주계획에 물량 줄만 넣으면 여기 나옵니다.
             숫자 칸은 발급 장수이고, 아직 프린터로 안 찍은 게 있으면 빨갛게 보입니다(마우스를 올리면 인쇄 장수).
-            제품군 코드는 명의마다 제각각이라(어우리는 LCS·VMS 둘 다 'MCU') MCU·VCU 는 제품군으로,
-            VMS·LCS 는 모델명으로 가릅니다. 사업 미지정 블록은 발급 이력에서 사업을 지정하면 해당 줄로 옮겨 갑니다
+            제품군 코드는 명의마다 제각각이라(A사는 제품 A·B 둘 다 'MCU') MCU·VCU 는 제품군으로,
+            제품 A·B 는 모델명으로 가릅니다. 사업 미지정 블록은 발급 이력에서 사업을 지정하면 해당 줄로 옮겨 갑니다
           </div>
         </>
       )}

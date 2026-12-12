@@ -826,7 +826,7 @@ export function LabelSpecModal({ spec, showToast, onClose, onSaved }) {
           <input value={f.모델명} placeholder="라벨에 찍히는 그대로 (파생 설명은 비고에)"
                  onChange={e => set("모델명", e.target.value)} />
           <label>품명</label>
-          <input value={f.품명} placeholder="예: VMS Main Control Unit(MCU)"
+          <input value={f.품명} placeholder="예: 제품 A 제어부(MCU)"
                  onChange={e => set("품명", e.target.value)} />
           <label>등록·인증번호</label>
           <div className="ls-size">
@@ -875,7 +875,7 @@ export function LabelSpecModal({ spec, showToast, onClose, onSaved }) {
             </span>
           </div>
           <label>서식 파일</label>
-          <input value={f.ezpx파일} placeholder="Z:\공용\...\가상상사 VMS MCU.ezpx"
+          <input value={f.ezpx파일} placeholder="Z:\공용\...\가상상사 제품 A 제어부.ezpx"
                  onChange={e => set("ezpx파일", e.target.value)} />
           <label>비고</label>
           <input value={f.비고} onChange={e => set("비고", e.target.value)} />
