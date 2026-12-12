@@ -1,13 +1,35 @@
-// 바이플로우 튜토리얼 단계 — 공통 띠(shell.js)의 museumTour 가 돌린다.
-// 시나리오: 발주계획에서 확정 줄 → 발주서 한 번에 → 결재 → 흐름에서 입고
+// 바이플로우 튜토리얼 미션 — 공통 띠(shell.js)의 museumTour 가 돌린다.
+// 미션마다 3~5단계 + 끝 안내. 모달은 iframe(#edit-frame, 그 안에 또 iframe)이라 frame 안까지 찾는다.
 (function () {
   var APP = new URL("app/", document.currentScript.src).pathname;          // …/exhibits/buyflow/app/
   var here = function () { return ("/" + location.pathname.slice(APP.length)).replace(/^\/+/, "/"); };
   var q = function (s) { return document.querySelector(s); };
   var nav = function (p) { return '.side a.nav-item[href$="/app' + p + '"]'; };
-  var awaiting = function () { var c = q('.status-tabs a[href*="status=awaiting"] .tab-count'); return here() === "/" && c ? +c.textContent : null; };
+  var count = function (s) { var c = q(s); return c ? +c.textContent : null; };
+  var awaiting = function () { return here() === "/" ? count('.status-tabs a[href*="status=awaiting"] .tab-count') : null; };
   var RECV = "bf-tour-received";
   var PHONE = matchMedia("(max-width: 760px), ((pointer: coarse) and (max-height: 500px))").matches;   // 앱의 폰 화면 기준과 같게
+
+  // 열린 모달 iframe 문서들 (안쪽 것이 뒤에)
+  function docs(d, out) {
+    out.push(d);
+    [].forEach.call(d.querySelectorAll("iframe"), function (f) { try { if (f.contentDocument) docs(f.contentDocument, out); } catch (e) {} });
+    return out;
+  }
+  // 안쪽 frame 부터 찾아 크기가 있는 첫 요소
+  function fq(s) {
+    var ds = docs(document, []);
+    for (var k = ds.length - 1; k >= 0; k--) {
+      var els = ds[k].querySelectorAll(s);
+      for (var j = 0; j < els.length; j++) {
+        if (els[j].closest(".mt-card")) continue;   // 카드 자신의 '가기' 단추는 빼고
+        var r = els[j].getBoundingClientRect(); if (r.width || r.height) return els[j];
+      }
+    }
+    return null;
+  }
+  var editUrl = function () { var f = q("#edit-frame"); try { return f && f.contentWindow.location.href || ""; } catch (e) { return ""; } };
+
   // 흐름의 입고 폼을 실제로 보냈는지 (보낸 뒤 줄이 '안 온 것' 목록에서 빠지므로 화면 개수로는 못 잼)
   document.addEventListener("submit", function (e) {
     var f = e.target;
@@ -16,63 +38,139 @@
     }
   }, true);
 
-  museumTour({ steps: [
-    { title: "울림음향 구매 담당이 되어 봅시다",
-      text: "한울교회에 라인어레이 스피커를 설치하는 사업이 잡혔습니다. 견적이 확정된 장비를 주문하고, 결재를 받고, 물건이 들어온 것까지 처리해 봅니다. 화면은 실제로 쓰던 업무 앱 그대로이고, 데이터는 모두 가짜입니다.",
-      next: "시작하기" },
+  var planSteps = [
     { title: "발주계획 열기",
       text: "사업마다 무엇을 몇 개, 어디서 살지 적어 두는 곳입니다. 메뉴의 '발주계획'을 누르세요.",
       target: nav("/plans"), go: APP + "plans", goLabel: "발주계획으로",
       done: function () { return /^\/plans(\/|$)/.test(here()) && here() !== "/plans/todo"; } },
     { title: "한울교회 사업 고르기",
-      text: "목록에서 'PJ000003 한울교회 라인어레이 설치'를 누르세요.",
+      text: "목록에서 'PJ000003 한울교회 라인어레이 설치'를 누르세요. 품목마다 수량·거래처·견적 상태가 한 줄씩 있습니다.",
       target: 'tr[data-href$="/PJ000003"]', go: APP + "plans/PJ000003", goLabel: "한울교회 사업으로",
-      done: function () { return here() === "/plans/PJ000003"; } },
-    { title: "물량은 여기서 정합니다",
-      text: "품목마다 수량·거래처·견적 상태가 한 줄씩 있습니다. 견적이 '확정'인 줄만 발주서가 됩니다. 수량이나 상태를 바꿔 봐도 됩니다. 칸을 고치면 바로 저장됩니다.",
-      target: "#plan-table", go: APP + "plans/PJ000003", goLabel: "한울교회 사업으로" },
-    { title: "확정된 줄을 한 번에 주문",
-      text: "'확정 줄로 발주서 만들기'를 누르고 확인하세요. 확정된 줄이 거래처별로 묶여 발주서 여러 장이 한꺼번에 생깁니다.",
-      target: 'form[action$="/PJ000003/orders"] button', go: APP + "plans/PJ000003", goLabel: "한울교회 사업으로",
-      done: function () { var m = new URLSearchParams(location.search).get("msg") || ""; return /발주서 \d+건 만듦|만들 줄 없음/.test(m); } },
-    { title: "결재 받으러 가기",
-      text: "새 발주서는 '결재대기'로 들어갑니다. 메뉴의 '발주서'를 누르세요.",
-      target: nav("/"), go: APP, goLabel: "발주서 목록으로",
-      done: function () { return here() === "/"; } },
-    { title: "결재대기만 보기",
-      text: "위쪽 '결재대기' 탭을 누르세요. 방금 만든 발주서들이 보입니다.",
-      target: '.status-tabs a[href*="status=awaiting"]', go: APP + "?status=awaiting", goLabel: "결재대기로",
-      done: function () { return here() === "/" && /status=awaiting/.test(location.search); } },
-    // 원래 앱의 폰 화면은 보기 전용(체크칸·일괄 결재 막대 없음) — 폰에선 설명만 하고 넘어간다
-    PHONE ? { title: "결재는 PC 화면에서",
-      text: "폰 화면은 들고 다니며 확인하는 용도라 결재 버튼이 없습니다. PC 화면에서는 여기서 전부 골라 '일괄 결재'를 한 번에 누릅니다. 결재 없이도 입고는 해 볼 수 있으니 다음으로 넘어가세요." }
-    : { title: "한 번에 결재",
-      text: "표 맨 위 체크칸으로 전부 고른 뒤, 아래 막대의 '✓ 일괄 결재'를 누르고 확인하세요. 원래는 부서장이 누르는 버튼입니다.",
-      target: function () { var all = q("input.check-all"); return q(".row-check:checked") ? q("#bulk-approve") : all && all.closest("th"); },
-      go: APP + "?status=awaiting", goLabel: "결재대기로",
-      init: function () { return { n: awaiting() }; },
-      done: function (m) { var c = awaiting(); return c !== null && (c === 0 || (m.n != null && c < m.n)); } },
-    { title: "물건이 들어왔습니다",
-      text: "며칠 뒤 장비가 도착했다고 칩시다. 메뉴의 '흐름'을 누르세요. 주문한 것이 지금 어디쯤인지 한눈에 보는 화면입니다.",
-      target: nav("/flow"), go: APP + "flow?show=open", goLabel: "흐름으로",
-      done: function () { return /^\/flow/.test(here()); } },
-    { title: "입고 처리",
-      text: "한울교회 줄을 눌러 펼친 뒤 '전량 입고'를 누르세요. 일부만 왔으면 '수량 입고'로 개수만 넣어도 됩니다. 줄이 안 보이면 맨 아래 '사업별로 전부 보기'를 누르세요.",
-      target: function () {
-        // 줄은 사업별 칸(section.flow-group) 아래 묶여 있어 사업 이름은 칸 제목에만 있다
-        var rows = [].slice.call(document.querySelectorAll("details.flow-row")).filter(function (d) {
-          var g = d.closest(".flow-group"), t = g && g.querySelector(".card-title");
-          return /한울교회/.test(t ? t.textContent : d.textContent) && !d.querySelector(".flow-in");
-        });
-        var open = rows.filter(function (d) { return d.open; })[0];
-        if (open) return open.querySelector('button[value="yes"]') || open;
-        return rows[0] ? rows[0].querySelector("summary") : q(".flow-more a");
-      },
-      go: APP + "flow?show=open", goLabel: "사업별로 전부 보기",
-      init: function () { try { localStorage.removeItem(RECV); } catch (x) {} return {}; },
-      done: function () { try { return localStorage.getItem(RECV) === "1"; } catch (x) { return false; } } },
-    { title: "구매 한 바퀴 끝 🎉",
-      text: "계획 → 발주서 → 결재 → 입고까지 해 봤습니다. 대시보드·프로젝트·거래처·품목 화면도 둘러보세요. 띠의 '처음으로'는 데이터를 처음 상태로 돌리고, '사용법'은 이 안내를 다시 엽니다.",
-      next: "끝내기" }
-  ] });
+      done: function () { return here() === "/plans/PJ000003"; } }
+  ];
+
+  museumTour({
+    intro: { title: "울림음향 구매 담당이 되어 봅시다",
+      text: "실제로 쓰던 업무 앱 그대로이고, 데이터는 모두 가짜입니다. 해 볼 일을 하나 고르세요. 미션마다 3~5단계입니다." },
+    tours: [
+      { id: "order", title: "발주 흐름", desc: "견적이 확정된 장비로 발주서를 만들고, 한 번에 결재합니다.",
+        steps: planSteps.concat([
+          { title: "확정된 줄을 한 번에 주문",
+            text: "견적이 '확정'인 줄만 발주서가 됩니다. '확정 줄로 발주서 만들기'를 누르고 확인하세요. 거래처별로 묶여 발주서 여러 장이 한꺼번에 생깁니다.",
+            target: 'form[action$="/PJ000003/orders"] button', go: APP + "plans/PJ000003", goLabel: "한울교회 사업으로",
+            done: function () { var m = new URLSearchParams(location.search).get("msg") || ""; return /발주서 \d+건 만듦|만들 줄 없음/.test(m); } },
+          { title: "결재대기만 보기",
+            text: "새 발주서는 '결재대기'로 들어갑니다. 메뉴의 '발주서'를 누른 다음, 위쪽 '결재대기' 탭을 누르세요.",
+            target: function () { return here() === "/" ? q('.status-tabs a[href*="status=awaiting"]') : q(nav("/")); },
+            go: APP + "?status=awaiting", goLabel: "결재대기로",
+            done: function () { return here() === "/" && /status=awaiting/.test(location.search); } },
+          // 원래 앱의 폰 화면은 보기 전용(체크칸·일괄 결재 막대 없음) — 폰에선 설명만
+          PHONE ? { title: "결재는 PC 화면에서",
+            text: "폰 화면은 들고 다니며 확인하는 용도라 결재 버튼이 없습니다. PC 화면에서는 여기서 전부 골라 '일괄 결재'를 한 번에 누릅니다." }
+          : { title: "한 번에 결재",
+            text: "표 맨 위 체크칸으로 전부 고른 뒤, 아래 막대의 '✓ 일괄 결재'를 누르고 확인하세요. 원래는 부서장이 누르는 버튼입니다.",
+            target: function () { var all = q("input.check-all"); return q(".row-check:checked") ? q("#bulk-approve") : all && all.closest("th"); },
+            go: APP + "?status=awaiting", goLabel: "결재대기로",
+            init: function () { return { n: awaiting() }; },
+            done: function (m) { var c = awaiting(); return c !== null && (c === 0 || (m.n != null && c < m.n)); } },
+          { title: "발주 흐름 끝 🎉",
+            text: "계획 → 발주서 → 결재까지 해 봤습니다. 결재된 발주서는 '구매서·대금' 미션에서 구매서로 옮길 수 있고, 물건이 들어온 처리는 '입출고·재고' 미션에 있습니다." }
+        ]) },
+
+      { id: "purchase", title: "구매서 만들고 대금 기록", desc: "결재된 발주서를 불러와 구매서를 만들고, 선금을 기록합니다.",
+        steps: [
+          { title: "구매서 목록 열기",
+            text: "구매서는 실제로 산 기록입니다. 세금계산서·대금 지급이 여기에 붙습니다. 메뉴의 '구매서'를 누르세요.",
+            target: nav("/purchases"), go: APP + "purchases", goLabel: "구매서로",
+            done: function () { return here() === "/purchases"; } },
+          { title: "발주서에서 불러오기",
+            text: "'+ 새 구매서'를 누르고, 열린 창 아래쪽 '발주에서 불러오기'를 누르세요. 품목을 다시 칠 필요가 없습니다.",
+            target: function () { return fq("#open-pick-order") || q('a.modal-link[href$="/app/purchases/new"]'); },
+            go: APP + "purchases", goLabel: "구매서로",
+            done: function () { return !!fq("tr.pick-row"); } },
+          { title: "발주서 고르기",
+            text: "아직 구매서가 없는 발주서 목록입니다. 아무 줄이나 '선택'을 누르세요. 거래처·품목·단가가 그대로 채워집니다.",
+            target: function () { return fq("tr.pick-row .pick-btn"); },
+            done: function () { return /from_order=/.test(editUrl()); } },
+          { title: "구매서 저장",
+            text: "채워진 내용을 확인하고 맨 아래 '구매서 생성'을 누르세요.",
+            target: function () { return fq(".foot-actions button[type=submit]"); },
+            init: function () { return { n: count('.status-tabs a[href*="status=all"] .tab-count') }; },
+            done: function (m) { var c = count('.status-tabs a[href*="status=all"] .tab-count'); return c !== null && m.n != null && c > m.n && !q("#edit-modal.open, #edit-modal[open]"); } },
+          { title: "선금 기록",
+            text: "맨 위 새 구매서 번호를 눌러 열고, 아래 '지불 기록'에 금액을 넣은 다음 '지불 추가'를 누르세요. 나눠 내도 됩니다." +
+              (PHONE ? " 폰에서는 구매서가 보기 화면으로 열리니 '수정'을 한 번 더 누르세요." : ""),
+            target: function () {
+              var a = fq("#pay-amount");
+              if (a) return a.value.trim() ? fq("#pay-add") : a;
+              // 목록이면 맨 위 줄, 폰의 보기 화면이면 '수정' 단추 (둘 다 …/edit 로 간다)
+              return q("table tbody tr a.row-link") || q('.page-head a[href$="/edit"], a.btn[href$="/edit"]');
+            },
+            go: APP + "purchases", goLabel: "구매서로",
+            done: function () {
+              // 이미 지불 기록이 있는 구매서를 열었을 수도 있다 — 처음 본 줄 수보다 늘었을 때만
+              var list = fq("#pay-list"); if (!list || /불러오는 중/.test(list.textContent)) return false;
+              var n = list.querySelectorAll("tr:not(:has(td.empty))").length;
+              if (list.__mt0 == null) list.__mt0 = n;
+              return n > list.__mt0;
+            } },
+          { title: "구매서·대금 끝 🎉",
+            text: "발주서 → 구매서 → 지불 기록까지 해 봤습니다. 지불 누계가 총액에 닿으면 구매서 상태가 저절로 '정산'으로 바뀝니다." }
+        ] },
+
+      { id: "stock", title: "입출고·재고 확인", desc: "도착한 물건을 입고 처리하고, 입출고 기록과 재고에 반영된 것을 봅니다.",
+        steps: [
+          { title: "물건이 들어왔습니다",
+            text: "장비가 도착했다고 칩시다. 메뉴의 '흐름'을 누르세요. 주문한 것이 지금 어디쯤인지 한눈에 보는 화면입니다.",
+            target: nav("/flow"), go: APP + "flow?show=open", goLabel: "흐름으로",
+            done: function () { return /^\/flow/.test(here()); } },
+          { title: "입고 처리",
+            text: "아직 안 온 줄 하나를 눌러 펼친 뒤 '전량 입고'를 누르세요. 일부만 왔으면 '수량 입고'로 개수만 넣어도 됩니다. 줄이 안 보이면 맨 아래 '사업별로 전부 보기'를 누르세요.",
+            target: function () {
+              var rows = [].slice.call(document.querySelectorAll("details.flow-row")).filter(function (d) { return !d.querySelector(".flow-in"); });
+              var open = rows.filter(function (d) { return d.open; })[0];
+              if (open) return open.querySelector('button[value="yes"]') || open;
+              return rows[0] ? rows[0].querySelector("summary") : q(".flow-more a");
+            },
+            go: APP + "flow?show=open", goLabel: "사업별로 전부 보기",
+            init: function () { try { localStorage.removeItem(RECV); } catch (x) {} return {}; },
+            done: function () { try { return localStorage.getItem(RECV) === "1"; } catch (x) { return false; } } },
+          { title: "입출고 기록",
+            text: "메뉴의 '입출고'를 누르세요. 방금 입고한 것이 맨 위에 입고 전표로 남아 있습니다.",
+            target: nav("/stock-moves"), go: APP + "stock-moves", goLabel: "입출고로",
+            done: function () { return here() === "/stock-moves"; } },
+          { title: "재고 현황",
+            text: "입고 전표가 쌓이면 품목별 재고가 저절로 계산됩니다. 메뉴의 '현황·재고' 묶음을 펼쳐 '재고 현황'을 누르세요.",
+            target: function () {   // 묶음이 접혀 있으면 묶음 제목부터
+              var a = q(nav("/stock")), g = a && a.closest("details");
+              return g && !g.open ? g.querySelector("summary") : a;
+            },
+            go: APP + "stock", goLabel: "재고 현황으로",
+            done: function () { return here() === "/stock"; } },
+          { title: "들어온 것 − 나간 것 = 남은 것",
+            text: "품목마다 입고 합격·불합격·반품·출고가 따로 잡히고, 맨 오른쪽이 지금 창고에 남은 수량입니다.",
+            target: ".list-table", go: APP + "stock", goLabel: "재고 현황으로" },
+          { title: "입출고·재고 끝 🎉",
+            text: "입고 처리 → 입출고 기록 → 재고까지 이어지는 걸 봤습니다. 손으로 재고 표를 따로 고칠 일이 없습니다." }
+        ] },
+
+      { id: "rfq", title: "견적요청 메일 초안", desc: "아직 거래처에 묻지 않은 품목으로 견적요청 메일 본문을 만듭니다.",
+        steps: planSteps.concat([
+          { title: "견적요청 초안 열기",
+            text: (PHONE ? "PC 화면 위쪽의 '견적요청 메일 초안' 단추가 폰에는 없으니, 아래 '견적요청 초안으로'를 누르세요."
+                         : "위쪽 '견적요청 메일 초안'을 누르세요.") + " 아직 발주 전이고 견적을 받아야 하는 줄만 모입니다.",
+            target: function () { return fq('a[href$="/PJ000003/rfq"]'); }, go: APP + "plans/PJ000003/rfq", goLabel: "견적요청 초안으로",
+            done: function () { return here() === "/plans/PJ000003/rfq"; } },
+          { title: "거래처별 본문",
+            text: "거래처마다 품목 줄이 채워진 메일 본문이 생깁니다. 고쳐 써도 되고, '복사'나 '메일 앱으로'로 바로 보낼 수 있습니다.",
+            target: "section.card.rfq .rfq-body", go: APP + "plans/PJ000003/rfq", goLabel: "견적요청 초안으로" },
+          { title: "보냈다고 표시",
+            text: "메일을 보냈다고 치고 '보냈음 → 견적요청'을 누르세요. 고른 줄의 상태가 '견적요청'으로 바뀌어 발주계획에서도 보입니다.",
+            target: "section.card.rfq .rfq-sent", go: APP + "plans/PJ000003/rfq", goLabel: "견적요청 초안으로",
+            done: function () { return [].some.call(document.querySelectorAll(".rfq-note"), function (n) { return /견적요청'으로 바꿈/.test(n.textContent); }); } },
+          { title: "견적요청 끝 🎉",
+            text: "품목 줄 → 메일 본문 → 상태 표시까지 해 봤습니다. 견적이 오면 발주계획에서 '확정'으로 바꾸고 '발주 흐름' 미션처럼 발주서를 만듭니다." }
+        ]) }
+    ]
+  });
 })();

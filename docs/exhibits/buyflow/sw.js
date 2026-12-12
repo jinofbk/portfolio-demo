@@ -3506,7 +3506,9 @@ try {\r
       const editFrame = topDoc.getElementById('edit-frame');\r
       const targetUrl = '/purchases/new?from_order=' + encodeURIComponent(orderId);\r
       if (editFrame && (editFrame.src || '').includes('embed=1')) {\r
-        // 모달 안에서 진입 — 부모 iframe 만 src 변경\r
+        // 모달 안에서 진입 — 부모 iframe 만 src 변경.\r
+        // 예고 없는 load 는 '폼 제출 끝'으로 보고 모달이 닫히므로(11-modal.js) 먼저 예고한다\r
+        if (topWin.keepModalOnNextLoad) topWin.keepModalOnNextLoad(editFrame);\r
         editFrame.src = targetUrl + '&embed=1';\r
       } else {\r
         // 풀페이지 — 전체 navigate\r
