@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}수주 · buyflow{% endblock %}
+{% block content %}
+<div class="list-page">
+
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">발주 · 구매<span class="crumb-sep">›</span><span>수주</span></div>
+    <h1>수주 <span class="cell-sub">발주처(고객) 주문 — 프로젝트 손익의 매출 축</span></h1>
+  </div>
+  <div class="page-actions">
+    <a href="/sales/new" class="btn modal-link">+ 새 수주</a>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="kpi-label">수주 전표</div>
+    <div class="kpi-value">{{ kpi.count }}<span class="kpi-unit">건</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">공급가 합계</div>
+    <div class="kpi-value">{{ kpi.supply_sum | comma }}<span class="kpi-unit">원</span></div>
+    <div class="kpi-sub">손익(/profit)의 매출 축으로 집계</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">총액 합계 (VAT 포함)</div>
+    <div class="kpi-value">{{ kpi.grand_sum | comma }}<span class="kpi-unit">원</span></div>
+  </div>
+</div>
+
+{% if rows %}
+<div class="list-card">
+<table class="list-table no-resize ph-cards one-line">
+  <thead>
+    <tr>
+      <th style="width:44px">#</th>
+      <th>수주번호</th>
+      <th style="text-align:left">프로젝트</th>
+      <th style="text-align:left">발주처</th>
+      <th style="text-align:left">품목</th>
+      <th class="num">품목 수</th>
+      <th class="num">총액</th>
+      <th>납기</th>
+      <th>담당자</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="mono cell-sub ph-hide">{{ loop.index }}</td>
+      <td class="c-doc">{# 전시관: 수주 수정 화면 대신 그 사업 화면으로 #}<a href="/projects/{{ r.project_code }}" class="row-link mono">{{ r.doc_no }}</a>{{ r.sale_date | date_note(r.doc_no) }}</td>
+      <td class="c-project" style="text-align:left">{{ r.project_name or '' }}</td>
+      <td class="c-vendor" style="text-align:left"><b>{{ r.customer_name or '' }}</b></td>
+      <td class="c-item" style="text-align:left">
+        {{ r.first_item or '' }}
+        {% if r.line_count > 1 %}<span class="cell-sub">외 {{ r.line_count - 1 }}건</span>{% endif %}
+      </td>
+      <td class="num mono ph-hide">{{ r.line_count }}</td>
+      <td class="num mono c-amount"><b>{{ r.grand_total | comma }}</b></td>
+      <td class="mono c-due" data-ph="납기 ">{{ r.due_date or '' }}</td>
+      <td class="ph-hide">{{ r.manager_name or '' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+  <span class="empty-icon i i-doc-check"></span>
+  <h3>아직 수주가 없습니다</h3>
+  <p>발주처(고객)에게서 받은 주문을 입력하면, 프로젝트 손익(/profit)의
+     수주금액이 전표 기반으로 자동 집계됩니다.</p>
+</div>
+{% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}발주내역에서 불러오기 · buyflow{% endblock %}
+{% block content %}
+<div class="pick-order">
+  <div class="pick-order-head">
+    <div class="crumbs">구매 입력 · 발주 연결</div>
+    <h2 class="pick-order-title">발주내역에서 불러오기</h2>
+  </div>
+
+  <div class="pick-order-toolbar">
+    <div class="search-box">
+      <span class="i i-search"></span>
+      <input type="text" id="pick-q" placeholder="발주번호, 공급사, 품목으로 검색…"
+             value="{{ q or '' }}" autocomplete="off">
+    </div>
+    <label class="pick-only-open">
+      <input type="checkbox" id="pick-only-open" {% if only_open %}checked{% endif %}>
+      <span>미입고 발주만</span>
+    </label>
+  </div>
+
+  {% if orders %}
+  {# 헤더 폭 기본값(드래그로 변경 시 localStorage `colWidths:pick-order` 우선).
+     프로젝트/품목/발주금액은 폭 미지정 — 남은 공간에 균등 분배. #}
+  <table class="list-table list-auto pick-order-table" data-cols-key="pick-order">
+    <thead>
+      <tr>
+        <th style="width: 118px">발주번호</th>
+        <th style="width: 310px">공급사</th>
+        <th>프로젝트</th>
+        <th class="num">품목</th>
+        <th class="num">발주금액</th>
+        <th style="width: 49px">납기</th>
+        <th style="width: 90px">상태</th>
+        <th style="width: 66px"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% set es_label = order_status_label %}
+      {% set es_pill = order_status_pill %}
+      {% for o in orders %}
+      {% set es = o.effective_status %}
+      <tr class="pick-row" data-order-id="{{ o.id }}">
+        <td class="mono">{{ o.doc_no }}</td>
+        <td>
+          {{ o.first_vendor or o.vendors or '' }}
+          {% if o.first_vendor_code %}
+          <div class="cell-sub mono">{{ o.first_vendor_code }}</div>
+          {% endif %}
+        </td>
+        <td>{{ o.project_name or '' }}</td>
+        <td class="num">{{ o.line_count }}품목</td>
+        <td class="num mono">{{ (o.grand_total or o.total_amount or 0) | comma }}</td>
+        <td class="mono">{{ o.due_date or '' }}</td>
+        <td>
+          <span class="pill {{ es_pill.get(es, 'pill-neutral') }}">{{ es_label.get(es, es) }}</span>
+        </td>
+        <td class="num">
+          <button type="button" class="btn pick-btn" data-order-id="{{ o.id }}">선택</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">조건에 맞는 발주서가 없습니다.</p>
+  {% endif %}
+
+  <div class="pick-order-foot">
+    <span class="muted">{{ orders | length }} 건 · 행을 클릭하면 구매 품목으로 불러옵니다</span>
+    <button type="button" class="btn ghost" id="pick-close">닫기</button>
+  </div>
+</div>
+
+<script>
+  // 발주 행 / "선택" 버튼 클릭 — 부모(구매 신규 폼) 의 src 를 from_order
+  // 모드로 변경 후 picker 모달 닫는다. 풀페이지에선 top.location 이동.
+  function pickOrder(orderId) {
+    if (!orderId) return;
+    try {
+      const topWin = window.top;
+      const topDoc = topWin.document;
+      const editFrame = topDoc.getElementById('edit-frame');
+      const targetUrl = '/purchases/new?from_order=' + encodeURIComponent(orderId);
+      if (editFrame && (editFrame.src || '').includes('embed=1')) {
+        // 모달 안에서 진입 — 부모 iframe 만 src 변경
+        editFrame.src = targetUrl + '&embed=1';
+      } else {
+        // 풀페이지 — 전체 navigate
+        topWin.location.href = targetUrl;
+      }
+    } catch (_) { /* cross-origin 등 무시 */ }
+    // picker 자체(stacked dialog) 닫기
+    const myDlg = window.frameElement?.closest('dialog');
+    if (myDlg) myDlg.close();
+  }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pick-btn');
+    if (btn) {
+      e.preventDefault();
+      pickOrder(btn.dataset.orderId);
+      return;
+    }
+    // 행 자체 클릭으로도 동일 동작 (시안 안내문: "행을 클릭하면...")
+    const row = e.target.closest('.pick-row');
+    if (row) {
+      e.preventDefault();
+      pickOrder(row.dataset.orderId);
+    }
+  });
+  // 닫기 버튼
+  document.getElementById('pick-close')?.addEventListener('click', () => {
+    const dlg = window.frameElement?.closest('dialog');
+    if (dlg) dlg.close();
+  });
+
+  // 검색 input · 미입고 체크박스 → 같은 picker 페이지로 query 갱신 reload
+  function reloadWithFilters() {
+    const q = document.getElementById('pick-q').value.trim();
+    const only = document.getElementById('pick-only-open').checked ? 1 : 0;
+    const p = new URLSearchParams();
+    if (q) p.set('q', q);
+    p.set('only_open', String(only));
+    p.set('embed', '1');
+    window.location.search = '?' + p.toString();
+  }
+  let qDebounce;
+  document.getElementById('pick-q')?.addEventListener('input', () => {
+    clearTimeout(qDebounce);
+    qDebounce = setTimeout(reloadWithFilters, 250);
+  });
+  document.getElementById('pick-only-open')?.addEventListener('change', reloadWithFilters);
+</script>
+{% endblock %}

@@ -206,7 +206,7 @@
                   title="{% if o.drafted %}기안 ✓ {{ o.drafted_by or '(미인증)' }} · {{ (o.drafted_at or '')[:16] | replace('T', ' ') }}{% else %}그룹웨어 기안 표시{% endif %}">
             {% if o.drafted %}✓{% else %}○{% endif %}
           </button>
-          {# 인쇄 미리보기(HTML) 를 모달로 — 이카운트식 인쇄 프로세스.
+          {# 인쇄 미리보기(HTML) 를 모달로 — 회계 프로그램식 인쇄 프로세스.
              실제 인쇄 이력은 미리보기의 [인쇄] 버튼을 눌러야 기록됨. #}
           <a href="/orders/{{ o.id }}/print-view"
              class="act-icon print-link modal-link {% if o.printed_at %}is-on{% endif %}"

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}활동 로그 · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">시스템<span class="crumb-sep">›</span><span>활동 로그</span></div>
+    <h1>활동 로그 <span class="tag-count">{{ rows | length }}</span></h1>
+    <div class="card-sub">최근 쓰기 동작과 로그인 이력. 모든 사용자의 작업을 감사용으로 보관합니다.</div>
+  </div>
+</div>
+
+<form method="get" action="/audit-log" class="filter-row" style="padding:0 0 12px">
+  <label style="display:flex; align-items:center; gap:8px; font-size:12.5px">
+    사용자
+    <select name="username" onchange="this.form.submit()">
+      <option value="">— 전체 —</option>
+      {% for u in users %}
+      <option value="{{ u.username }}" {% if u.username == filter_username %}selected{% endif %}>
+        {{ u.username }}{% if u.name %} ({{ u.name }}){% endif %}
+      </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label style="display:flex; align-items:center; gap:8px; font-size:12.5px">
+    행 수
+    <select name="limit" onchange="this.form.submit()">
+      {% for v in [100, 200, 500, 1000] %}
+      <option value="{{ v }}" {% if v|string == request.query_params.get('limit', '200') %}selected{% endif %}>{{ v }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</form>
+
+{% if rows %}
+<table class="list-table list-auto ph-cards ph-auto">
+  <thead>
+    <tr>
+      <th>일시</th>
+      <th>사용자</th>
+      <th>동작</th>
+      <th class="num">결과</th>
+      <th>변경 내용</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><span class="mono">{{ (r.created_at or '')[:10] }} {{ (r.created_at or '')[11:19] }}</span></td>
+      <td>
+        {% if r.username %}<b>{{ r.username }}</b>{% else %}<span class="muted">(미인증)</span>{% endif %}
+      </td>
+      <td class="c-head"><span class="mono" style="font-size:11.5px">{{ r.action }}</span></td>
+      <td class="num">
+        {% if r.status_code %}
+          {% if r.status_code >= 400 %}
+            <span class="pill pill-danger">{{ r.status_code }}</span>
+          {% elif r.status_code >= 300 %}
+            <span class="pill pill-info">{{ r.status_code }}</span>
+          {% else %}
+            <span class="pill pill-success">{{ r.status_code }}</span>
+          {% endif %}
+        {% endif %}
+      </td>
+      <td>{{ r.detail or '' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">기록이 없습니다.</p>
+{% endif %}
+{% endblock %}

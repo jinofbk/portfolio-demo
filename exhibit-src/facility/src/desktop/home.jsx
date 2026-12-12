@@ -54,7 +54,7 @@ export function DeskHome({ stats, jikList, onOpen, onGo, onPickStatus }) {
     // 고시가 개정되면 필요설비가 통째로 달라진다 — 갱신 신청서를 다 쓴 뒤에
     // 알게 되면 늦으므로 홈에서 먼저 말한다
     api("/gosi/status").then(setGosi).catch(실패표시("gosi"));
-  }, []);
+  }, [stats]);   // 홈에서 연 설비를 저장하면 stats 가 새로 오므로 그때 '조치 필요'도 다시 받는다 (빈 배열이면 옛 목록이 남았다)
 
   // 타일은 **실물 설비 기준**이다. 전체를 세면 만료일이 아예 없는 특허 29·ISO 5 가
   // '미정' 으로 잡혀 47 이 되고, 홈에서 그 숫자를 보면 "손볼 게 47건" 으로 읽힌다.

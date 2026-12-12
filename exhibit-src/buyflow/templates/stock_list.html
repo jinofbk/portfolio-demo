@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set label = "입고" if move_type == "in" else "출고" %}
+{% block title %}입출고 · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">업무<span class="crumb-sep">›</span><span>입출고</span></div>
+    <h1>입출고 <span class="tag-count">{{ moves | length }}</span></h1>
+  </div>
+  <div class="page-actions">
+    <a href="/stock-moves/new?type={{ move_type }}" class="btn modal-link">+ {{ label }} 입력</a>
+  </div>
+</div>
+
+{# 좌상단 종류 토글 — 발주서 status 탭과 같은 패턴. #}
+<div class="status-tabs">
+  <a href="/stock-moves?type=in"  class="tab {% if move_type == 'in'  %}is-active{% endif %}">입고</a>
+  <a href="/stock-moves?type=out" class="tab {% if move_type == 'out' %}is-active{% endif %}">출고</a>
+</div>
+
+{% if moves %}
+<div class="list-card">
+{# 시안 1a (2026-12-11): 전표 한 줄 + 거래처·품목·프로젝트·발주서. 비어 있던 창고 칸과 '상세' 칸은 뺌 — 전표번호가 상세 링크. #}
+<table class="list-table ph-cards ph-auto one-line">
+  <thead>
+    <tr>
+      <th style="width: 150px">전표번호</th>
+      <th style="width: 104px">{{ label }}일</th>
+      <th style="width: 15%">거래처</th>
+      <th>품목</th>
+      <th style="width: 22%">프로젝트</th>
+      <th style="width: 120px">발주서</th>
+      <th class="num" style="width: 80px">수량</th>
+      <th style="width: 80px">담당</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% set ph_moves = phone_cut(request, moves) %}
+    {% for m in ph_moves %}
+    <tr>
+      <td class="c-head"><a href="/stock/{{ m.id }}" class="row-link mono modal-link">{{ m.doc_no }}</a></td>
+      <td><span class="mono">{{ m.move_date }}</span></td>
+      <td class="c-vendor">{{ m.vendor_name or "" }}</td>
+      <td class="c-item" title="{{ m.first_item or '' }}{% if m.first_spec %} [{{ m.first_spec }}]{% endif %}">{{ m.first_item or "" }}{% if m.line_count > 1 %} <span class="cell-sub">외 {{ m.line_count - 1 }}</span>{% elif m.first_spec %} <span class="cell-sub">{{ m.first_spec }}</span>{% endif %}</td>
+      <td class="c-project" title="{{ m.project_code or '' }} {{ m.project_name or '' }}">{% if m.project_code %}<span class="mono">{{ m.project_code }}</span> {{ m.project_name or "" }}{% endif %}</td>
+      <td>{% if m.order_id %}<a href="/orders/{{ m.order_id }}" class="mono">{{ m.order_no }}</a>{% endif %}</td>
+      <td class="num">{{ m.total_qty | comma }}</td>
+      <td>{{ m.manager_name or "" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if ph_moves | length < moves | length %}
+<p class="card-sub">최근 {{ ph_moves | length }}건만 표시 · 검색도 이 안에서만 됨 · <a href="?{{ request.query_params }}&full=1">전체 {{ moves | length }}건 불러오기</a></p>
+{% endif %}
+
+</div>
+{% else %}
+<p class="empty">아직 입력한 {{ label }} 전표가 없습니다.
+  <a href="/stock-moves/new?type={{ move_type }}">첫 {{ label }}을 입력하세요.</a></p>
+{% endif %}
+{% endblock %}

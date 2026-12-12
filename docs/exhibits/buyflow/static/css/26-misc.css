@@ -242,7 +242,7 @@
 
 /* ---------- 발주서·구매서 상세 — 시안 2a (2026-12-11) ----------
    빨강은 '수정' 하나(.btn 기본), 삭제는 흰 바탕 빨간 글씨로 오른쪽 끝에 떨어뜨림.
-   정보는 이카운트식 라벨 칸 + 값 칸 2열 표, 총합계는 네이비(금액에 빨강 금지). */
+   정보는 회계 프로그램식 라벨 칸 + 값 칸 2열 표, 총합계는 네이비(금액에 빨강 금지). */
 /* 지우기 단추(외곽선형) — 브랜드 레드(--accent) 아니라 --danger (DESIGN.md 1부 색 역할: 삭제 = --danger) */
 .btn.danger-ghost { background: var(--card); border-color: color-mix(in oklch, var(--danger) 40%, var(--border)); color: var(--danger); }
 .btn.danger-ghost:hover { background: color-mix(in oklch, var(--danger) 10%, var(--card)); }

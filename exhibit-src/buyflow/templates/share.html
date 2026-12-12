@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>입고 현황</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#667085; --line:#e4e7ec;
+          --late:#c0392b; --late-bg:#fdecea; --soon:#8a6100; --soon-bg:#fff4d6;
+          --before:#9b2c54; --before-bg:#fbe8ef; --ordered:#1f4e9b; --ordered-bg:#e6efff;
+          --done:#1e7a46; --done-bg:#e3f5ea; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171c; --card:#1d2128; --ink:#e7eaf0; --sub:#98a2b3; --line:#2e3440;
+          --late:#ff8a7a; --late-bg:#3a1f1c; --soon:#f2c45a; --soon-bg:#33290f; --before:#f39abb; --before-bg:#3a1d29;
+          --ordered:#8fb5ff; --ordered-bg:#1c2a44; --done:#7fd6a2; --done-bg:#183324; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+  .wrap { max-width:860px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:0 0 2px; }
+  .made { color:var(--sub); font-size:13px; margin:0 0 12px; }
+  .tabs { display:flex; gap:8px; margin:0 0 14px; }
+  .tabs a { flex:1; text-align:center; padding:10px; border-radius:10px; border:1px solid var(--line);
+            background:var(--card); color:var(--ink); text-decoration:none; font-weight:600; }
+  .tabs a.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  h2 { font-size:16px; margin:18px 0 8px; }
+  h2 small { color:var(--sub); font-weight:400; font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 8px; }
+  .row1 { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .eta { font-weight:700; white-space:nowrap; }
+  .src { color:var(--sub); font-size:12px; white-space:nowrap; }
+  .item { font-weight:600; overflow-wrap:anywhere; }
+  .meta { color:var(--sub); font-size:13px; overflow-wrap:anywhere; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .p-지남 { color:var(--late); background:var(--late-bg); }
+  .p-7일 { color:var(--soon); background:var(--soon-bg); }
+  .p-발주전 { color:var(--before); background:var(--before-bg); }
+  .p-발주함, .p-일부입고 { color:var(--ordered); background:var(--ordered-bg); }
+  .p-입고완료, .p-재고로충당 { color:var(--done); background:var(--done-bg); }
+  details.card { padding:0; }
+  details.card > summary { padding:12px; cursor:pointer; list-style:none; }
+  details.card > summary::-webkit-details-marker { display:none; }
+  details.card > summary .pname { font-weight:700; overflow-wrap:anywhere; }
+  details.card > summary .counts { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .lines { border-top:1px solid var(--line); }
+  .ln { padding:8px 12px; border-bottom:1px solid var(--line); }
+  .ln:last-child { border-bottom:0; }
+  .empty { color:var(--sub); }
+  .foot { color:var(--sub); font-size:13px; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>입고 현황</h1>
+  <p class="made">구매팀 바플에서 자동으로 보여 줌 · {{ made }} 기준 · 새로고침하면 최신</p>
+  <nav class="tabs">
+    <a href="?v=date" class="{{ 'on' if v == 'date' }}">날짜별</a>
+    <a href="?v=project" class="{{ 'on' if v == 'project' }}">사업별</a>
+  </nav>
+
+{% if v == 'date' %}
+  {% if schedule %}
+  <h2>사업 일정 <small>조립·출고·설치 예정 · 구매팀이 적은 날</small></h2>
+  {% for s in schedule %}
+  <div class="card">
+    <div class="row1"><span class="eta">{{ s.date[5:] | replace('-', '/') }}</span><span class="item">{{ s.kind }}</span>
+      {% if s.late %}<span class="pill p-지남">지남</span>{% endif %}</div>
+    <div class="meta">{{ s.project }}</div>
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% for when, title, hint in (('지남', '예정일 지남', '입고 기록이 아직 없음. 왔으면 구매팀에 알려 주세요'),
+                               ('7일 안', '7일 안에 들어올 것', ''), ('그 뒤', '그 뒤', ''),
+                               ('구매 전', '구매 전', '발주서만 먼저 쓰고 아직 안 산 것')) %}
+  {% set rows = dates | selectattr('when', 'equalto', when) | list %}
+  {% if rows %}
+  <h2>{{ title }} <small>{{ rows | length }}건{% if hint %} · {{ hint }}{% endif %}</small></h2>
+  {% for r in rows %}
+  <div class="card">
+    <div class="row1">{% if when == '구매 전' %}<span class="eta">아직 안 삼</span>{% else %}<span class="eta">{{ r.eta[5:] | replace('-', '/') }}</span>
+      <span class="src">{{ '납기' if r.eta_src == '납기' else '예상(평소 걸린 날)' }}</span>{% endif %}
+      {% if when == '지남' %}<span class="pill p-지남">지남</span>{% elif when == '7일 안' %}<span class="pill p-7일">7일 안</span>{% endif %}
+      {% if r.partial %}<span class="pill p-일부입고">일부 들어옴</span>{% endif %}</div>
+    <div class="item">{{ r.item }}</div>
+    <div class="meta">{{ r.project }}</div>
+    <div class="meta">{{ r.vendor }} · 발주 {{ r.date[5:] | replace('-', '/') }} · {{ r.doc_no }}</div>
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% endfor %}
+  {% if not dates %}<p class="empty">들어올 발주가 없습니다.</p>{% endif %}
+{% else %}
+  <p class="meta">끝난 사업은 뺐음. 사업을 누르면 품목이 펼쳐짐.</p>
+  {% for p in projects %}
+  <details class="card">
+    <summary><div class="pname">{{ p.name }}</div>
+      <div class="counts">{% for k in ('발주 전', '발주함', '일부 입고', '입고 완료', '재고로 충당') %}{% if p.count[k] %}<span class="pill p-{{ k | replace(' ', '') }}">{{ k }} {{ p.count[k] }}</span>{% endif %}{% endfor %}</div>
+    </summary>
+    <div class="lines">
+    {% for ln in p.lines %}
+      <div class="ln">
+        <div class="row1"><span class="pill p-{{ ln.state | replace(' ', '') }}">{{ ln.state }}</span>
+          <span class="item">{{ ln.item }}</span>{% if ln.qty %}<span class="meta">{{ '%g' | format(ln.qty) }} {{ ln.unit }}</span>{% endif %}</div>
+        {% if ln.spec %}<div class="meta">{{ ln.spec }}</div>{% endif %}
+        {% if ln.more or ln.eta %}<div class="meta">{{ ln.more }}{% if ln.more and ln.eta %} · {% endif %}{% if ln.eta %}입고 예정 {{ ln.eta[5:] | replace('-', '/') }}{% endif %}</div>{% endif %}
+      </div>
+    {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+  {% if not projects %}<p class="empty">진행 중인 사업이 없습니다.</p>{% endif %}
+{% endif %}
+  <p class="foot">틀린 곳·궁금한 건 구매팀에 말해 주세요.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% set label = "입고" if move.header.move_type == "in" else "출고" %}
+{% block title %}{{ label }} {{ move.header.doc_no }} · buyflow{% endblock %}
+{% block content %}
+{% set total = move.lines | sum(attribute='qty') %}
+<div class="page-head">
+  <h1>{{ label }} {{ move.header.doc_no }}</h1>
+  <div class="actions">
+    <a href="/stock/{{ move.header.id }}/edit" class="btn">수정</a>
+    <form method="post" action="/stock/{{ move.header.id }}/delete"
+          data-confirm="이 {{ label }} 전표를 삭제할까요? 되돌릴 수 없습니다." data-confirm-danger="삭제"
+          style="display:inline">
+      <button type="submit" class="btn danger">삭제</button>
+    </form>
+  </div>
+</div>
+
+<section class="card">
+  <h2>{{ label }} 정보</h2>
+  <div class="detail-grid">
+    <div><b>{{ label }}일자</b><span>{{ move.header.move_date or '-' }}</span></div>
+    <div><b>전표번호</b><span>{{ move.header.doc_no or '-' }}</span></div>
+    <div><b>창고</b><span>{{ move.header.warehouse or '-' }}</span></div>
+    <div><b>담당자</b><span>{{ move.header.manager_name or '-' }}</span></div>
+  </div>
+  {% if move.header.note %}
+  <p class="note">비고: {{ move.header.note }}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>품목</h2>
+  {% if move.lines %}
+  {% set is_in = move.header.move_type == 'in' %}
+  {% set inspect_label = {'pass': '합격', 'fail': '불합격', 'return': '반품'} %}
+  <table class="ph-cards ph-auto">
+    <thead>
+      <tr>
+        <th>거래처</th>
+        <th>품목명</th>
+        <th>규격</th>
+        <th class="num">수량</th>
+        {% if is_in %}<th>검수</th>{% endif %}
+        <th>비고</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ln in move.lines %}
+      <tr>
+        <td>{{ ln.vendor_name or '' }}</td>
+        <td>{{ ln.item_name or '' }}</td>
+        <td>{{ ln.spec or '' }}</td>
+        <td class="num">{{ ln.qty | comma }}</td>
+        {% if is_in %}
+        <td>
+          {% set st = ln.inspect_status or 'pass' %}
+          <span class="inspect-badge inspect-{{ st }}">{{ inspect_label[st] }}</span>
+        </td>
+        {% endif %}
+        <td>{{ ln.note or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" class="num"><b>총수량</b></td>
+        <td class="num"><b>{{ total | comma }}</b></td>
+        {% if is_in %}<td></td>{% endif %}
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  {% else %}
+  <p class="empty">품목이 없습니다.</p>
+  {% endif %}
+</section>
+
+<a href="/{{ 'inbound' if move.header.move_type == 'in' else 'outbound' }}" class="btn ghost">목록으로</a>
+{% endblock %}

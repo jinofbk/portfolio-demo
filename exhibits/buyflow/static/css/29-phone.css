@@ -432,6 +432,6 @@
   /* 프로젝트 수정의 '발주서 9'·'구매서 2' 탭 글자가 두 줄로 쪼개졌다 */
   .prj-rel-tabs { overflow-x: auto; scrollbar-width: none; }
   .prj-rel-tab { white-space: nowrap; flex: none; }
-  /* 제목 아래 안내 문장을 알약(pill)으로 쓴 곳 — 한 줄 고정이라 화면이 옆으로 336px 넘쳤다 (수주 이카운트 전송, 11/21 마구 눌러 보기) */
+  /* 제목 아래 안내 문장을 알약(pill)으로 쓴 곳 — 한 줄 고정이라 화면이 옆으로 336px 넘쳤다 (수주 외부 전송, 11/21 마구 눌러 보기) */
   .page-head .card-sub > .pill { white-space: normal; height: auto; border-radius: 10px; }
 }

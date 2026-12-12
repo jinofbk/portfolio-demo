@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}구매서 {{ purchase.header.doc_no }} · buyflow{% endblock %}
+{% block content %}
+{% set total = purchase.lines | sum(attribute='amount') %}
+{% set vat_mode = purchase.header.vat_mode or 'exclusive' %}
+{% if vat_mode == 'inclusive' %}
+  {% set grand = total | int %}
+  {% set supply = (total / 1.1) | round(0) | int %}
+  {% set vat = grand - supply %}
+{% else %}
+  {% set supply = total | int %}
+  {% set vat = (total * 0.1) | round(0) | int %}
+  {% set grand = supply + vat %}
+{% endif %}
+<div class="page-head">
+  <h1>구매서 {{ purchase.header.doc_no }} <span class="pill pill-neutral" style="font-size:13px; vertical-align:3px">{{ purchase.header.status or '입고대기' }}</span></h1>
+  <div class="actions">
+    <a href="/purchases/{{ purchase.header.id }}/edit" class="btn">수정</a>
+    <form method="post" action="/purchases/{{ purchase.header.id }}/delete" class="act-far"
+          data-confirm="이 구매서를 삭제할까요? 지운 뒤에도 ‘지운 전표’ 화면에서 되살릴 수 있습니다." data-confirm-danger="삭제"
+          style="display:inline">
+      <button type="submit" class="btn danger-ghost">삭제</button>
+    </form>
+  </div>
+</div>
+
+<section class="card">
+  <h2>구매 정보</h2>
+  {# 시안 2a (2026-12-11): 라벨 칸 + 값 칸 표 #}
+  {% set vendors = purchase.lines | map(attribute='vendor_name') | select | unique | list %}
+  <div class="kv-table">
+    <div class="k">구매번호</div><div class="v mono">{{ purchase.header.doc_no or '-' }}{{ purchase.header.buy_date | date_note(purchase.header.doc_no) }}</div>
+    <div class="k">지급예정일</div><div class="v mono">{{ purchase.header.pay_due or '-' }}</div>
+    <div class="k">프로젝트</div><div class="v">{% if purchase.header.project_code %}<a href="/projects/{{ purchase.header.project_code }}" class="mono">{{ purchase.header.project_code }}</a> {% endif %}{{ purchase.header.project_name or ('-' if not purchase.header.project_code else '') }}</div>
+    <div class="k">담당자</div><div class="v">{{ purchase.header.manager_name or '-' }}</div>
+    <div class="k">거래처</div><div class="v">{{ vendors | join(', ') or '-' }}</div>
+    <div class="k">세금계산서</div><div class="v">{% if invoices %}{% for i in invoices %}<a href="/tax-invoices/{{ i.id }}">{{ i.issue_date or '-' }} · {{ (i.total_amount or 0) | comma }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}미수취{% endif %}</div>
+    <div class="k">부가세</div><div class="v">{% if vat_mode == 'inclusive' %}포함 (합계 금액으로 입력){% else %}별도 (공급가액으로 입력){% endif %}</div>
+    <div class="k"></div><div class="v"></div>
+    {% if purchase.header.note %}<div class="k">비고</div><div class="v wide">{{ purchase.header.note }}</div>{% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>품목</h2>
+  {% if purchase.lines %}
+  <table class="ph-cards ph-auto">
+    <thead>
+      <tr>
+        <th>거래처</th>
+        <th>품목명</th>
+        <th>규격</th>
+        <th class="num">수량</th>
+        <th class="num">단가</th>
+        <th class="num">금액</th>
+        <th class="num">VAT</th>
+        <th>비고</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ln in purchase.lines %}
+      <tr>
+        <td>{{ ln.vendor_name or '' }}</td>
+        <td class="c-head">{{ ln.item_name or '' }}</td>
+        <td>{{ ln.spec or '' }}</td>
+        <td class="num">{{ ln.qty | comma }}</td>
+        <td class="num">{{ ln.unit_price | comma }}</td>
+        <td class="num">{{ ln.amount | comma }}</td>
+        <td class="num">{{ (ln.vat_amount or 0) | comma }}</td>
+        <td>{{ ln.note or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5" class="num"><b>{% if vat_mode == 'inclusive' %}VAT 포함 합{% else %}공급가 합{% endif %}</b></td>
+        <td class="num"><b>{{ total | comma }}</b></td>
+        <td class="num"><b>{{ vat | comma }}</b></td>
+        <td></td>
+      </tr>
+      <tr class="doc-grand-row">
+        <td colspan="5" class="num">총합계</td>
+        <td colspan="3" class="num"><b class="doc-grand">{{ grand | comma }}</b></td>
+      </tr>
+    </tfoot>
+  </table>
+  {# 폰은 표가 카드로 바뀌며 tfoot 이 숨으므로 합계 한 줄을 따로 #}
+  <div class="doc-grand-ph">공급가액 {{ supply | comma }} · 부가세 {{ vat | comma }}<span>총합계 <b class="doc-grand">{{ grand | comma }}</b></span></div>
+  {% else %}
+  <p class="empty">품목이 없습니다.</p>
+  {% endif %}
+</section>
+
+{# 창고 입출고 — 자동 입고(입고 처리 때) · 직송 출고. 직송이면 창고 재고가 안 남게 출고까지 #}
+<section class="card">
+  <h2>창고</h2>
+  {% set shipped = moves | selectattr('move_type', 'equalto', 'out') | list %}
+  {% if moves %}
+  <table class="ph-cards ph-auto">
+    <thead><tr><th>구분</th><th>전표번호</th><th>일자</th><th>적요</th></tr></thead>
+    <tbody>
+      {% for m in moves %}
+      <tr>
+        <td>{{ '입고' if m.move_type == 'in' else '출고' }}</td>
+        <td class="mono"><a href="/stock/{{ m.id }}">{{ m.doc_no }}</a></td>
+        <td class="mono">{{ m.move_date }}</td>
+        <td class="cell-sub">{{ m.note or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">아직 창고 기록 없음 — 입고 처리하면 입고 전표가 자동으로 생깁니다.</p>
+  {% endif %}
+  {% if not shipped %}
+  <form method="post" action="/purchases/{{ purchase.header.id }}/direct" class="flow-arrival"
+        data-confirm="현장에 바로 도착한 것으로 기록할까요?
+
+입고 확인 + 같은 수량 현장 출고가 함께 들어가서 창고 재고는 늘지 않습니다.">
+    <input type="text" name="site" value="{{ purchase.header.project_name or '' }}"
+           placeholder="현장·사업" aria-label="현장·사업" style="flex:1; max-width:480px">
+    <button type="submit" class="btn ghost">현장 직송 처리</button>
+    <span class="card-sub">업체가 현장으로 바로 보낸 것일 때만</span>
+  </form>
+  {% endif %}
+</section>
+
+{# 진행 이력 — 메일·업무 정리 도구가 남긴 업무·통화 사실 (doc_events.py). 비고·메모와 별개, 추가만 됨 #}
+{% if events %}
+<section class="card">
+  <h2>진행 이력</h2>
+  <table class="ph-cards ph-auto">
+    <thead><tr><th>일시</th><th>구분</th><th>내용</th><th>업무</th></tr></thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td style="white-space:nowrap">{{ e.occurred_at }}</td>
+        <td style="white-space:nowrap">{{ e.label }}</td>
+        <td>{{ e.summary }}</td>
+        <td style="white-space:nowrap">{% if e.task_no %}#{{ e.task_no }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<a href="/purchases" class="btn ghost">목록으로</a>
+{% endblock %}

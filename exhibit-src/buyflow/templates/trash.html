@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}지운 전표 · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">시스템<span class="crumb-sep">›</span><span>지운 전표</span></div>
+    <h1>지운 전표 <span class="tag-count">{{ rows | length }}</span></h1>
+    <div class="card-sub">지운 발주서·구매서가 여기 남습니다. 되살리기를 누르면 품목 줄·지급 기록·입고 전표·계산서 연결까지 지우기 전 그대로 돌아옵니다.</div>
+  </div>
+</div>
+
+{% if msg %}<p class="pill pill-danger" style="display:inline-block; margin:0 0 12px">{{ msg }}</p>{% endif %}
+
+{% if rows %}
+<table class="list-table list-auto ph-cards ph-auto">
+  <thead>
+    <tr>
+      <th>지운 때</th>
+      <th>지운 사람</th>
+      <th>종류</th>
+      <th>번호</th>
+      <th>내용</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><span class="mono">{{ (r.deleted_at or '')[:10] }} {{ (r.deleted_at or '')[11:16] }}</span></td>
+      <td>{{ r.deleted_by or '' }}</td>
+      <td style="white-space:nowrap">{{ label[r.kind] }}</td>
+      <td class="c-head"><span class="mono">{{ r.doc_no or '' }}</span></td>
+      <td>{{ r.summary or '' }}</td>
+      <td>
+        <form method="post" action="/trash/{{ r.id }}/restore" style="margin:0">
+          <button type="submit" class="btn ghost">되살리기</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">지운 전표가 없습니다.</p>
+{% endif %}
+{% endblock %}

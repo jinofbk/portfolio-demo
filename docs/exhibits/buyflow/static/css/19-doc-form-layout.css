@@ -75,7 +75,7 @@
 }
 .info-tip:hover { color: var(--text); border-color: var(--muted); }
 
-/* 발주/구매 폼 헤더 — 이카운트식 라벨-좌측 2열 정렬.
+/* 발주/구매 폼 헤더 — 회계 프로그램식 라벨-좌측 2열 정렬.
    라벨을 고정폭으로 왼쪽에 두면 입력칸 시작점이 세로로 딱 맞아
    필드가 많아도 표처럼 한눈에 읽힌다. */
 .form-rows {
@@ -112,7 +112,7 @@
 
 /* 품목 표 아래에 '+ 줄 추가' 띠가 이어 붙으므로 표의 아래 모서리는 각지게. */
 .lines-table { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-/* 날짜는 내용 폭이 정해져 있어 꽉 늘리지 않는다 — 이카운트의 컴팩트한 일자칸 느낌. */
+/* 날짜는 내용 폭이 정해져 있어 꽉 늘리지 않는다 — 회계 프로그램의 컴팩트한 일자칸 느낌. */
 .form-rows .fr > input[type="date"] { flex: 0 1 170px; }
 /* 코드+이름 쌍 (프로젝트) — 코드는 좁게, 이름이 나머지를 차지. */
 .form-rows .fr > input.pair-code { flex: 0 1 130px; }

@@ -36,6 +36,7 @@
           sw.postMessage({ type: "reset" }, [ch.port2]);
           setTimeout(ok, 3000);
         });
+        try { localStorage.removeItem("museum-tour-step:바이플로우"); } catch (e) {}   // 데이터가 처음이니 튜토리얼도 처음 미션부터
         location.replace("app/");
       } catch (e) {
         fail("전시를 준비하지 못했습니다: " + e.message);

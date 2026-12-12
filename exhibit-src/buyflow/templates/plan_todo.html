@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}남은 일 · buyflow{% endblock %}
+{% block content %}
+<div class="list-page">
+
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">발주 · 구매<span class="crumb-sep">›</span><a href="/plans">발주계획</a><span class="crumb-sep">›</span><span>남은 일</span></div>
+    <h1>남은 일
+      <span class="info-tip" title="모든 사업의 물량 줄 중 안 끝난 것을 다음에 할 일 순서로 모았습니다. 발주·입고는 연결된 발주서에서 자동, 나머지 단계는 사업 화면이나 buyflow plan set 으로 바꿉니다. 알아낸 것은 그 줄 비고에 적어 두면 여기 '최근 메모'로 보입니다.">?</span>
+    </h1>
+    <div class="card-sub">
+      {% for key, title, rows in groups %}{{ title }} <b>{{ rows | length }}</b>{% if not loop.last %} · {% endif %}{% endfor %}
+      · 끝남(입고·재고 사용) {{ done }}
+    </div>
+  </div>
+  <div>
+    <a class="btn ghost" href="/plans/compare">사업 한 장</a>
+    <button type="button" class="btn ghost todo-foldall" onclick="todoFoldAll(false)">전부 펼치기</button>
+    <button type="button" class="btn ghost todo-foldall" onclick="todoFoldAll(true)">전부 접기</button>
+  </div>
+</div>
+
+{% for key, title, rows in groups %}
+{% if rows %}
+{% set fold = key == 'arrive' %}
+{# 묶음 색 = 업무 자동화 지도 아티팩트의 '남은 일 화면 읽는 법' 표와 같게 (10/21) #}
+{% set pill = {'decide': 'danger', 'vendor': 'danger', 'order': 'warning', 'quote': 'warning', 'verbal': 'navy', 'arrive': 'success'}[key] %}
+<section class="card">
+  {% if fold %}<details><summary class="section-head" style="cursor:pointer"><h2><span class="pill todo-group pill-{{ pill }}">{{ title }}</span> {{ rows | length }}줄 <span class="cell-sub">눌러서 펼치기</span></h2></summary>
+  {% else %}<div class="section-head"><h2><span class="pill todo-group pill-{{ pill }}">{{ title }}</span> {{ rows | length }}줄</h2></div>{% endif %}
+  <table class="list-table no-resize todo-table">
+    <thead><tr>
+      <th style="text-align:left">품목 / 규격</th>
+      <th class="num" style="width:72px">수량</th>
+      <th style="text-align:left; width:44px">단위</th>
+      <th style="text-align:left; width:150px">업체</th>
+      <th style="text-align:left">최근 메모</th>
+      <th class="num" style="width:84px" title="이 줄이 마지막으로 바뀐 뒤 지난 날수">마지막 변경</th>
+    </tr></thead>
+    {# 사업마다 tbody 하나 — 머리 줄을 누르면 그 사업만 접힘 (10/21) #}
+    {% for code, prows in rows | groupby('project_code') %}
+    <tbody class="todo-proj" data-code="{{ code }}" data-fold="{{ key }}:{{ code }}">
+      <tr class="todo-proj-head" onclick="todoFold(this.parentNode)" title="눌러서 접기·펼치기">
+        <td colspan="6"><span class="fold-mark">▾</span> {{ (prows[0].project_name or code) | replace('2026년 ', '') }}
+          <span class="cell-sub">{{ code }} · {{ prows | length }}줄</span>
+          <a href="/plans/{{ code }}" onclick="event.stopPropagation()" class="cell-sub proj-link">사업 화면 ›</a></td>
+      </tr>
+    {% for ln in prows %}
+      <tr class="todo-row" data-href="/plans/{{ ln.project_code }}" onclick="location.href=this.dataset.href" style="cursor:pointer" title="#{{ ln.id }} · {{ ln.state or '상태 없음' }} — 누르면 사업 화면">
+        <td style="text-align:left" class="td-item"><b>{{ ln.item_name }}</b> <span class="cell-sub">{{ ln.spec or '' }}</span></td>
+        {# 수량과 단위를 칸으로 나눔 — 단위 없는 줄('9')이 단위 있는 줄과 자리가 달라 세로로 안 맞았다 (12/11) #}
+        <td class="num mono td-qty">{# 전시관: '{:,}' 뒤 rstrip('0') 은 JS 에서 10 → '1' 이 돼서 같은 뜻의 '{:,g}' 로 #}{% if ln.qty is not none %}{{ '{:,g}'.format(ln.qty | float) }}{% endif %}<span class="cell-sub todo-unit-ph"> {{ ln.unit or '' }}</span>
+          {% if ln.short %}<br><span class="pill pill-warning">부족 {{ '%g' | format(ln.short) }}</span>{% endif %}
+          {% if ln.received and ln.state != '입고' %}<br><span class="pill pill-orange">입고 {{ '{:,.0f}'.format(ln.received) }}/{{ '{:,.0f}'.format(ln.linked_qty) }}</span>{% endif %}</td>
+        <td style="text-align:left" class="cell-sub td-unit">{{ ln.unit or '' }}</td>
+        <td style="text-align:left" class="td-vendor">{% if ln.vendor_name %}{{ ln.vendor_name }}{% else %}<span class="no-vendor">업체 미정</span>{% endif %}
+          {% for lk in ln.links %}<br><span class="mono cell-sub">{{ lk.doc_no }}</span>{% endfor %}</td>
+        <td style="text-align:left" class="cell-sub td-note">{{ ln.last_note }}</td>
+        <td class="num cell-sub td-days">{% if ln.days %}{{ ln.days }}일 전{% elif ln.days == 0 %}오늘{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  {% if fold %}</details>{% endif %}
+</section>
+{% endif %}
+{% endfor %}
+
+</div>
+<script>
+// 접은 사업은 이 브라우저에 기억. 누른 묶음 안의 그 사업만 접힘 (10/23 사용자: 다른 묶음의 같은 사업까지 같이 접혀 불편). 저장이 막혀도 접기는 됨.
+function todoFold(tb) {
+  const key = tb.dataset.fold, on = tb.classList.toggle('folded');
+  try {
+    const s = new Set(JSON.parse(localStorage.getItem('todoFolded2') || '[]'));
+    on ? s.add(key) : s.delete(key);
+    localStorage.setItem('todoFolded2', JSON.stringify([...s]));
+  } catch (e) {}
+}
+// 전부 펼치기/접기: 사업 줄 전부 + 접혀 있던 '입고 기다리는 것' 묶음까지
+function todoFoldAll(on) {
+  const all = [...document.querySelectorAll('tbody.todo-proj')];
+  all.forEach(x => x.classList.toggle('folded', on));
+  document.querySelectorAll('.list-page details').forEach(d => d.open = !on);
+  try { localStorage.setItem('todoFolded2', JSON.stringify(on ? all.map(x => x.dataset.fold) : [])); } catch (e) {}
+}
+try {
+  JSON.parse(localStorage.getItem('todoFolded2') || '[]').forEach(key =>
+    document.querySelectorAll('tbody.todo-proj[data-fold="' + key + '"]').forEach(x => x.classList.add('folded')));
+} catch (e) {}
+</script>
+{% endblock %}

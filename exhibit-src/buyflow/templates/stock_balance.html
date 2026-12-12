@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}재고 현황 · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>재고 현황</h1>
+  <div class="actions">
+    <a href="/stock/consumables" class="btn ghost">사내 소모품</a>
+    <a href="/stock/count" class="btn">실사 입력</a>
+    <a href="/stock-moves/new?type=out" class="btn ghost">출고 입력</a>
+  </div>
+</div>
+
+{% set qp = request.query_params %}
+{% if qp.get('counted') %}
+<p class="msg-ok">
+  실사 {{ qp.get('counted') }}품목 반영 —
+  {% if qp.get('in_id') %}<a href="/stock/{{ qp.get('in_id') }}">조정 입고 {{ qp.get('in_n') }}품목</a>{% endif %}
+  {% if qp.get('in_id') and qp.get('out_id') %} · {% endif %}
+  {% if qp.get('out_id') %}<a href="/stock/{{ qp.get('out_id') }}">조정 출고 {{ qp.get('out_n') }}품목</a>{% endif %}
+  {% if not qp.get('in_id') and not qp.get('out_id') %}장부와 전부 맞아서 바꾼 것 없음{% endif %}
+</p>
+{% endif %}
+
+<p class="note">
+  잔량 = 입고 합격 − 출고. 검수 불합격·반품은 잔량에 포함되지 않고 따로 보여 줍니다.
+  창고에서 물건이 나갈 때마다 줄 끝 [출고], 업체가 현장으로 바로 보낸 건 흐름 보드·구매서의 [현장 직송],
+  숫자가 의심되면 [실사 입력]으로 센 수량을 적으면 차이가 맞춰집니다.
+</p>
+
+{% if balance %}
+<div class="count-tools">
+  <input type="search" id="bal-q" placeholder="품목명·규격·코드로 찾기" aria-label="품목 찾기" style="max-width:320px">
+  <label class="count-check"><input type="checkbox" id="bal-only" checked> 잔량 있는 것만</label>
+</div>
+<table id="bal-table" class="ph-cards stock-cards">
+  <thead>
+    <tr>
+      <th style="width:110px">품목코드</th>
+      <th>품목명</th>
+      <th>규격</th>
+      <th class="num">입고 합격</th>
+      <th class="num">불합격</th>
+      <th class="num">반품</th>
+      <th class="num">출고</th>
+      <th class="num">재고 잔량</th>
+      <th style="width:60px"></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in balance %}
+    <tr data-zero="{{ 1 if not row.balance else 0 }}"
+        data-hay="{{ (row.item_code ~ ' ' ~ row.item_name ~ ' ' ~ row.spec) | lower }}">
+      <td class="mono cell-sub c-code">
+        {% if row.item_code %}{{ row.item_code }}
+        {% else %}<span class="pill pill-warning" title="품목 마스터에 연결되지 않은 옛 기록 — 같은 품명이라도 마스터 연결분과 합산되지 않습니다">미연결</span>{% endif %}
+      </td>
+      <td class="c-name">{{ row.item_name }}</td>
+      <td class="cell-sub c-spec">{{ row.spec }}</td>
+      <td class="num c-qty" data-ph="입고 합격">{{ row.in_qty | comma }}</td>
+      <td class="num c-qty {% if row.fail_qty %}neg{% endif %}" data-ph="불합격">{{ row.fail_qty | comma }}</td>
+      <td class="num c-qty {% if row.return_qty %}neg{% endif %}" data-ph="반품">{{ row.return_qty | comma }}</td>
+      <td class="num c-qty" data-ph="출고">{{ row.out_qty | comma }}</td>
+      <td class="num c-bal {% if row.balance < 0 %}neg{% endif %}" data-ph="잔량">{{ row.balance | comma }}</td>
+      <td class="c-act"><a href="/stock-moves/new?type=out&item={{ row.item_name | urlencode }}&spec={{ row.spec | urlencode }}">출고</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<script>
+(() => {
+  const rows = [...document.querySelectorAll('#bal-table tbody tr')];
+  const q = document.getElementById('bal-q'), only = document.getElementById('bal-only');
+  const filter = () => {
+    const t = q.value.trim().toLowerCase();
+    for (const r of rows) r.hidden = (only.checked && r.dataset.zero === '1') || (t && !r.dataset.hay.includes(t));
+  };
+  q.addEventListener('input', filter);
+  only.addEventListener('change', filter);
+  // 폰 카드: 줄을 누르면 입고·불합격·반품·출고 숫자와 [출고] 버튼이 펼쳐진다 (PC 표에선 모양 변화 없음)
+  document.getElementById('bal-table').addEventListener('click', (e) => {
+    if (e.target.closest('a')) return;
+    e.target.closest('tbody tr')?.classList.toggle('open');
+  });
+  filter();
+})();
+</script>
+{% else %}
+<p class="empty">아직 입출고 기록이 없습니다. 입고·출고를 입력하면 여기에 재고가 집계됩니다.</p>
+{% endif %}
+{% endblock %}

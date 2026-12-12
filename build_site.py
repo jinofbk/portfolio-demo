@@ -61,15 +61,15 @@ def card(page):
     live = ""
     if page in LIVE:
         folder, is_open = LIVE[page]
-        live = (f'<a class="live" href="exhibits/{folder}/">직접 만져 보기</a>' if is_open
-                else '<span class="live soon">직접 만져 보기 · 준비 중</span>')
+        live = (f'<a class="live" href="exhibits/{folder}/"><b>체험해 보기 ▶</b><small>가짜 데이터로 직접 눌러 봅니다</small></a>' if is_open
+                else '<span class="live soon">체험해 보기 · 준비 중</span>')
     more = ""
     if page in VARIANT_OF:
         more = '<small>다른 구성: ' + " · ".join(f'<a href="{p}.html">{n}</a>' for p, n, _ in VARIANT_OF[page]) + '</small>'
     return f'''    <li>
       <video src="video/{page}.mp4" poster="img/preview_{page}.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="{name} 영상 미리보기"></video>
       <b>{name}</b><span>{desc}</span>{more}
-      <p>{live}<a href="{page}.html">영상 데모</a></p></li>'''
+      {live}<p><a href="{page}.html">영상 데모</a></p></li>'''
 
 
 halls = "\n".join(f'''  <section aria-labelledby="hall{i}">
@@ -93,18 +93,25 @@ h1 mark {{ background: linear-gradient(transparent 58%, var(--marker) 58%); colo
 h2 {{ font-size: 21px; margin: 40px 0 14px; display: flex; align-items: baseline; gap: 10px }}
 h2 small {{ font-size: 13px; font-weight: 400; color: var(--sub) }}
 .cards {{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px }}
-.cards li {{ background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 14px; display: grid; gap: 4px; align-content: start }}
+.cards li {{ background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 4px }}
 .cards video {{ display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: var(--bg); margin-bottom: 8px }}
 .cards b {{ font-size: 17px }}
 .cards span, .cards small {{ color: var(--sub); font-size: 14px; word-break: keep-all }}
 .cards small a {{ color: var(--fg) }}
-.cards p {{ margin: 8px 0 0; display: flex; gap: 8px; flex-wrap: wrap }}
+.cards p {{ margin: auto 0 0; padding-top: 8px; display: flex; gap: 8px; flex-wrap: wrap }}
 .cards p a, .cards .live {{ color: var(--fg); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-size: 14px; font-weight: 700 }}
-.cards a.live {{ background: var(--marker); border-color: var(--marker); color: #17212B }}
-.cards .live.soon {{ border-style: dashed; color: var(--sub); font-weight: 400 }}
+/* 체험 버튼은 카드 높이를 맞추느라 남는 아래 칸을 다 채운다 (가장 긴 카드에선 최소 높이) */
+.cards a.live {{ flex: 1 0 auto; min-height: 84px; margin-top: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--marker); border-color: var(--marker); color: #17212B; border-radius: 10px; text-align: center; transition: filter .15s, transform .15s }}
+.cards a.live b {{ font-size: 19px }}
+.cards a.live small {{ color: #17212B; opacity: .75; font-size: 13px; font-weight: 400 }}
+.cards a.live:hover {{ filter: brightness(1.05); transform: translateY(-1px) }}
+.cards .live.soon {{ margin-top: 10px; border-style: dashed; color: var(--sub); font-weight: 400; text-align: center }}
+.cards a.live + p {{ margin-top: 0 }}
 .cards a:focus-visible, .cards video:focus-visible {{ outline: 2px solid var(--fg); outline-offset: 2px }}
 @media (max-width: 560px) {{ .cards {{ grid-template-columns: 1fr 1fr; gap: 10px }} .cards li {{ padding: 8px 8px 10px }}
-  .cards b {{ font-size: 15px }} .cards span, .cards small {{ font-size: 13px }} .cards p a, .cards .live {{ padding: 4px 9px; font-size: 13px }} }}
+  .cards b {{ font-size: 15px }} .cards span, .cards small {{ font-size: 13px }} .cards p a, .cards .live {{ padding: 4px 9px; font-size: 13px }}
+  .cards a.live {{ min-height: 64px }} .cards a.live b {{ font-size: 16px }} .cards a.live small {{ font-size: 12px }} }}
 footer {{ margin-top: 40px; color: var(--sub); font-size: 13px }}
 </style>
 </head>
@@ -112,7 +119,7 @@ footer {{ margin-top: 40px; color: var(--sub); font-size: 13px }}
 <main>
   <h1>김성진<br><mark>전시관</mark></h1>
   <p class="lead">반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p>
-  <p class="lead">"직접 만져 보기" 전시물은 데이터가 모두 가짜이고, 새로고침하면 처음 상태로 돌아갑니다. 영상 속 회사·거래처·품목·금액도 예시입니다.</p>
+  <p class="lead">"체험해 보기" 전시물은 데이터가 모두 가짜이고, 위쪽 띠의 "처음으로"를 누르면 처음 상태로 돌아갑니다. 영상 속 회사·거래처·품목·금액도 예시입니다.</p>
 {halls}
   <footer>소스: <a href="https://github.com/jinofbk/portfolio-demo" style="color:inherit">github.com/jinofbk/portfolio-demo</a></footer>
 </main>

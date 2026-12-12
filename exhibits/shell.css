@@ -18,3 +18,34 @@ body { padding-top: var(--museum-band) !important; }
 .museum-band .short { display: none; }
 .museum-band b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #FFD84A; }
 @media (max-width: 640px) { .museum-band { gap: 8px; } .museum-band .long { display: none; } .museum-band .short { display: inline; } }
+.museum-band .help { border-color: #FFD84A; color: #FFD84A; }
+
+/* 튜토리얼: 짚는 곳 둘레만 밝게(바깥은 어둡게, 클릭은 그대로 통과) + 미션 카드 */
+.mt-spot { position: fixed; z-index: 2147482000; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 0 0 3px #FFD84A, 0 0 0 9999px rgba(10, 15, 20, .45); animation: mt-pulse 1.6s ease-in-out infinite; }
+@keyframes mt-pulse { 50% { box-shadow: 0 0 0 7px rgba(255, 216, 74, .55), 0 0 0 9999px rgba(10, 15, 20, .45); } }
+.mt-card { position: fixed; z-index: 2147482001; width: 320px; box-sizing: border-box; padding: 14px 16px 12px; border-radius: 14px;
+  background: #17212B; color: #E3E7E0; font: 14px/1.55 "IBM Plex Sans KR", "Malgun Gothic", sans-serif; box-shadow: 0 12px 36px rgba(0, 0, 0, .35); }
+.mt-spot[hidden], .mt-card[hidden] { display: none !important; }
+.mt-card.mid { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); width: 360px; }
+.mt-card.dock { left: 10px !important; right: 10px; bottom: 10px; top: auto !important; width: auto; }
+.mt-card.dock.up { bottom: auto; top: calc(var(--museum-band) + 10px) !important; }
+.mt-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.mt-n { color: #FFD84A; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.mt-dots { display: flex; gap: 4px; flex: 1; }
+.mt-dots i { width: 6px; height: 6px; border-radius: 50%; background: #3a4652; }
+.mt-dots i.on { background: #FFD84A; }
+.mt-dots i.now { background: #FFD84A; box-shadow: 0 0 0 2px rgba(255, 216, 74, .35); }
+.mt-x { background: none; border: 0; color: #98A2AA; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.mt-card h3 { margin: 0 0 4px; font-size: 17px; line-height: 1.35; color: #fff; }
+.mt-card p { margin: 0 0 12px; color: #C9D0D6; word-break: keep-all; }
+.mt-act { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.mt-act button, .mt-act a { font: inherit; font-weight: 700; border-radius: 8px; padding: 6px 14px; cursor: pointer; text-decoration: none; }
+.mt-next, .mt-go { background: #FFD84A; color: #17212B; border: 0; }
+.mt-back { background: none; color: #98A2AA; border: 1px solid #3a4652; margin-right: auto; }
+.mt-wait { color: #98A2AA; font-size: 12px; }
+.mt-wait::before { content: "👆 "; }
+.mt-card.ok { box-shadow: 0 0 0 3px #4ADE80, 0 12px 36px rgba(0, 0, 0, .35); }
+.mt-card.ok .mt-wait { color: #4ADE80; }
+.mt-card.ok .mt-wait::before { content: "✓ "; }
+@media (prefers-reduced-motion: reduce) { .mt-spot { animation: none; } }

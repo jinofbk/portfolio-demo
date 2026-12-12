@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% set label = "입고" if move_type == "in" else "출고" %}
+{% set editing = move and move.header.id %}
+{% block title %}{{ label }} {% if editing %}수정{% else %}입력{% endif %} · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ label }} {% if editing %}수정{% else %}입력{% endif %}</h1>
+</div>
+
+{% if from_order_no %}
+<p class="msg-ok">
+  발주서 <b>{{ from_order_no }}</b>의 미입고 잔량을 자동으로 채웠습니다.
+  실제 입고 수량을 확인 후 저장하세요. 분할납품이면 일부만 받고 저장하면 됩니다 — 잔량은 다음에 또 입고 가능.
+</p>
+{% endif %}
+
+<form method="post"
+      action="{% if move and move.header.id %}/stock/{{ move.header.id }}{% else %}/stock-moves?type={{ move_type }}{% endif %}">
+  <section class="card">
+    <h2>{{ label }} 정보</h2>
+    <div class="grid">
+      <label>{{ label }}일자
+        <input type="date" name="move_date" required
+               value="{% if move %}{{ move.header.move_date or '' }}{% else %}{{ today }}{% endif %}">
+      </label>
+      <label>전표번호
+        <input type="text" name="doc_no" placeholder="비우면 자동 생성"
+               value="{% if move %}{{ move.header.doc_no or '' }}{% endif %}">
+      </label>
+      <label>창고
+        <input type="text" name="warehouse" list="dl-warehouse" autocomplete="off"
+               value="{% if move %}{{ move.header.warehouse or '' }}{% endif %}">
+      </label>
+      <label>담당자
+        <input type="text" name="manager_name" list="dl-manager" autocomplete="off"
+               value="{% if move %}{{ move.header.manager_name or '' }}{% endif %}">
+      </label>
+    </div>
+    <label class="full">비고
+      <input type="text" name="note"{% if move_type == 'out' %} placeholder="어느 현장·사업으로 (예: 가람시 문화회관 현장)"{% endif %}
+             value="{% if move %}{{ move.header.note or '' }}{% endif %}">
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>품목</h2>
+    <table id="lines">
+      <thead>
+        <tr>
+          <th>거래처</th>
+          <th>품목명</th>
+          <th>규격</th>
+          <th class="num">수량</th>
+          {% if move_type == 'in' %}<th>검수</th>{% endif %}
+          <th>비고</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="lines-body">
+        {% if move %}
+        {% for ln in move.lines %}
+        <tr>
+          <td>
+            <input type="text" name="line_vendor" list="dl-vendor" autocomplete="off" value="{{ ln.vendor_name or '' }}">
+            {# 발주서에서 prefill 된 라인은 어느 발주 라인에서 왔는지 hidden 으로 보낸다. #}
+            <input type="hidden" name="line_order_line_id" value="{{ ln.order_line_id or '' }}">
+          </td>
+          <td>
+            <input type="text" name="line_item" list="dl-item" autocomplete="off" value="{{ ln.item_name or '' }}">
+            {% if ln.ordered_qty is defined %}
+            <div class="line-hint">발주 {{ ln.ordered_qty }} · 기입고 {{ ln.inbound_qty }}</div>
+            {% endif %}
+          </td>
+          <td><input type="text" name="line_spec" value="{{ ln.spec or '' }}"></td>
+          <td><input type="number" name="line_qty" step="any" class="num" value="{{ ln.qty }}"{% if ln.autofocus %} autofocus{% endif %}></td>
+          {% if move_type == 'in' %}
+          <td>
+            <select name="line_inspect" class="inspect-select">
+              <option value="pass"   {% if (ln.inspect_status or 'pass') == 'pass' %}selected{% endif %}>합격</option>
+              <option value="fail"   {% if ln.inspect_status == 'fail' %}selected{% endif %}>불합격</option>
+              <option value="return" {% if ln.inspect_status == 'return' %}selected{% endif %}>반품</option>
+            </select>
+          </td>
+          {% endif %}
+          <td><input type="text" name="line_note" value="{{ ln.note or '' }}"></td>
+          <td><button type="button" class="del" title="줄 삭제">✕</button></td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+    <button type="button" id="add-line" class="btn ghost">+ 품목 줄 추가</button>
+  </section>
+
+  <div class="actions">
+    <button type="submit" class="btn">저장</button>
+    <a href="{% if move and move.header.id %}/stock/{{ move.header.id }}{% else %}/stock-moves?type={{ move_type }}{% endif %}" class="btn ghost">취소</a>
+  </div>
+</form>
+
+<datalist id="dl-warehouse">
+  {% for v in suggest.warehouse %}<option value="{{ v }}">{% endfor %}
+</datalist>
+<datalist id="dl-manager">
+  {% for v in suggest.manager %}<option value="{{ v }}">{% endfor %}
+</datalist>
+<datalist id="dl-vendor">
+  {% for v in suggest.vendor %}<option value="{{ v }}">{% endfor %}
+</datalist>
+<datalist id="dl-item">
+  {% for v in suggest.item %}
+  {% set spec = suggest.item_specs.get(v) %}
+  <option value="{{ v }}">{% if spec %}[{{ spec }}]{% endif %}</option>
+  {% endfor %}
+</datalist>
+
+<template id="line-template">
+  <tr>
+    <td>
+      <input type="text" name="line_vendor" list="dl-vendor" autocomplete="off">
+      <input type="hidden" name="line_order_line_id" value="">
+    </td>
+    <td><input type="text" name="line_item" list="dl-item" autocomplete="off"></td>
+    <td><input type="text" name="line_spec"></td>
+    <td><input type="number" name="line_qty" step="any" class="num"></td>
+    {% if move_type == 'in' %}
+    <td>
+      <select name="line_inspect" class="inspect-select">
+        <option value="pass" selected>합격</option>
+        <option value="fail">불합격</option>
+        <option value="return">반품</option>
+      </select>
+    </td>
+    {% endif %}
+    <td><input type="text" name="line_note"></td>
+    <td><button type="button" class="del" title="줄 삭제">✕</button></td>
+  </tr>
+</template>
+
+<script>
+  const body = document.getElementById('lines-body');
+  const tpl = document.getElementById('line-template');
+
+  function addLine() {
+    body.appendChild(tpl.content.cloneNode(true));
+  }
+  document.getElementById('add-line').addEventListener('click', addLine);
+  body.addEventListener('click', (e) => {
+    if (e.target.classList.contains('del')) {
+      e.target.closest('tr').remove();
+    }
+  });
+
+  // 수정 모드면 기존 품목 줄이 이미 있고, 신규 모드면 빈 줄 3개를 깐다.
+  if ({{ (not move)|tojson }}) { addLine(); addLine(); addLine(); }
+</script>
+{% endblock %}
