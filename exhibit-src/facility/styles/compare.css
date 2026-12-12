@@ -1,0 +1,199 @@
+/* ══════════════════════════════════════════════════════════════════
+   설비 비교 — 시안 "Equipment Desktop" 의 COMPARE
+   ------------------------------------------------------------------
+   행이 '실물 설비 한 대'다. 칸의 동그라미 색이 곧 판정이라 범례와 1:1 로
+   맞춰 둔다. 붉은 행은 전기군·전자정보통신군에 같은 실물을 겹쳐 등재한 것 —
+   실사에서 이게 걸린다.
+   ══════════════════════════════════════════════════════════════════ */
+.dkc {
+  padding: 20px 24px 40px; display: grid; align-content: start;
+  grid-auto-rows: max-content; gap: 12px; animation: dkPageIn .3s ease;
+}
+
+/* ── 고르는 곳 ── */
+.dkc-pick {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.dkc-pick-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dkc-pick-t { font-size: 13.5px; font-weight: 700; }
+.dkc-pick .dkj-seg button { height: 28px; padding: 0 12px; font-size: 12px; }
+.dkc-link {
+  height: 28px; padding: 0 10px; border: 0; background: none;
+  color: var(--muted); font-size: 12.5px; font-weight: 600;
+}
+.dkc-link:hover { color: var(--text); }
+
+.dkc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dkc-chip {
+  height: 38px; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px 0 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface); color: var(--text); text-align: left;
+}
+.dkc-chip:hover { border-color: var(--text); }
+.dkc-chip.on { border-color: var(--ink); background: var(--surface-2); }
+.dkc-box {
+  width: 16px; height: 16px; border-radius: 4px; flex: 0 0 auto;
+  border: 1.5px solid var(--border-2); background: transparent;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.dkc-chip.on .dkc-box { border-color: var(--ink); background: var(--ink); }
+.dkc-no { font-size: 11px; font-weight: 600; color: var(--ty-직생확인); }
+.dkc-nm { font-size: 13px; font-weight: 600; }
+.dkc-sub { font-size: 11px; color: var(--muted); }
+
+.dkc-stat {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  font-size: 12.5px; color: var(--muted);
+  border-top: 1px solid var(--border); padding-top: 12px;
+}
+.dkc-stat b { color: var(--text); }
+.dkc-chk { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+.dkc-chk input { width: 15px; height: 15px; accent-color: var(--ink); margin: 0; }
+
+/* ── 결론 한 줄 ── */
+.dkc-verdict {
+  display: flex; align-items: center; gap: 14px;
+  border-radius: 12px; padding: 14px 18px; border: 1px solid;
+}
+.dkc-verdict.bad { background: var(--st-만료-bg); border-color: var(--st-만료); }
+.dkc-verdict.ok  { background: var(--st-유효-bg); border-color: var(--st-유효); }
+.dkc-v-n { font-size: 30px; font-weight: 600; line-height: 1; }
+.dkc-verdict.bad .dkc-v-n, .dkc-verdict.bad .dkc-v-t b { color: var(--st-만료); }
+.dkc-verdict.ok  .dkc-v-n, .dkc-verdict.ok  .dkc-v-t b { color: var(--st-유효); }
+.dkc-v-t { flex: 1; min-width: 0; }
+.dkc-v-t b { display: block; font-size: 14px; font-weight: 700; }
+.dkc-v-t span { display: block; font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+.dkc-v-go {
+  height: 34px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: var(--st-만료); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+
+.dkc-legend { font-size: 12.5px; color: var(--muted); }
+.dkc-legend .dim { color: var(--faint); }
+.dkc-empty {
+  padding: 60px 20px; text-align: center; color: var(--faint); font-size: 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+}
+
+/* ── 표 ── */
+.dkc-table {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow-x: auto; overflow-y: visible;
+}
+/* min-width 는 화면(compare.jsx)이 열 수로 계산해 인라인으로 준다 —
+   여기서 max-content 로 두면 줄마다 폭이 달라져 군 띠가 어긋난다 */
+.dkc-band, .dkc-head, .dkc-row { display: grid; }
+.dkc-band {
+  font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  border-bottom: 1px solid var(--border);
+}
+.dkc-band-c {
+  padding: 8px 10px; text-align: center;
+  border-left: 1px solid var(--border);
+  background: var(--st-미정-bg); color: var(--text-2);
+}
+/* 군 이름은 그 군이 화면에 있는 동안 붙어 있게 — 열 아홉 개짜리 군은
+   가운데 정렬만으로는 스크롤하면 이름이 화면 밖으로 나간다 */
+.dkc-band-l { position: sticky; left: 252px; }
+/* 군이 바뀌는 자리 — 띠가 밀려 나가도 이 선이 경계를 계속 말해 준다 */
+.dkc-col[data-gs], .dkc-cell[data-gs] { border-left: 2px solid var(--border-2); }
+.dkc-band-c + .dkc-band-c { border-left: 2px solid var(--border-2); }
+.dkc-band-c[data-gun="전기군"]         { background: #fdf1e6; color: #b1610d; }
+.dkc-band-c[data-gun="전자정보통신군"] { background: #eef3fa; color: #2f6db5; }
+.dkc-band-c[data-gun="금속군"]         { background: #eef0f2; color: #5b6470; }
+
+.dkc-head { border-bottom: 1px solid var(--border); }
+.dkc-corner {
+  padding: 12px 16px; color: var(--muted); font-size: 11px;
+  letter-spacing: .04em; align-self: center;
+}
+.dkc-corner.right { text-align: center; border-left: 1px solid var(--border); }
+.dkc-col { display: flex; flex-direction: column; border-left: 1px solid var(--border); min-width: 0; }
+.dkc-col-b {
+  border: 0; background: none; padding: 10px 8px 2px; color: var(--text);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+}
+.dkc-col-b:hover { background: var(--surface-2); }
+.dkc-col-b b {
+  font-size: 13px; font-weight: 700; text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.dkc-col-b em {
+  font-style: normal; font-size: 11px; color: var(--muted);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 열 머리에서 바로 고시 원문으로 — 어느 근거로 이 설비를 요구하는지 */
+.dkc-col-src {
+  border: 0; background: none; padding: 2px 0 8px;
+  font-size: 11px; color: var(--ty-직생확인); font-weight: 600;
+}
+.dkc-col-src:hover { text-decoration: underline; }
+
+.dkc-row { border-top: 1px solid var(--border); font-size: 13px; align-items: center; }
+
+/* 품목이 열댓 개면 오른쪽으로 한참 스크롤한다. 그때 설비 이름이 같이 흘러가
+   버리면 지금 보는 줄이 무엇인지 알 수 없다 — 첫 열은 붙잡아 둔다. */
+.dkc-stick, .dkc-corner:not(.right), .dkc-eq {
+  position: sticky; left: 0; z-index: 2;
+  background: var(--surface); box-shadow: 1px 0 0 var(--border);
+}
+.dkc-band .dkc-stick { background: var(--surface); }
+.dkc-row:hover .dkc-eq { background: var(--surface-2); }
+.dkc-row.conflict .dkc-eq { background: #fdf1ee; }
+.dkc-row.conflict:hover .dkc-eq { background: #fbe9e5; }
+.dkc-row:hover { background: var(--surface-2); }
+/* 군 간 충돌 — 표에서 이 행만은 눈에 걸려야 한다 */
+.dkc-row.conflict { background: #fdf1ee; }
+.dkc-row.conflict:hover { background: #fbe9e5; }
+.dkc-eq {
+  padding: 8px 16px; border: 0; background: none; text-align: left;
+  color: inherit; min-width: 0; line-height: 1.3;
+}
+.dkc-eq-n {
+  display: block; font-weight: 600; font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dkc-eq-s {
+  display: block; font-size: 11px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dkc-cell {
+  height: 46px; display: flex; align-items: center; justify-content: center;
+  border-left: 1px solid var(--border);
+}
+.dkc-cell i { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+.dkc-cell i.on.ok    { background: var(--st-유효); }
+.dkc-cell i.on.recal { background: var(--st-임박); }
+.dkc-cell i.on.unk   { background: var(--st-미정); }
+/* 미보유는 '있어야 하는데 없다' — 채우지 않고 점선으로 자리만 남긴다 */
+.dkc-cell i.on.miss  { background: transparent; border: 2px dotted var(--st-만료); }
+.dkc-cell i.on.soft  { background: transparent; border: 1.5px solid var(--faint); }
+.dkc-vd {
+  font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+  white-space: nowrap; background: var(--st-미정-bg); color: var(--st-미정);
+}
+.dkc-vd.st-만료 { background: var(--st-만료-bg); color: var(--st-만료); }
+.dkc-vd.st-임박 { background: var(--st-임박-bg); color: var(--st-임박); }
+.dkc-vd.st-유효 { background: var(--st-유효-bg); color: var(--st-유효); }
+.dkc-vd.st-상시 { background: var(--st-상시-bg); color: var(--st-상시); }
+
+@media print {
+  .dkc-pick, .dkc-v-go { display: none !important; }
+  .dkc-table { overflow: visible !important; border: 1px solid #bbb !important; }
+  .dkc-row, .dkc-head, .dkc-band { break-inside: avoid; }
+}
+
+/* 백업이 멈추면 홈 맨 위에서 말해 준다 — 로그는 아무도 안 본다 */
+.dkh-warn {
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--st-만료-bg); border: 1px solid var(--st-만료);
+  border-radius: 10px; padding: 12px 16px;
+}
+.dkh-warn b { font-size: 13.5px; color: var(--st-만료); }
+.dkh-warn span { font-size: 12.5px; color: var(--text-2); }
+/* '확인이 멈췄다' 는 '개정됐다' 보다 한 단계 약한 소식이다 */
+.dkh-warn.soft { background: var(--st-임박-bg); border-color: var(--st-임박); }
+.dkh-warn.soft b { color: var(--st-임박); }
+

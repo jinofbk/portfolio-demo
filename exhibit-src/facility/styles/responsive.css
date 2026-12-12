@@ -1,0 +1,155 @@
+/* ─── 통신 끊김 안내 ────────────────────────────────────────
+   화면들은 데이터가 없으면 '불러오는 중…'을 계속 보여준다. 통신이 끊긴 경우
+   그 상태로 두면 원인을 알 수 없으므로, 앱 최상단에 이유와 재시도를 붙인다. */
+.net-banner {
+  position: sticky; top: 0; z-index: 60;
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  /* 앱과 같은 기둥에 맞춘다 — 배너만 화면 전폭이면 글자 시작 위치가 본문과 어긋난다 */
+  max-width: var(--page-max); margin-inline: auto; box-sizing: border-box;
+  padding: 9px 28px;
+  background: #fdecec; color: #b42318;
+  border-bottom: 1px solid #f5c6c2;
+  font-size: 13px; font-weight: 600;
+}
+.net-banner .net-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #d92d20;
+  animation: net-pulse 1.4s ease-in-out infinite;
+}
+@keyframes net-pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+.net-banner .btn-sm { margin-left: auto; background: #fff; border-color: #f5c6c2; color: #b42318; }
+.net-banner .btn-sm:hover { background: #fff5f5; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .net-banner { font-size: 12px; padding: 8px 12px; }
+  .net-banner .btn-sm { margin-left: 0; }
+}
+
+/* 상세 머리말의 관리번호 — 현장에서 실물 라벨과 눈으로 대조하는 값 */
+.id-line .id-mgmt {
+  font-family: Consolas, "D2Coding", monospace;
+  font-weight: 700; color: var(--text); letter-spacing: .2px;
+}
+/* 안내 문구는 기기에 따라 가능한 방법만 보여준다 (폰에는 드래그·Ctrl+V 가 없다) */
+.photo-upload-hint .hint-mobile { display: none; }
+@media (max-width: 760px), (pointer: coarse) {
+  .photo-upload-hint .hint-pc { display: none; }
+  .photo-upload-hint .hint-mobile { display: inline; }
+}
+
+/* ─── 모바일: 좌우 스크롤 없애기 ─────────────────────────────
+   폰에서 가로로 밀어야 보이는 UI 는 '거기 더 있다'는 걸 모르면 못 찾는다.
+   줄바꿈으로 바꾸거나 크기를 줄여 한 화면에 들어오게 한다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+/* 하위탭(법인·품목군·발급/개체/출고 등) — 넘치면 그냥 다음 줄로 */
+  .corp-tabs { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; }
+  /* 탭이 많은 화면(서류 모음)은 줄바꿈하면 4~5줄이 된다 — 한 줄로 두고 옆으로 밀기 */
+  .corp-tabs.scroll {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .corp-tabs.scroll::after { content: ""; flex: 0 0 20px; }  /* 마지막 탭이 흐린 끝에 묻히지 않게 */
+  .corp-tabs.scroll::-webkit-scrollbar { display: none; }
+  .corp-tabs.scroll button { flex: 0 0 auto; white-space: nowrap; }
+
+  /* 원부자재 표 8열 832px — 부차적인 열을 숨겨 스크롤 폭을 줄인다
+     (사업자번호·첨부·비고는 편집 화면에서 확인) */
+  .mat-table th:nth-child(3), .mat-table td:nth-child(3),
+  .mat-table th:nth-child(6), .mat-table td:nth-child(6),
+  .mat-table th:nth-child(7), .mat-table td:nth-child(7) { display: none; }
+
+  /* 표가 여전히 넘치면 표 안에서만 스크롤 — 페이지가 통째로 밀리지 않게 */
+  .materials-page, .history-page, .serial-page { overflow-x: hidden; }
+  .dp-table-wrap, .mat-group, .sr-card { max-width: 100%; overflow-x: auto; }
+}
+
+/* ─── 모바일: 그리드가 화면을 밀어내던 문제 ──────────────────
+   grid/flex 자식은 기본이 min-width:auto 라 안쪽의 긴 텍스트(모델명·인증번호 등)가
+   칸을 통째로 밀어낸다. 설비 카드 468px, 갱신 카드 447px, 발급 폼 617px 이 그 때문.
+   min-width:0 으로 칸을 먼저 확정하고, 텍스트는 줄바꿈시킨다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .grid { grid-template-columns: 1fr; }
+  .grid > *, .sr-form > *, .jik-app > * { min-width: 0; }
+  .card, .renewal-card { max-width: 100%; }
+  /* 하이픈·슬래시가 많은 값이라 일반 줄바꿈으로는 안 끊긴다 */
+  .rc-head { overflow-wrap: anywhere; }
+  .sr-form select, .sr-form input, .sr-form textarea { max-width: 100%; }
+}
+
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 이력 필터 — select 3개가 한 줄에 붙어 420px. 줄바꿈시킨다 */
+  .history-page .filter, .renewal-head .filter { flex-wrap: wrap; row-gap: 6px; }
+  .history-page .filter select, .history-page .filter input { max-width: 100%; min-width: 0; flex: 1 1 auto; }
+  /* 직생 고시는 좌우 분할이라 폰에서 오른쪽 안내가 화면 밖으로 나간다 */
+  .jik-app .empty { padding: 16px 12px; text-align: center; }
+}
+
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 원부자재 표는 nowrap 탓에 5열로 줄여도 계속 넘쳤다.
+     품명·거래처는 줄바꿈을 허용하면 화면 안에 들어온다(스크롤 불필요). */
+  .mat-table { white-space: normal; }
+  .mat-table th, .mat-table td { white-space: normal; overflow-wrap: anywhere; padding: 7px 8px; font-size: 12.5px; }
+  .mat-table .btn-sm { padding: 4px 8px; }
+}
+
+/* ─── 모달 하단 버튼을 항상 손 닿는 곳에 ────────────────────
+   신규 등록 폼은 높이가 1011px 라 뷰포트(900px)를 넘어, '등록' 버튼이 화면 밖에
+   있었다. 필수 미입력이면 그 버튼이 비활성인데 버튼 자체가 안 보이니
+   왜 저장이 안 되는지 알 길이 없었다. 모달 안에서 스크롤시키고 버튼은 고정한다. */
+.modal {
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+}
+.modal > *:not(.modal-actions):not(.modal-close) { flex: 0 0 auto; }
+.modal-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: var(--surface);
+  padding-bottom: 4px;
+  z-index: 2;
+  /* 위로 옅은 그림자 — 버튼 줄 뒤로 내용이 더 있다는 표시(사진 줄이 잘린 것처럼 보였음) */
+  box-shadow: 0 -10px 12px -12px rgba(21, 24, 28, .25);
+}
+/* 본문만 스크롤되도록 — 모달 자체에 스크롤을 준다 */
+.modal { overflow-y: auto; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .modal { max-height: calc(100dvh - 24px); }
+  .modal-actions { flex-wrap: wrap; }
+  .modal-actions .btn { flex: 1 1 auto; min-height: 44px; }
+}
+
+/* 비활성 버튼 옆 사유 — 왜 저장이 안 되는지 알려준다 */
+.modal-actions .action-hint {
+  margin-right: auto; align-self: center;
+  font-size: 12px; color: #b54708;
+}
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .modal-actions .action-hint { flex: 1 1 100%; margin: 0 0 6px; text-align: center; }
+}
+
+/* ─── 모바일 터치 타깃 ──────────────────────────────────────
+   손가락으로 정확히 누르려면 44px 정도가 필요하다. 갱신 가이드의 서류 상태 배지처럼
+   31px 짜리가 180개 있어 현장에서 오조작이 나기 쉬웠다.
+   시각적 크기는 그대로 두고 눌리는 영역만 넓힌다(::after 로 확장). */
+@media (max-width: 760px), (pointer: coarse) {
+  .btn-sm, .doc-state, .doc-del, .corp-tabs button,
+  .tab, .sr-fam, .lm-item { position: relative; }
+  .btn-sm::after, .doc-state::after, .doc-del::after,
+  .corp-tabs button::after {
+    content: ""; position: absolute; left: 0; right: 0;
+    top: 50%; transform: translateY(-50%);
+    height: 44px; min-height: 100%;
+  }
+  /* 체크박스는 확장이 아니라 실제로 키운다 — 정확도가 중요한 조작 */
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+  .modal-close { width: 44px; height: 44px; }
+  /* 표 안의 편집 버튼 등은 행 높이를 확보 */
+  .dp-table td { min-height: 44px; }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  /* 탭·칩은 가로로 촘촘히 붙어 있어 좌우 확장은 이웃과 겹친다. 세로만 키운다. */
+  .corp-tabs button { min-height: 40px; }
+}
+

@@ -1,0 +1,183 @@
+/* ══════════════════════════════════════════════════════════════════
+   데스크톱 셸 — 시안 "Equipment Desktop"
+   ------------------------------------------------------------------
+   왼쪽 어두운 세로 메뉴 + 오른쪽 본문 기둥. 셸이 화면을 꽉 채우고
+   (height:100vh) 스크롤은 안쪽 페이지가 각자 맡는다. 예전처럼 문서가
+   통째로 길어지면 표 머리(sticky)가 화면 밖으로 나가 쓸모가 없어진다.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 셸을 쓰는 동안 옛 .app 격자는 꺼 둔다 */
+.app.app-dk {
+  display: block; max-width: none; margin: 0;
+  border-inline: 0; min-height: 0;
+}
+
+.dk { height: 100vh; display: flex; overflow: hidden; }
+
+/* ── 왼쪽 메뉴 ───────────────────────────────────────── */
+.dk-side {
+  width: 212px; flex: 0 0 auto; min-width: 0;
+  background: var(--ink); color: var(--on-ink);
+  display: flex; flex-direction: column;
+  transition: width .2s ease; overflow: hidden;
+}
+.dk.collapsed .dk-side { width: 60px; }
+/* 접으면 글자만 사라지고 아이콘은 제자리 — 폭이 줄어드는 동안 글자가
+   찌그러지지 않게 opacity 로만 지운다 */
+.dk-brand-t, .dk-navgrp-t, .dk-navi-t, .dk-navi-b, .dk-user-t, .dk-fold-t {
+  transition: opacity .15s;
+}
+.dk.collapsed .dk-brand-t,
+.dk.collapsed .dk-navgrp-t,
+.dk.collapsed .dk-navi-t,
+.dk.collapsed .dk-navi-b,
+.dk.collapsed .dk-user-t,
+.dk.collapsed .dk-fold-t { opacity: 0; pointer-events: none; }
+.dk.collapsed .dk-fold-i { transform: rotate(180deg); }
+
+.dk-brand {
+  height: 60px; flex: 0 0 auto; display: flex; align-items: center;
+  gap: 10px; padding: 0 18px;
+}
+.dk-dot { width: 12px; height: 12px; background: var(--accent); border-radius: 3px; flex: 0 0 auto; }
+.dk-brand-t { font-weight: 700; font-size: 15px; white-space: nowrap; }
+
+.dk-nav {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none;
+  padding: 6px 10px; display: flex; flex-direction: column; gap: 14px;
+}
+.dk-nav::-webkit-scrollbar { width: 0; }
+/* 낮은 화면(1280×800 노트북 등)에서 마지막 메뉴 '이력' 이 사용자 칸 뒤로 숨었다 —
+   스크롤은 되지만 스크롤바가 없어 모름. 메뉴 높이·간격을 줄여 한 화면에 넣는다 */
+@media (max-height: 860px) {
+  .dk-nav { gap: 4px; }
+  .dk-navi { height: 32px; }
+  .dk-navgrp-t { padding: 2px 10px 1px; }
+  .dk-brand { height: 50px; }
+}
+.dk-navgrp { display: flex; flex-direction: column; gap: 2px; }
+.dk-navgrp-t {
+  font-size: 10px; font-weight: 600; letter-spacing: .08em; line-height: 14px;
+  color: rgba(244, 242, 236, .35); padding: 6px 10px 4px;
+  white-space: nowrap; overflow: hidden;
+  /* 높이를 14px 로 못 박으면 안 된다 — box-sizing:border-box 라 위아래 여백
+     10px 을 빼고 글자에 4px 만 남아, 10px 한글이 위아래로 잘려 윗줄 메뉴와
+     겹쳐 보였다. 여백 + 줄높이가 높이를 정하게 둔다. */
+}
+.dk-navi {
+  height: 38px; display: flex; align-items: center; gap: 12px;
+  padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
+  color: rgba(244, 242, 236, .72); text-align: left; white-space: nowrap;
+  font-size: 13.5px; font-weight: 500; min-width: 0; overflow: hidden;
+}
+.dk-navi:hover { background: rgba(244, 242, 236, .08); color: var(--on-ink); }
+.dk-navi.on { background: rgba(244, 242, 236, .12); color: var(--on-ink); font-weight: 600; }
+.dk-navi-i { width: 18px; height: 18px; flex: 0 0 auto; display: inline-flex; }
+.dk-navi-t { flex: 1; min-width: 0; overflow: hidden; }
+/* 손봐야 할 설비 수 — 메뉴에 숫자가 떠 있어야 '들어가 볼 이유'가 생긴다 */
+.dk-navi-b { font-size: 11px; font-weight: 600; color: #ff7a4d; }
+
+.dk-side-foot {
+  padding: 10px; border-top: 1px solid rgba(244, 242, 236, .08);
+  display: flex; flex-direction: column; gap: 4px; overflow: visible;
+}
+.dk-user {
+  width: 100%; height: 40px; display: flex; align-items: center; gap: 12px;
+  padding: 0 10px 0 6px; border: 0; border-radius: 8px; background: transparent;
+  color: rgba(244, 242, 236, .75); text-align: left; white-space: nowrap;
+  font-size: 13px; min-width: 0; overflow: hidden;
+}
+.dk-user:hover { background: rgba(244, 242, 236, .08); }
+.dk-ava {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--accent);
+  color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex: 0 0 auto;
+}
+.dk-user-t { flex: 1; min-width: 0; overflow: hidden; line-height: 1.25; }
+.dk-user-t b { display: block; font-weight: 600; color: var(--on-ink); }
+.dk-user-t em { display: block; font-style: normal; font-size: 11px; color: rgba(244, 242, 236, .45); }
+.dk-fold {
+  height: 32px; display: flex; align-items: center; gap: 12px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: rgba(244, 242, 236, .45); white-space: nowrap; font-size: 12px;
+  min-width: 0; overflow: hidden;
+}
+.dk-fold:hover { background: rgba(244, 242, 236, .08); }
+.dk-fold-i { width: 18px; height: 18px; display: inline-flex; transition: transform .2s; }
+
+/* ── 본문 기둥 ───────────────────────────────────────── */
+.dk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+
+.dk-head {
+  height: 60px; flex: 0 0 auto; display: flex; align-items: center; gap: 16px;
+  padding: 0 24px; border-bottom: 1px solid var(--border);
+  background: var(--bg); position: relative; z-index: 5;
+}
+.dk-head-t { font-size: 18px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.dk-head-s {
+  font-size: 12.5px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dk-spacer { flex: 1; }
+
+.dk-search { position: relative; width: 268px; transition: width .2s; }
+.dk-search:focus-within { width: 340px; }
+.dk-search > svg { position: absolute; left: 11px; top: 10px; color: var(--faint); }
+.dk-search input {
+  height: 36px; width: 100%; border: 1px solid var(--border); border-radius: 999px;
+  padding: 0 30px 0 34px; font-size: 13px; background: var(--surface);
+  color: var(--text); outline: none;
+}
+.dk-search input:focus { border-color: var(--text); box-shadow: none; }
+.dk-search-x {
+  position: absolute; right: 6px; top: 6px; width: 24px; height: 24px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted);
+  font-size: 17px; line-height: 1;
+}
+.dk-search-x:hover { background: var(--surface-2); color: var(--text); }
+
+.dk-btn {
+  height: 36px; padding: 0 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px;
+}
+.dk-btn.ghost { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.dk-btn.ghost:hover { background: #ebe8df; }
+.dk-btn.accent { border: 0; background: var(--accent); color: #fff; font-weight: 700; padding: 0 16px; }
+.dk-btn.accent:hover { background: var(--accent-strong); }
+
+/* ── 팝오버 (출력·내보내기 / 계정) ──────────────────── */
+.dk-pop-wrap { position: relative; }
+.dk-pop {
+  position: absolute; right: 0; top: 42px; width: 250px; z-index: 30;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow);
+  padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  animation: dkPop .15s ease;
+}
+/* 계정 팝오버는 화면 맨 아래에 있어 위로 열어야 한다 */
+.dk-pop.up { top: auto; bottom: 46px; left: 0; right: auto; width: 192px; }  /* 사이드바(212) 안쪽에 — 넓으면 오른쪽이 잘렸음 */
+.dk-pop button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 9px 12px; border: 0; border-radius: 7px; background: transparent;
+  text-align: left; color: var(--text); width: 100%;
+}
+.dk-pop button:hover { background: var(--bg); }
+.dk-pop b { font-size: 13.5px; font-weight: 600; }
+.dk-pop em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+@keyframes dkPop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* ── 페이지 담는 그릇 ────────────────────────────────── */
+/* 스스로 스크롤하는 보통 페이지 */
+.dk-scroll { flex: 1; min-height: 0; overflow: auto; }
+/* 안에서 좌우로 나뉘고 각자 스크롤하는 페이지 (직생 고시·설비 목록) */
+.dk-fill { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+/* 옛 페이지를 셸 안에 넣으면 자기 여백을 또 잡는다 — 여기서 한 번만 준다 */
+.dk-scroll > .recal-page,
+.dk-scroll > .jik-app,
+.dk-scroll > .main { max-width: none; margin: 0; }
+
+@keyframes dkPageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+

@@ -1,0 +1,64 @@
+/* ─── 누를 수 있는 것은 손가락 커서로 ─────────────────────
+   `button` 은 전역 규칙이 잡아 주는데, div·label·img·a 로 만든 것들은 안 잡힌다.
+   눌리는데 화살표 커서면 "여기 눌러도 되나?" 를 매번 시험해 보게 된다. */
+.dkl-row:not(.head),          /* 설비 목록 줄 (div) */
+.dkl-ck,                      /* 그 줄의 체크박스 label */
+.dkl-ck input,
+.dkl-p-photos img,            /* 미리보기 판의 사진 */
+.audit-target,                /* 이력의 대상 링크 (a, href 없음) */
+.opt {
+  cursor: pointer;
+}
+/* 머리줄은 눌러도 아무 일 없다 — 커서까지 손가락이면 거짓말이 된다 */
+.dkl-row.head { cursor: default; }
+
+/* ─── 목록 갈래별 조각 ────────────────────────────────────── */
+/* 그 갈래에서 한 번은 짚어 줘야 하는 말 (인증은 대부분 상시유효다 등) */
+.dkl-note {
+  flex: 0 0 auto; padding: 8px 20px; font-size: 12.5px; color: var(--muted);
+  background: var(--surface-2); border-bottom: 1px solid var(--border);
+}
+/* 데이터가 틀릴 수 있는 상황 — 안내가 아니라 경고다 */
+.dkl-note.bad { background: var(--st-만료-bg); color: var(--text-2); }
+.dkl-note.bad b { color: var(--st-만료); }
+/* 출원중 — 아직 권리가 아니다 */
+.dkl-ty.wip { background: var(--st-임박-bg); color: var(--st-임박); }
+/* 만료일이 없는 줄에 D-day 상자 대신 */
+.dkl-p-missing {
+  font-size: 12.5px; color: var(--text-2); line-height: 1.5;
+  background: var(--st-미정-bg); border-radius: 10px; padding: 12px 14px;
+}
+.dkl-p-missing b { color: var(--text); }
+
+/* 홈 타일이 무슨 기준인지 — 숫자만 크게 있으면 '무엇의 19인가' 를 알 수 없다 */
+.dkh-scope { font-size: 12.5px; color: var(--muted); margin-bottom: -8px; }
+.dkh-scope b { color: var(--text); }
+.dkh-scope span { color: var(--faint); margin-left: 8px; }
+
+/* 입력 칸 아래 한 줄 안내 — 무엇을 적어야 하는지 모를 때만 */
+.form-hint {
+  font-size: 12.5px; color: var(--text-2); line-height: 1.55;
+  background: var(--surface-2); border-radius: 8px; padding: 9px 12px;
+}
+.form-hint b { color: var(--text); font-weight: 600; }
+
+/* 라벨 미리보기 — 인쇄 때 자동으로 채워지는 줄 */
+.lp-fill { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--bg, #f7f8fa);
+  border: 1px solid var(--border); font-size: 12.5px; line-height: 1.65; }
+.lp-fill ul { margin: 6px 0 4px; padding-left: 18px; }
+.lp-fill-k { display: inline-block; min-width: 58px; color: var(--muted); font-weight: 650; }
+.lp-fill s { color: var(--muted); }
+
+/* 노선 대조 — 스티커가 모자란 줄 */
+.dp-table tr.sr-short > td { background: #fff6ed; }
+
+/* 노선 대조 — 필요보다 많이 찍은 칸 (여유분 있음) */
+td.sr-over { background: #e9f8f0; color: #067647; }
+td.sr-over b { color: #067647; }
+
+/* 인증번호 등록부 조회 결과 — sr-form 은 2열 그리드라 전체 폭을 따로 잡아 줘야
+   뒤따르는 라벨·입력 짝이 한 칸씩 밀리지 않는다 */
+.sr-form > .lp-fill { grid-column: 1 / -1; margin-top: 0; }
+.lp-fill.ok   { background: #e9f8f0; color: #067647; }
+.lp-fill.warn { background: #fff5e6; color: #9a5b00; }
+.lp-fill.bad  { background: #fdecec; color: #b42318; }

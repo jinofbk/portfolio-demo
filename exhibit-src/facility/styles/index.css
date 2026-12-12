@@ -1,0 +1,16 @@
+/* 설비관리 스타일 — 화면별로 나눈 파일을 이 순서대로 묶는다 (npm run build → dist/app.css).
+ * 순서가 곧 우선순위다. 뒤 파일이 앞 파일을 덮어쓰는 규칙이 많으니 순서를 바꾸지 말 것. */
+@import "./base.css";  /* 색·글꼴 변수, 기본 요소, 스크롤바, 포커스 링 */
+@import "./components.css";  /* 옛 앱 공통 — 상단바·사이드 필터·카드·배지·모달·폼·사진·칩·토스트 */
+@import "./pages.css";  /* 옛 앱 화면 — 직생 품목·coverage·재교정·갱신 가이드·원부자재·서류·공문서 */
+@import "./print.css";  /* 인쇄·변경 이력·갱신 작업 보드·제출서류 체크리스트 */
+@import "./phone.css";  /* 옛 모바일 대응·확인기준 문서·라벨 인쇄·로그인·비밀번호 */
+@import "./serial.css";  /* KC 시리얼 */
+@import "./responsive.css";  /* 상단바 줄바꿈·통신 끊김·모바일 스크롤·모달 버튼·터치 타깃 */
+@import "./label.css";  /* QR 주소 경고·라벨 서식 미리보기·서식 편집(.ezpx) */
+@import "./mobile.css";  /* 모바일 시안 스킨과 모바일 화면들 */
+@import "./desktop-shell.css";  /* 데스크톱 셸 — 왼쪽 메뉴·본문 기둥·팝오버 */
+@import "./desktop-pages.css";  /* 데스크톱 화면 — 홈·설비 목록·직생 고시·갱신 가이드·로그인·고시 원문 */
+@import "./compare.css";  /* 설비 비교 */
+@import "./recal.css";  /* 재교정 차트 */
+@import "./extras.css";  /* 나중에 덧붙인 조각 — 커서·목록 갈래·라벨 채움·노선 대조 */

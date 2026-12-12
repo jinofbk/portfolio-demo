@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>설비관리 전시 — 김성진 전시관</title>
+  <meta name="description" content="장비·교정·직접생산확인·인증을 한곳에서 챙기는 설비관리 앱. 가짜 데이터로 직접 만져 보는 전시물." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+  <link rel="stylesheet" href="app.css" />
+  <script src="../shell.js" data-name="설비관리"></script>
+  <style>
+    /* 폰 화면 껍데기는 화면 전체에 고정(inset:0)이라 전시관 띠 밑으로 내린다 */
+    @media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+      .mob-screen { top: var(--museum-band) !important; height: calc(100dvh - var(--museum-band)) !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <!-- 원래 앱의 화면 코드 그대로(exhibit-src/facility), 서버 대신 브라우저 안 가짜 서버(lib/api.js)가 답한다 -->
+  <script src="app.js"></script>
+</body>
+</html>

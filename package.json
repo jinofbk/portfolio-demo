@@ -1,0 +1,16 @@
+{
+  "name": "portfolio-demo-exhibits",
+  "private": true,
+  "description": "전시관의 직접 만져 보는 전시물 번들. exhibit-src/<앱> → exhibits/<앱>/ (api.js 는 브라우저 안 가짜 서버로 바꿔 둠)",
+  "scripts": {
+    "build:facility": "esbuild app=exhibit-src/facility/src/main.jsx app=exhibit-src/facility/styles/index.css --bundle --outdir=exhibits/facility --minify --jsx=automatic --target=es2020 --charset=utf8 --define:process.env.NODE_ENV=\"\\\"production\\\"\" --log-level=warning"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

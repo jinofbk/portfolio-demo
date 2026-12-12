@@ -1,0 +1,890 @@
+/* ─── 직생 품목 페이지 (tab=jik) ─────────── */
+
+.jik-app {
+  display: grid;
+  grid-template-columns: 336px 1fr;
+  height: calc(100vh - 60px);
+}
+.jik-list {
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.jik-list-head {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.jik-list-head input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  margin-bottom: 10px;
+}
+.jik-list-head input:focus-visible { background: var(--surface); }
+.jik-list-head .src-tabs {
+  display: flex;
+  gap: 5px;
+  font-size: 12px;
+}
+.jik-list-head .src-tabs button {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  color: var(--muted);
+  transition: background .12s, color .12s, border-color .12s;
+}
+.jik-list-head .src-tabs button:hover:not(.active) { background: var(--surface-2); color: var(--text-2); }
+.jik-list-head .src-tabs button.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.jik-items { overflow-y: auto; flex: 1; min-height: 0; }
+.jik-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background .1s;
+}
+.jik-item:hover { background: var(--surface-2); }
+.jik-item.active {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+.jik-item .row1 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 3px;
+}
+.jik-item .num {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.jik-item.active .num { background: rgba(15,118,110,.1); border-color: var(--accent-soft-2); color: var(--accent-strong); }
+.jik-item .name {
+  font-weight: 650;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.jik-item .need {
+  display: inline-block;
+  font-size: 10.5px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid var(--accent-soft-2);
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-weight: 650;
+}
+.jik-item .sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jik-detail { padding: 26px 30px 64px; overflow-y: auto; }
+.jik-detail .empty { padding: 96px 20px; }
+.jik-detail h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+.jik-detail .sub-line {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.jik-detail .sub-line .chip { margin: 0; }
+
+/* coverage 요약 카드 */
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.s-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 12px;
+  text-align: center;
+  box-shadow: var(--shadow-xs);
+}
+.s-card .lbl {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-weight: 600;
+}
+.s-card .num { font-size: 26px; font-weight: 750; margin-top: 4px; letter-spacing: -.02em; }
+.s-card.need .num { color: var(--text); }
+.s-card.have .num { color: var(--st-유효); }
+.s-card.expired .num { color: var(--st-만료); }
+.s-card.miss .num { color: var(--st-임박); }
+.s-card.contract .num { color: var(--st-상시); }
+.s-card.exempt .num { color: var(--muted); }
+
+/* coverage 표 */
+.cov-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.cov-table th, .cov-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.cov-table tr:last-child td { border-bottom: 0; }
+.cov-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--faint);
+  letter-spacing: .05em;
+  background: var(--surface-2);
+  font-weight: 700;
+}
+.cov-row.miss { background: var(--st-만료-bg); }
+.cov-row.contract { background: var(--st-상시-bg); }
+.cov-row.exempt { background: var(--surface-2); }
+.cov-need { font-weight: 650; color: var(--text); }
+.cov-canon { font-size: 11.5px; color: var(--accent); margin-left: 5px; font-weight: 600; }
+.cov-spec { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.cov-state { white-space: nowrap; font-weight: 700; font-size: 12px; }
+.cov-state.보유 { color: var(--st-유효); }
+.cov-state.만료 { color: var(--st-만료); }
+.cov-state.미보유 { color: var(--st-임박); }
+.cov-state.계약 { color: var(--st-상시); }
+.cov-state.면제 { color: var(--muted); }
+
+.cov-hits { display: flex; flex-direction: column; gap: 5px; }
+.cov-hit {
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  padding: 7px 11px;
+  cursor: pointer;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: background .1s, border-color .1s;
+}
+.cov-hit:hover { background: var(--accent-soft); border-color: var(--accent-soft-2); }
+.cov-hit .small { color: var(--muted); font-size: 11.5px; }
+.cov-hit-main { display: flex; align-items: center; gap: 7px; flex: 1; cursor: pointer; min-width: 0; }
+.cov-x {
+  border: none; background: transparent; color: var(--st-만료, #c0392b);
+  cursor: pointer; font-size: 13px; padding: 2px 7px;
+  border-radius: var(--radius-sm); flex: none;
+}
+.cov-x:hover { background: var(--accent-soft); }
+
+/* 미보유 설비 수동 처리 액션 */
+.miss-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.miss-actions button {
+  font-size: 12px; padding: 4px 9px; border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm); background: var(--surface); cursor: pointer;
+  transition: background .1s;
+}
+.miss-actions button:hover { background: var(--accent-soft); }
+.miss-actions .ma-link { border-color: var(--accent, #2f6fed); color: var(--accent, #2f6fed); font-weight: 600; }
+.miss-actions .ma-new { border-color: #1a8a4a; color: #1a8a4a; font-weight: 600; }
+.miss-actions .muted { color: var(--muted); font-size: 12px; margin-right: 2px; }
+
+/* 설비 선택 모달 (미보유 → 기존 카드 연결) */
+.modal-sm { max-width: 540px; width: 92%; }
+.picker-search {
+  width: 100%; padding: 9px 11px; margin: 4px 0 12px; box-sizing: border-box;
+  border: 1px solid var(--border-2); border-radius: var(--radius-sm); font-size: 14px;
+}
+.picker-list { max-height: 52vh; overflow: auto; border: 1px solid var(--border-2); border-radius: var(--radius-sm); }
+.picker-row {
+  padding: 9px 12px; border-bottom: 1px solid var(--border-2); cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.picker-row:last-child { border-bottom: 0; }
+.picker-row:hover { background: var(--accent-soft); }
+.picker-row b { font-size: 13.5px; }
+.picker-row .small { color: var(--muted); font-size: 12px; }
+.picker-row .pick-status { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 11.5px; }
+.picker-row .pick-status .card-status { font-size: 11px; padding: 1px 8px; }
+.pick-dday { font-weight: 700; color: var(--muted); }
+.pick-dday.over { color: var(--st-만료); }
+.pick-dday.soon { color: var(--st-주의); }
+.pick-expiry { color: var(--faint); }
+.pick-inactive {
+  margin-left: 6px; font-size: 11px; font-weight: 700; color: #fff;
+  background: var(--st-만료); border-radius: 999px; padding: 0 7px;
+}
+.picker-row.inactive { background: repeating-linear-gradient(-45deg, transparent, transparent 9px, rgba(192,69,61,.05) 9px, rgba(192,69,61,.05) 18px); }
+.picker-row.inactive b { opacity: .7; }
+
+/* 우선순위 배지 */
+.prio {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  margin-left: 5px;
+}
+.prio.지금재교정 { background: var(--st-만료); color: #fff; }
+.prio.유효 { background: var(--st-유효-bg); color: var(--st-유효); }
+.prio.상시유효 { background: var(--st-상시-bg); color: var(--st-상시); }
+.prio.미확인 { background: var(--st-미정-bg); color: var(--st-미정); }
+.prio.만료 { background: var(--st-만료); color: #fff; }
+.prio.임박 { background: var(--st-주의-bg, #fff6da); color: var(--st-주의, #9a7a00); }
+
+/* 교정임박(D-90) — 행·배지·상태색 */
+.cov-row.recal { background: var(--st-만료-bg); }
+.cov-row.soon { background: var(--st-주의-bg, #fff6da); }
+.cov-state.주의 { color: var(--st-주의, #9a7a00); }
+.jik-match-card .jmc-row.soon { background: var(--st-주의-bg, #fff6da); }
+.jik-match-card .jmc-sum .alert.soon { color: var(--st-주의, #9a7a00); }
+
+/* EquipmentModal 내 매칭 카드 */
+.jik-match-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.jik-match-card.no-need { opacity: .6; border-left-color: var(--border-2); }
+.jik-match-card .jmc-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.jik-match-card .jmc-head .num {
+  font-family: ui-monospace, monospace;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.jik-match-card .jmc-head .nm { font-weight: 700; flex: 1; color: var(--text); }
+.jik-match-card .jmc-head .src { font-size: 11px; color: var(--muted); }
+.jik-match-card .jmc-sum { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.jik-match-card .jmc-sum b { color: var(--text); font-weight: 700; }
+.jik-match-card .jmc-sum .alert { color: var(--st-만료); font-weight: 700; margin-left: 7px; }
+.jik-match-card .jmc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.jik-match-card .jmc-table th, .jik-match-card .jmc-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.jik-match-card .jmc-table th {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--faint);
+  background: var(--surface);
+  font-weight: 700;
+}
+.jik-match-card .jmc-row.miss { background: var(--st-만료-bg); }
+.jik-match-card .jmc-row.contract { background: var(--st-상시-bg); }
+.jik-match-card .jmc-row.exempt { background: var(--surface); opacity: .75; }
+.jik-match-card .jmc-row.recal { background: #f7dedb; }
+.jmc-hit {
+  font-size: 12px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  margin: 2px 0;
+  display: block;
+  width: 100%;
+  text-align: left;
+  transition: background .1s;
+}
+.jmc-hit:hover { background: var(--accent-soft); }
+.jmc-hit-wrap { display: flex; align-items: center; gap: 3px; margin: 2px 0; }
+.jmc-hit-wrap .jmc-hit { margin: 0; flex: 1; }
+
+/* 군(대분류) 태그 — 전기군/전자통신군 색 구분 */
+.gun-tag {
+  display: inline-block; font-size: 10px; font-weight: 700;
+  padding: 1px 6px; margin-left: 5px; border-radius: var(--radius-pill);
+  vertical-align: middle; white-space: nowrap;
+  background: var(--surface-2); color: var(--muted);
+}
+.gun-tag.전기 { background: #fde9e7; color: #c0392b; }
+.gun-tag.전자통신 { background: #e7f0fe; color: #2f6fed; }
+.gun-tag.금속 { background: #efe7fe; color: #7e3ff2; }
+.gun-tag.기타 { background: #eef0f2; color: #5b6470; }
+
+.toggle-suspect {
+  display: block;
+  margin: 10px 0;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border-2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--muted);
+  width: 100%;
+  text-align: left;
+  font-weight: 600;
+}
+.toggle-suspect:hover { background: var(--surface-sunken); }
+
+/* 필요 서류 (증빙) 카드 */
+.evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+}
+.evi-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.evi-card h4 {
+  font-size: 11.5px;
+  margin: 0 0 6px;
+  color: var(--accent-strong);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-weight: 700;
+}
+.evi-card .body {
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: keep-all;
+  line-height: 1.6;
+}
+.evi-empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+/* ─── 재교정 차트 (tab=recal) ─────────────── */
+
+.recal-page {
+  padding: var(--page-pad);
+  overflow-y: auto;
+  height: calc(100vh - 60px);
+}
+.recal-head {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  margin: 0 0 22px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.recal-head h2 { margin: 0; font-size: 21px; font-weight: 750; letter-spacing: -.015em; }
+.recal-head .impact { font-size: 13.5px; color: var(--muted); }
+.recal-head .impact b { color: var(--st-만료); font-weight: 750; }
+
+.recal-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 18px;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+.recal-tabs button {
+  background: transparent;
+  border: 0;
+  padding: 10px 18px;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color .12s;
+}
+.recal-tabs button:hover:not(.active) { color: var(--text-2); }
+.recal-tabs button.active { color: var(--accent-strong); border-color: var(--accent); }
+
+.recal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.recal-table th, .recal-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.recal-table tr:last-child td { border-bottom: 0; }
+.recal-table th {
+  background: var(--surface-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--faint);
+  letter-spacing: .05em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.recal-table tbody tr:hover { background: var(--surface-2); }
+
+.recal-rank {
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 750;
+}
+.recal-rank.top { background: var(--st-만료); color: #fff; }
+
+.recal-eq-name { font-weight: 700; cursor: pointer; color: var(--text); transition: color .1s; }
+.recal-eq-name:hover { color: var(--accent); }
+.recal-eq-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.recal-impact-num { font-weight: 750; color: var(--st-만료); font-size: 17px; }
+
+.recal-jik-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  margin: 2px;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .1s, border-color .1s;
+}
+.recal-jik-chip:hover { background: var(--accent-soft); border-color: var(--accent-soft-2); }
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.chip-more {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  margin: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .1s, color .1s, border-color .1s;
+}
+.chip-more:hover { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent-soft-2); }
+.recal-jik-chip .dday {
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--st-임박);
+  font-weight: 750;
+}
+.recal-jik-chip .dday.urgent { color: var(--st-만료); }
+.recal-jik-chip .법인 {
+  font-size: 10px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 0 5px;
+  border-radius: 4px;
+}
+
+.recal-empty { text-align: center; padding: 96px 20px; color: var(--muted); font-size: 14px; }
+.recal-empty .em { font-size: 26px; margin-bottom: 14px; color: var(--st-유효); display: block; }
+
+/* ─── 갱신 가이드 (tab=renewal) ──────────── */
+
+.renewal-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 22px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.renewal-head h2 { margin: 0; font-size: 21px; font-weight: 750; letter-spacing: -.015em; }
+.renewal-head .summary { color: var(--muted); font-size: 13.5px; }
+.renewal-head .summary b { color: var(--st-만료); font-weight: 750; }
+.renewal-head .filter {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.renewal-head .filter select,
+.renewal-head .filter input[type=text] {
+  padding: 7px 11px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.renewal-head .filter input[type=text] { font-weight: 400; color: var(--text); outline: none; }
+.renewal-head .filter input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+
+/* 동시갱신 그룹(품목별 다단)·공통서류는 전폭 */
+.renewal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--st-임박);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow-xs);
+}
+.renewal-card.urgent { border-left-color: var(--st-만료); }
+.renewal-card.warning { border-left-color: var(--st-주의); }
+.renewal-card .rc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.renewal-card .rc-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.renewal-card .rc-head h3:hover { color: var(--accent); }
+.renewal-card .rc-head .법인 {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.renewal-card .rc-progress {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.renewal-card .rc-progress.done {
+  color: var(--st-유효);
+  background: var(--st-유효-bg);
+  border-color: rgba(47,139,98,.22);
+}
+.renewal-card .rc-bar {
+  height: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0 0 14px;
+}
+.renewal-card .rc-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width .3s ease;
+}
+.renewal-card .rc-bar-fill.done { background: var(--st-유효); }
+.renewal-head .sum-chip {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+}
+.renewal-head .sum-chip.over { color: var(--st-만료); background: var(--st-만료-bg); }
+.renewal-head .sum-chip.soon { color: var(--st-임박); background: var(--st-임박-bg); }
+.renewal-head .sum-chip.recal { color: #fff; background: var(--st-만료); }
+
+/* 원부자재 탭 */
+/* 원부자재·이력 — 안에서 또 가두지 않는다 (셸이 이미 가운데) */
+.materials-page { padding: var(--page-pad); }
+.mat-group { margin-bottom: 22px; }
+.mat-group-title { font-size: 14.5px; font-weight: 750; margin-bottom: 7px; }
+.mat-group-title .muted { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.mat-table td { vertical-align: middle; }
+/* 26건 중 23건이 1년초과라 행을 통째로 붉히면 화면이 다 붉어져 강조가
+   강조 구실을 못 한다 — 왼쪽에 얇은 띠만 남기고 배지가 말하게 한다 */
+.mat-table tr.mat-over td:first-child { box-shadow: inset 3px 0 0 var(--st-만료); }
+/* 서류 모음 — 파일명은 링크지만 글자색 그대로(파란 밑줄 X), 오른쪽 아이콘 버튼 */
+/* 넓은 화면에서 표가 전폭으로 늘면 파일명과 아이콘 사이가 1000px 넘게 벌어졌다 — 폭을 묶는다 */
+.sd-table { max-width: 980px; }
+.sd-table td { vertical-align: middle; }
+.sd-table tr:hover td:not(.sd-kind) { background: var(--surface-2); }
+.sd-table tr.sd-over td:first-child { box-shadow: inset 3px 0 0 var(--st-만료); }
+.sd-kind { width: 170px; color: var(--text-2); font-weight: 600; vertical-align: top !important; }
+.sd-kind .sd-note { font-weight: 400; }
+.sd-name a { color: var(--text); text-decoration: none; }
+.sd-name a:hover { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 2px; }
+.sd-note { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.sd-ext { margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--surface-sunken);
+          color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .03em; vertical-align: 1px; }
+.sd-date { width: 92px; color: var(--muted); white-space: nowrap; }
+.sd-acts { width: 108px; white-space: nowrap; text-align: right; padding: 3px 6px !important; }
+.sd-ic { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+         margin-left: 2px; border: 1px solid transparent; border-radius: 6px; background: none;
+         color: var(--muted); cursor: pointer; padding: 0; text-decoration: none; }
+.sd-ic.sd-blank { visibility: hidden; }
+.sd-ic:hover { color: var(--accent-strong); background: var(--accent-soft); border-color: var(--accent-soft-2); }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 좁으면 표 칸을 풀어 쌓는다: 종류는 그 묶음 첫 줄 위 소제목, 파일명은 남는 폭 전부, 아이콘은 오른쪽 */
+  .sd-table, .sd-table tbody, .mob-pc .sd-table { display: block; overflow: visible; }
+  .sd-table { border-top: 1px solid var(--border); }
+  .sd-table tr { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; border-bottom: 1px solid var(--border); }
+  .sd-table td, .mob-pc .sd-table td { display: block; border: 0; min-width: 0; flex: 1 1 0;
+                                        padding: 8px 6px; font-size: 13px; overflow-wrap: anywhere; }
+  .sd-table td.sd-kind { flex: 0 0 100%; width: auto; height: auto; min-height: 0; line-height: 1.4; padding: 6px 8px; font-size: 12px; background: var(--surface-2); }
+  .sd-table td.sd-acts { flex: none; width: auto; padding: 2px 4px !important; }
+  .sd-date { display: none !important; }
+  .sd-ic { width: 36px; height: 36px; }
+}
+.mat-st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); }
+.mat-st.ok { color: var(--st-유효); background: var(--st-유효-bg); }
+.mat-st.over { color: var(--st-만료); background: #fff; border: 1px solid rgba(192,69,61,.35); }
+.mat-st.none { color: var(--muted); background: var(--surface-2); }
+.mat-file { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin-bottom: 4px; }
+.mat-file a { color: var(--accent-strong); }
+
+/* 서류 미리보기 모달 */
+.doc-preview { max-width: 940px; }
+.doc-preview h2 { font-size: 19px; margin-bottom: 12px; }
+.dp-formtabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.dp-formtabs button { border: 1px solid var(--border-2); background: var(--surface); padding: 6px 14px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+.dp-formtabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+.dp-table-wrap { margin-bottom: 16px; }
+.dp-table-title { font-size: 13px; font-weight: 700; color: var(--text-2); margin-bottom: 6px; }
+.dp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.dp-table th, .dp-table td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; }
+.dp-table th { background: var(--surface-2); font-weight: 650; }
+.dp-empty { color: var(--muted); text-align: center; }
+.dp-process { margin-bottom: 14px; }
+.dp-proc-head { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.dp-badge { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--st-상시-bg); color: var(--st-상시); }
+.dp-badge.edited { background: var(--accent-soft); color: var(--accent-strong); }
+.dp-hint { font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.dp-step { display: grid; grid-template-columns: 24px 150px 1fr 24px; gap: 6px; align-items: start; margin-bottom: 6px; }
+.dp-num { text-align: center; padding-top: 6px; font-weight: 700; color: var(--muted); }
+.dp-item, .dp-content { font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--border-2); border-radius: 5px; font-family: inherit; }
+.dp-del { border: 0; background: transparent; color: var(--st-만료); font-size: 15px; cursor: pointer; }
+.dp-proc-btns { display: flex; gap: 6px; margin-top: 8px; }
+.dp-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+.dp-foot-note { font-size: 12px; color: var(--muted); }
+.dp-download { font-size: 13px; font-weight: 700; padding: 8px 18px; border: 0; border-radius: var(--radius-sm); background: var(--accent); color: #fff; cursor: pointer; }
+
+/* 미보유(미등록) 필요설비 경고 */
+.renewal-head .sum-chip.miss { color: var(--st-임박); background: var(--st-임박-bg); border: 1px solid rgba(196,105,31,.25); }
+
+/* ─── 공문서 모달 (DocumentModal) ───────── */
+
+.doc-modal { max-width: 1000px; }
+.doc-modal h2 { font-size: 21px; margin-bottom: 6px; }
+.doc-modal .doc-meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.doc-modal .doc-meta .chip { margin: 0; }
+.doc-modal .doc-meta b { color: var(--text-2); }
+
+.doc-section { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.doc-section:last-of-type { border-bottom: 0; }
+.doc-section h3 {
+  font-size: 14px;
+  margin: 0 0 12px;
+  color: var(--text);
+  font-weight: 700;
+  padding-left: 11px;
+  border-left: 3px solid var(--accent);
+}
+.doc-section .body {
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  color: var(--text-2);
+}
+.doc-subsection { margin-top: 12px; }
+.doc-subsection .label {
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  display: inline-block;
+  margin-bottom: 7px;
+}
+.doc-subsection .body { font-size: 13px; line-height: 1.7; padding-left: 4px; white-space: pre-wrap; word-break: keep-all; }
+
+.doc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+.doc-table th, .doc-table td {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.doc-table th { background: var(--surface-2); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); white-space: nowrap; }
+.doc-table .name { font-weight: 650; white-space: nowrap; width: 25%; color: var(--text); }
+
+.doc-actions {
+  display: flex;
+  gap: 9px;
+  justify-content: flex-end;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.btn-download {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-download:hover { background: var(--accent-strong); }
+
+.btn-doc {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid var(--accent-soft-2);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  padding: 5px 13px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .12s;
+}
+.btn-doc:hover { background: var(--accent-soft-2); }
+
+.btn-checklist {
+  background: var(--surface); color: var(--accent);
+  border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  white-space: nowrap; padding: 5px 13px; font-size: 12px; font-weight: 650;
+  cursor: pointer; transition: background .12s;
+}
+.btn-checklist:hover { background: var(--accent-soft); }
+
+/* 직생품목 탭 — 보유 매칭 법인 토글 */
+.corp-tabs {
+  display: flex; align-items: center; gap: 5px; margin-bottom: 10px;
+}
+.corp-tabs .corp-label { font-size: 12px; color: var(--muted); margin-right: 3px; }
+.corp-tabs button {
+  font-size: 12px; padding: 4px 12px;
+  border: 1px solid var(--border-2); border-radius: var(--radius-pill);
+  background: var(--surface); cursor: pointer; color: var(--text-2);
+}
+.corp-tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+
+/* 직생품목 → 직생확인 등록 */
+.jik-register {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+  margin: 4px 0 14px; padding: 10px 12px;
+  background: var(--accent-soft); border: 1px solid var(--accent-soft-2);
+  border-radius: var(--radius-sm);
+}
+.jik-register .jr-label { font-size: 12.5px; font-weight: 700; color: var(--accent-strong); margin-right: 2px; }
+.jr-btn {
+  background: var(--surface); color: var(--accent-strong);
+  border: 1px solid var(--accent-soft-2); border-radius: var(--radius-pill);
+  padding: 4px 12px; font-size: 12.5px; font-weight: 650; cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.jr-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 직생품목 필요설비 수동 편집 */
+.needs-head { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 8px; }
+.needs-head h3 { margin: 0; font-size: 15px; font-weight: 750; }
+.needs-edited {
+  margin-left: 8px; font-size: 11.5px; font-weight: 700; color: var(--st-임박);
+  background: var(--st-임박-bg); border: 1px solid rgba(196,105,31,.2);
+  border-radius: var(--radius-pill); padding: 1px 9px; vertical-align: middle;
+}
+.needs-actions { display: flex; gap: 6px; }
+.btn-sm {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 650; padding: 5px 11px; cursor: pointer; color: var(--text-2);
+  transition: background .12s;
+}
+.btn-sm:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.btn-sm.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-sm.primary:hover { background: var(--accent-strong); }
+.btn-sm.ghost { color: var(--muted); }
+.needs-edit { margin: 4px 0 14px; padding: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.needs-hint { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.needs-edit textarea {
+  width: 100%; box-sizing: border-box; resize: vertical;
+  font-family: inherit; font-size: 13px; line-height: 1.6;
+  padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.needs-edit-btns { display: flex; gap: 6px; margin-top: 8px; }
+

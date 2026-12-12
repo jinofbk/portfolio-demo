@@ -1,0 +1,561 @@
+/* ─── 레이아웃 ──────────────────────────── */
+
+/* 화면 기둥은 이제 데스크톱 셸(.dk)이 잡는다. .app 은 셸과 모바일 화면을
+   함께 감싸는 겉껍데기로만 남는다 — role-viewer 같은 상태 클래스가 붙는 자리. */
+.app { min-height: 100vh; }
+
+/* 쓰임새가 다른 묶음 사이의 얇은 선 — 상시 | 직생 시즌 | 보조 */
+.tab {
+  padding: 8px 15px;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: background .12s, color .12s;
+}
+.tab:hover:not(.active) { background: var(--surface-2); color: var(--text-2); }
+.tab.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* 엑셀 내보내기 모달 */
+.modal-export { max-width: 620px; }
+.exp-section { margin-top: 16px; }
+.exp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.exp-head h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
+.exp-allbtns { display: flex; gap: 6px; }
+.exp-allbtns button {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+  font-size: 11.5px; padding: 3px 9px; color: var(--text-2); cursor: pointer;
+}
+.exp-allbtns button:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.exp-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+}
+.exp-chk { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; padding: 3px 2px; }
+.exp-chk input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+.exp-chk span { user-select: none; }
+
+/* ─── 메인 ─────────────────────────────── */
+
+.main {
+  grid-area: main;
+  padding: var(--page-pad);
+  overflow-y: auto;
+}
+
+/* 사이드 필터가 없는 탭들 — .app 의 열은 여전히 [264px | 1fr] 이라서,
+   배치를 지정하지 않으면 자동 배치가 이들을 264px 짜리 side 칸에 밀어 넣는다.
+   (그래서 원부자재·설비 비교·이력이 유독 좁게 나왔다. serial-page 만 예전에 따로 고쳐 뒀었다) */
+.serial-page,
+.materials-page { grid-column: 1 / -1; }
+
+/* 카드 그리드 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(304px, 1fr));
+  gap: 16px;
+}
+
+@keyframes skel-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (max-width: 880px) {
+  .app { display: block; }
+  .main { padding: 16px; }
+  .grid { grid-template-columns: 1fr; }
+  .jik-app { grid-template-columns: 1fr; height: auto; }
+  .jik-list { border-right: 0; border-bottom: 1px solid var(--border); max-height: 320px; }
+  .recal-page { padding: 16px; height: auto; }
+  .summary-cards { grid-template-columns: repeat(3, 1fr); }
+  .recal-table, .renewal-head, .recal-head, .recal-tabs { max-width: none; }
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 17px 18px 15px;
+  cursor: pointer;
+  position: relative;
+  transition: box-shadow .14s, transform .14s, border-color .14s;
+  box-shadow: var(--shadow-xs);
+}
+.card:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+  border-color: var(--border-2);
+}
+
+/* 유형별 좌측 색띠 + 옅은 배경 틴트 (한눈에 교정/직생/KC/KS 구분) */
+.card[data-type]::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 5px;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--border-2);
+}
+.card[data-type="교정"]      { background: var(--ty-교정-bg); }
+.card[data-type="직생확인"]  { background: var(--ty-직생확인-bg); }
+.card[data-type="KC인증"]    { background: var(--ty-KC인증-bg); }
+.card[data-type="KS인증"]    { background: var(--ty-KS인증-bg); }
+.card[data-type="교정"]::before      { background: var(--ty-교정); }
+.card[data-type="직생확인"]::before  { background: var(--ty-직생확인); }
+.card[data-type="KC인증"]::before    { background: var(--ty-KC인증); }
+.card[data-type="KS인증"]::before    { background: var(--ty-KS인증); }
+
+/* 사이드 유형 필터 — 색 범례 점 */
+.opt[data-val="교정"]::before,
+.opt[data-val="직생확인"]::before,
+.opt[data-val="KC인증"]::before,
+.opt[data-val="KS인증"]::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: middle;
+}
+.opt[data-val="교정"]::before     { background: var(--ty-교정); }
+.opt[data-val="직생확인"]::before { background: var(--ty-직생확인); }
+.opt[data-val="KC인증"]::before   { background: var(--ty-KC인증); }
+.opt[data-val="KS인증"]::before   { background: var(--ty-KS인증); }
+
+/* 상태 배지 — 솔리드 대신 차분한 소프트 필 */
+.card-status {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  padding: 5px 11px 5px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+}
+.card-status::before {
+  content: "";
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.card-status.만료 { color: var(--st-만료); background: var(--st-만료-bg); border-color: rgba(192,69,61,.16); }
+.card-status.임박, .card-status[data-status="임박(D-30)"] { color: var(--st-임박); background: var(--st-임박-bg); border-color: rgba(196,105,31,.16); }
+.card-status.주의, .card-status[data-status="주의(D-90)"] { color: var(--st-주의); background: var(--st-주의-bg); border-color: rgba(168,132,26,.18); }
+.card-status.유효 { color: var(--st-유효); background: var(--st-유효-bg); border-color: rgba(47,139,98,.16); }
+.card-status.상시, .card-status[data-status="상시유효"] { color: var(--st-상시); background: var(--st-상시-bg); border-color: rgba(90,120,150,.18); }
+.card-status.미정 { color: var(--st-미정); background: var(--st-미정-bg); border-color: rgba(138,151,160,.18); }
+
+/* ─── 빈/로딩 상태 ─────────────────────── */
+
+.empty {
+  text-align: center;
+  padding: 72px 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.empty .em {
+  font-size: 22px;
+  margin-bottom: 12px;
+  color: var(--faint);
+  display: block;
+}
+.loading {
+  text-align: center;
+  padding: 56px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* ─── 모달 ─────────────────────────────── */
+
+.modal-bg,
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(16, 28, 36, .42);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 20;
+  padding: 48px 20px;
+  overflow-y: auto;
+}
+.modal {
+  background: var(--surface);
+  border-radius: 14px;
+  max-width: 860px;
+  width: 100%;
+  padding: 28px 32px;
+  position: relative;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+.modal-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  background: transparent;
+  border: 0;
+  font-size: 20px;
+  color: var(--muted);
+  width: 34px; height: 34px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .12s, color .12s;
+}
+.modal-close:hover { background: var(--surface-2); color: var(--text); }
+
+.modal-back {
+  position: absolute;
+  top: 16px; left: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-2);
+  display: flex; align-items: center; gap: 4px;
+  cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.modal-back:hover { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent-soft-2); }
+.modal.has-back h2 { margin-top: 34px; }
+
+.modal h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+  padding-right: 36px;
+}
+.modal .id-line {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;   /* 띄어쓰기 없는 긴 모델·규격이 폰(특히 사파리)에서 화면 밖으로 나갔다 */
+}
+
+.modal-section { margin-bottom: 24px; }
+.modal-section h3 {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  color: var(--faint);
+  letter-spacing: .06em;
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+/* 폼 그리드 */
+.form-grid {
+  display: grid;
+  grid-template-columns: 116px 1fr 116px 1fr;
+  gap: 12px 16px;
+  align-items: center;
+}
+.form-grid label {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: right;
+  padding-right: 2px;
+  font-weight: 550;
+}
+.form-grid input, .form-grid select, .form-grid textarea {
+  padding: 8px 11px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: border-color .12s, box-shadow .12s;
+  width: 100%;
+}
+.form-grid textarea { resize: vertical; min-height: 62px; line-height: 1.55; }
+.form-grid input[type="checkbox"] {
+  width: 18px; height: 18px;
+  accent-color: var(--accent);
+  justify-self: start;
+}
+.form-grid .wide-input { grid-column: 2 / -1; }
+/* 명의코드 + 그 코드가 가리키는 업체 이름 — 한 칸에 둘이 들어간다 */
+.form-oem { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.form-oem input { width: 96px; flex: none; }
+.form-oem > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 사진 갤러리 */
+.photo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.photo {
+  position: relative;
+  aspect-ratio: 1/1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+}
+.photo.primary { border-color: var(--accent); }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+.photo .del {
+  position: absolute;
+  top: 5px; right: 5px;
+  background: rgba(16, 28, 36, .62);
+  color: #fff;
+  border: 0;
+  border-radius: 50%;
+  width: 23px; height: 23px;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity .14s;
+  display: flex; align-items: center; justify-content: center;
+}
+.photo:hover .del { opacity: 1; }
+.photo-zoom {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: rgba(16, 28, 36, .42);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  opacity: 0;
+  cursor: zoom-in;
+  transition: opacity .14s;
+}
+.photo:hover .photo-zoom { opacity: 1; }
+.photo .badge {
+  position: absolute;
+  bottom: 5px; left: 5px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+.photo-empty {
+  color: var(--faint);
+  font-size: 13px;
+  padding: 18px;
+  text-align: center;
+  background: var(--surface-2);
+  border: 1px dashed var(--border-2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+/* 사진 대표지정·캡션 편집 */
+.photo-setprimary {
+  position: absolute; bottom: 5px; left: 5px;
+  background: rgba(0,0,0,.55); color: #fff; border: none;
+  font-size: 10px; font-weight: 600; padding: 2px 7px;
+  border-radius: var(--radius-pill); cursor: pointer; opacity: 0;
+  transition: opacity .1s;
+}
+.photo:hover .photo-setprimary { opacity: 1; }
+.photo-setprimary:hover { background: var(--accent); }
+.photo-capbtn {
+  position: absolute; top: 5px; left: 5px;
+  background: rgba(0,0,0,.5); color: #fff; border: none;
+  width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+  font-size: 12px; opacity: 0; transition: opacity .1s;
+}
+.photo:hover .photo-capbtn { opacity: 1; }
+.photo-caption {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,.6); color: #fff; font-size: 10.5px;
+  padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 비활성 설비 (고장/교정불가/미사용/폐기) — 회색조 + X 배지 */
+.card.inactive {
+  filter: grayscale(.85);
+  opacity: .62;
+  background: repeating-linear-gradient(
+    -45deg, var(--surface), var(--surface) 11px,
+    rgba(192,69,61,.045) 11px, rgba(192,69,61,.045) 22px);
+  border-color: rgba(192,69,61,.30);
+}
+.card.inactive:hover { filter: grayscale(.35); opacity: 1; }
+
+.photo-upload {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 9px 16px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid var(--accent-soft-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .12s;
+}
+.photo-upload:hover { background: var(--accent-soft-2); }
+.photo-upload input { display: none; }
+.photo-upload-hint { margin-left: 10px; font-size: 11.5px; color: var(--faint); }
+
+/* 사진 드래그&드롭 */
+.photo-dropzone { position: relative; border-radius: var(--radius-sm); transition: box-shadow .12s, background .12s; }
+.photo-dropzone.dragover {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent) inset;
+}
+.photo-dropzone .drop-hint {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 750; color: var(--accent-strong);
+  background: rgba(231,241,239,.85); border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+/* 신규 등록 — 첨부 대기 사진 미리보기 */
+.pending-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pending-photo {
+  position: relative; width: 86px; height: 86px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden;
+}
+.pending-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pending-photo .badge {
+  position: absolute; left: 4px; top: 4px; font-size: 10px; font-weight: 700;
+  background: var(--accent); color: #fff; border-radius: 4px; padding: 1px 6px;
+}
+.pending-photo .del {
+  position: absolute; right: 3px; top: 3px; width: 20px; height: 20px;
+  border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff;
+  font-size: 13px; line-height: 1; cursor: pointer;
+}
+.pending-photo .del:hover { background: var(--st-만료); }
+
+/* 칩 */
+.match-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 5px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid var(--accent-soft-2);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+}
+.chip .num {
+  font-family: ui-monospace, monospace;
+  background: rgba(15, 118, 110, .12);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.match-empty { color: var(--muted); font-size: 13px; }
+
+.chip.owned {
+  background: var(--st-유효);
+  color: #fff;
+  border-color: transparent;
+  cursor: pointer;
+  font-weight: 700;
+}
+.chip.owned:hover { filter: brightness(1.06); }
+.chip.owned .num { background: rgba(255,255,255,.22); color: #fff; }
+.chip.owned .mark {
+  background: #fff;
+  color: var(--st-유효);
+  border-radius: var(--radius-pill);
+  padding: 1px 6px;
+  margin-left: 3px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* 모달 액션 */
+.modal-actions {
+  display: flex;
+  gap: 9px;
+  justify-content: flex-end;
+  padding-top: 18px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.btn {
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-2);
+  transition: background .12s, border-color .12s, color .12s;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--border-2); }
+.btn.primary {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.btn.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
+.btn.primary:disabled { opacity: .5; cursor: not-allowed; }
+.btn.danger { background: var(--surface); color: var(--st-만료); border-color: rgba(192,69,61,.4); }
+.btn.danger:hover { background: var(--st-만료-bg); }
+
+/* 토스트 */
+.toast {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #fff;
+  padding: 11px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  z-index: 30;
+}
+
+/* 사진 확대 라이트박스 */
+.lightbox-bg {
+  position: fixed; inset: 0;
+  background: rgba(8, 16, 22, .88);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 40;
+  cursor: zoom-out;
+  padding: 40px;
+}
+.lightbox-bg img { max-width: 92vw; max-height: 90vh; display: block; border-radius: 6px; }
+
+/* 사진 호버 시 즉시 확대 미리보기 (마우스 통과) */
+.hover-preview {
+  position: fixed; inset: 0; z-index: 38;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.hover-preview img {
+  max-width: 72vw; max-height: 76vh;
+  border: 3px solid #fff; border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 50px rgba(0, 0, 0, .55);
+}
+

@@ -1,0 +1,942 @@
+/* ══════════════════════════════════════════════════════════════════
+   모바일 시안 스킨 — Claude Design "Equipment Mobile"
+   ------------------------------------------------------------------
+   앱이 색·형태를 전부 CSS 변수로 다루므로, 모바일 폭에서만 그 변수를
+   다시 정의해 화면 전체를 시안 쪽으로 넘긴다. 데스크톱은 그대로 둔다.
+
+   시안의 성격
+     · 따뜻한 종이 바탕(#f4f2ec)에 거의 검정인 잉크(#15181c)
+     · 강조는 주황 하나(#ee5a16) — 스캔·신규 같은 '행동'에만 쓴다
+     · 숫자·번호는 IBM Plex Mono. 관리번호·D-day·만료일이 세로로 정렬된다
+     · 상태색은 채도를 올려 현장에서 눈에 띄게 (기존 PC 톤보다 진하다)
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+/* ── 목록 카드 ─────────────────────────────────────── */
+  .card {
+    border-radius: var(--radius);
+    padding: 12px 14px 12px 18px;   /* 왼쪽은 색띠 자리 */
+  }
+  .card[data-type]::before { width: 5px; }   /* 시안의 좌측 유형 색띠 */
+
+/* 상태 배지 앞에 점 하나 — 색만으로 구분하지 않게 (색약 배려) */
+  .card-status { border-radius: 999px; padding: 4px 10px 4px 8px; font-weight: 600; }
+  .card-status::before {
+    content: ""; display: inline-block;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; margin-right: 6px;
+    vertical-align: 1px;
+  }
+
+  /* ── 필터 칩 ───────────────────────────────────────── */
+  .chip {
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  /* ── 행동 버튼 ─────────────────────────────────────── */
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   모바일 화면 — 시안 "Equipment Mobile" 의 홈·목록
+   ------------------------------------------------------------------
+   PC 화면을 좁게 누른 것이 아니라 별도 화면이다. 좁은 폭에서 app.jsx 의
+   상단바·본문 대신 이 껍데기(mobile/shell.jsx)가 그려진다.
+   치수는 시안 값을 그대로 옮겼다.
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-screen {
+    position: fixed; inset: 0;
+    /* 폰 브라우저의 주소창이 나타났다 사라지면 100vh 가 실제 보이는 높이보다
+       커서 아래가 주소창 뒤로 숨는다. dvh 는 그때그때 보이는 높이를 쓴다.
+       (dvh 를 모르는 옛 브라우저는 위 inset:0 으로 떨어진다) */
+    height: 100dvh;
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text);
+    animation: mobIn .3s ease;
+    overflow: hidden;                /* 스크롤은 안쪽 .mob-body 가 맡는다 */
+    overscroll-behavior: contain;    /* 끝까지 당겨도 뒤 페이지가 안 딸려 온다 */
+  }
+  @keyframes mobIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .mob-body {
+    flex: 1;
+    /* min-height:0 이 없으면 스크롤이 안 된다.
+       flex 아이템의 기본값은 min-height:auto 라서, overflow:auto 를 줘도
+       내용 높이만큼 늘어나 버리고 넘치는 부분이 잘린 채 사라진다.
+       실제로 홈의 '곧 만료'와 목록 아래쪽이 통째로 안 보였다. */
+    min-height: 0;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 4px 16px calc(100px + env(safe-area-inset-bottom));
+    display: grid;
+    /* minmax(0,1fr) 이 없으면 그리드 자식의 최소폭이 '내용 크기'가 되어, 안에
+       긴 글이 있으면 칸이 화면 밖으로 늘어난다. 실제로 직생 품목 카드의
+       오른쪽(출처·필요·화살표)이 잘려 안 보였다. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content; align-content: start; gap: 14px;
+  }
+  .mob-empty { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 14px; }
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  .dim { color: var(--faint); }
+
+  /* ── 홈 머리 ─────────────────────────────────────────── */
+  .mob-home-head {
+    flex: 0 0 auto;
+    padding: 14px 20px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .mob-date {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 11px; color: var(--muted); letter-spacing: .04em;
+  }
+  .mob-title {
+    margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .mob-mark { width: 10px; height: 10px; background: var(--accent); border-radius: 2px; }
+  .mob-user {
+    border: 1px solid var(--border-2); background: var(--surface);
+    border-radius: 999px; padding: 7px 12px;
+    font-size: 12px; font-weight: 600; color: var(--text-2);
+  }
+
+  /* ── 지금 조치 필요 (검은 카드) ──────────────────────── */
+  .mob-alert {
+    background: #15181c; color: #f4f2ec;
+    border-radius: 12px; padding: 18px 18px 16px;
+  }
+  .mob-alert-top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px; font-weight: 600; color: rgba(244, 242, 236, .6); letter-spacing: .04em;
+  }
+  /* 글자 링크지만 손가락 영역은 40px+ — 바깥 여백(음수 margin)으로 넓혀 모양은 그대로 */
+  .mob-alert-top button { background: none; border: 0; color: rgba(244, 242, 236, .7); font-size: 12px;
+                          padding: 14px 0 14px 16px; margin: -14px 0; }
+  .mob-stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .mob-stat {
+    background: rgba(244, 242, 236, .06); border: 1px solid rgba(244, 242, 236, .1);
+    border-radius: 8px; padding: 12px 12px 10px; text-align: left; color: inherit;
+  }
+  .mob-stat-n {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 32px; font-weight: 600; line-height: 1;
+  }
+  /* 어두운 바탕에서는 상태색을 그대로 쓰면 어둡다 — 밝은 쪽으로 올린 값 */
+  .mob-stat.is-만료 .mob-stat-n { color: #ff7a4d; }
+  .mob-stat.is-임박 .mob-stat-n { color: #f5a54a; }
+  .mob-stat.is-주의 .mob-stat-n { color: #e6c85a; }
+  .mob-stat-l { font-size: 12px; margin-top: 8px; color: rgba(244, 242, 236, .75); }
+  .mob-alert-foot {
+    display: flex; gap: 14px; margin-top: 14px;
+    font-size: 12px; color: rgba(244, 242, 236, .55);
+  }
+  .mob-alert-foot b { font-family: 'IBM Plex Mono', ui-monospace, monospace; color: rgba(244, 242, 236, .85); }
+  .mob-alert-foot b.is-유효 { color: #7fd1a6; }
+
+  /* ── 빠른 행동 ───────────────────────────────────────── */
+  .mob-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mob-act-main {
+    grid-column: 1 / -1; height: 64px; border: 0; border-radius: 12px;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; gap: 14px; padding: 0 18px; text-align: left;
+  }
+  .mob-act-main:active { background: var(--accent-strong); }
+  .mob-act-t { font-size: 16px; font-weight: 700; }
+  .mob-act-s { font-size: 12px; opacity: .85; }
+  .mob-act {
+    height: 56px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface); color: var(--text);
+    display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    font-size: 14px; font-weight: 600;
+  }
+  .mob-act[disabled] { opacity: .45; }
+
+  /* ── 곧 만료 카드 ────────────────────────────────────── */
+  .mob-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .mob-card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px 10px; font-size: 14px;
+  }
+  .mob-card-head button { background: none; border: 0; font-size: 12px; color: var(--muted);
+                          padding: 14px 0 14px 16px; margin: -14px 0; }
+  .mob-row {
+    width: 100%; display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border: 0; border-top: 1px solid var(--border);
+    background: var(--surface); text-align: left; color: inherit;
+  }
+  .mob-row:active { background: var(--bg); }
+  .mob-row-bar { width: 4px; height: 36px; border-radius: 2px; flex: 0 0 auto; background: var(--faint); }
+  .mob-row-bar[data-type="교정"]     { background: var(--ty-교정); }
+  .mob-row-bar[data-type="직생확인"] { background: var(--ty-직생확인); }
+  .mob-row-bar[data-type="KC인증"]   { background: var(--ty-KC인증); }
+  .mob-row-bar[data-type="KS인증"]   { background: var(--ty-KS인증); }
+  .mob-row-main { flex: 1; min-width: 0; }
+  .mob-row-name {
+    font-size: 14px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mob-row-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; display: flex; gap: 8px; }
+  .mob-row-right { text-align: right; flex: 0 0 auto; }
+  .mob-row-dday { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 15px; font-weight: 600; }
+  .mob-row-exp { font-size: 11px; color: var(--faint); margin-top: 2px; }
+
+  /* ── 직생 · 시리얼 타일 ──────────────────────────────── */
+  .mob-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mob-tile {
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+    padding: 14px; text-align: left; color: inherit;
+  }
+  .mob-tile-k { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+  .mob-tile-k span { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .mob-tile-k.is-jik { color: var(--ty-직생확인); }
+  .mob-tile-k.is-kc  { color: var(--ty-KC인증); }
+  .mob-tile-v { font-size: 15px; font-weight: 700; margin-top: 10px; line-height: 1.3; }
+  .mob-tile-s { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ── 목록 머리 ───────────────────────────────────────── */
+  /* 머리는 줄어들지 않고 제자리 — 줄어들면 검색·칩이 눌린다 */
+  .mob-list-head {
+    flex: 0 0 auto;
+    padding: 8px 12px 0; background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+  .mob-bar { display: flex; align-items: center; gap: 4px; height: 48px; }
+  .mob-bar-t { font-size: 18px; font-weight: 700; flex: 1; }
+  .mob-bar-t .mono { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .mob-icon {
+    width: 44px; height: 44px; border: 0; background: none; color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mob-pill {
+    border: 1px solid var(--border-2); background: var(--surface); border-radius: 999px;
+    padding: 6px 11px; font-size: 12px; font-weight: 600; color: var(--text-2);
+  }
+  .mob-search { position: relative; margin: 6px 4px 10px; }
+  .mob-search svg { position: absolute; left: 14px; top: 13px; color: var(--muted); }
+  .mob-search input {
+    width: 100%; height: 44px; border: 1px solid var(--border-2); border-radius: 10px;
+    background: var(--surface); padding: 0 14px 0 42px; font-size: 15px; color: var(--text);
+  }
+  .mob-chips {
+    display: flex; gap: 6px; overflow-x: auto; padding: 0 4px 10px;
+    scrollbar-width: none;
+    /* 옆으로 더 있다는 표시 — 오른쪽 끝을 흐리게 */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .mob-chips::after { content: ""; flex: 0 0 20px; }
+  .mob-chips::-webkit-scrollbar { display: none; }
+  .mob-chip {
+    flex: 0 0 auto; height: 40px; border-radius: 999px; padding: 0 14px;
+    border: 1px solid var(--border-2); background: var(--surface); color: var(--text-2);
+    font-size: 12.5px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mob-chip .mono { font-size: 11px; opacity: .8; }
+  /* 켜진 칩은 그 상태의 색으로 채운다 — 무엇으로 걸러 보는지 한눈에 */
+  .mob-chip.on { background: var(--text); border-color: var(--text); color: #fff; }
+  .mob-chip.on.st-만료 { background: var(--st-만료); border-color: var(--st-만료); }
+  .mob-chip.on.st-임박 { background: var(--st-임박); border-color: var(--st-임박); }
+  .mob-chip.on.st-주의 { background: var(--st-주의); border-color: var(--st-주의); }
+  .mob-chip.on.st-유효 { background: var(--st-유효); border-color: var(--st-유효); }
+  .mob-chip-div { width: 1px; background: var(--border-2); margin: 6px 2px; flex: 0 0 auto; }
+
+  /* ── 목록 카드 ───────────────────────────────────────── */
+  .mob-list-body { padding: 12px 12px 100px; gap: 8px; }
+  .mob-item {
+    position: relative; width: 100%; text-align: left; color: inherit;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+    padding: 12px 14px 12px 18px; overflow: hidden;
+  }
+  .mob-item:active { border-color: var(--border-2); }
+  .mob-item-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--faint); }
+  .mob-item[data-type="교정"]     { background: var(--ty-교정-bg); }
+  .mob-item[data-type="직생확인"] { background: var(--ty-직생확인-bg); }
+  .mob-item[data-type="KC인증"]   { background: var(--ty-KC인증-bg); }
+  .mob-item[data-type="KS인증"]   { background: var(--ty-KS인증-bg); }
+  .mob-item[data-type="교정"]     .mob-item-bar { background: var(--ty-교정); }
+  .mob-item[data-type="직생확인"] .mob-item-bar { background: var(--ty-직생확인); }
+  .mob-item[data-type="KC인증"]   .mob-item-bar { background: var(--ty-KC인증); }
+  .mob-item[data-type="KS인증"]   .mob-item-bar { background: var(--ty-KS인증); }
+  .mob-item-top { display: flex; align-items: flex-start; gap: 10px; }
+  .mob-item-main { flex: 1; min-width: 0; }
+  .mob-item-name {
+    font-size: 15px; font-weight: 700; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mob-item-ids { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+  .mob-no {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 11px; font-weight: 600; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border-2);
+    border-radius: 5px; padding: 1px 6px;
+  }
+  .mob-item-ids .mono { font-size: 11px; }
+  .mob-item-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .mob-tag {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+  }
+  .mob-item[data-type="교정"]     .mob-tag.ty { color: var(--ty-교정);     border-color: var(--ty-교정); font-weight: 600; }
+  .mob-item[data-type="직생확인"] .mob-tag.ty { color: var(--ty-직생확인); border-color: var(--ty-직생확인); font-weight: 600; }
+  .mob-item[data-type="KC인증"]   .mob-tag.ty { color: var(--ty-KC인증);   border-color: var(--ty-KC인증); font-weight: 600; }
+  .mob-item[data-type="KS인증"]   .mob-tag.ty { color: var(--ty-KS인증);   border-color: var(--ty-KS인증); font-weight: 600; }
+  .mob-item-thumb {
+    width: 48px; height: 48px; border-radius: 8px; flex: 0 0 auto; overflow: hidden;
+    background: var(--surface-sunken); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--muted); font-weight: 600; text-align: center;
+  }
+  .mob-item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .mob-item-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .mob-st {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; padding: 4px 10px 4px 8px; border-radius: 999px;
+  }
+  .mob-st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .mob-item-dday { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; }
+  .mob-item-exp { margin-left: auto; font-size: 11.5px; color: var(--faint); }
+
+  /* 상태색 — 글자색은 진하게, 배지 바탕은 옅게 */
+  .st-만료 { color: var(--st-만료); }  .mob-st.st-만료 { background: var(--st-만료-bg); }
+  .st-임박 { color: var(--st-임박); }  .mob-st.st-임박 { background: var(--st-임박-bg); }
+  .st-주의 { color: var(--st-주의); }  .mob-st.st-주의 { background: var(--st-주의-bg); }
+  .st-유효 { color: var(--st-유효); }  .mob-st.st-유효 { background: var(--st-유효-bg); }
+  .st-상시 { color: var(--st-상시); }  .mob-st.st-상시 { background: var(--st-상시-bg); }
+  .st-미정 { color: var(--st-미정); }  .mob-st.st-미정 { background: var(--st-미정-bg); }
+
+  /* ── 떠 있는 스캔 버튼 ───────────────────────────────── */
+  .mob-fab {
+    /* 모달 배경이 z-index:20 이다. 그보다 낮게 둬야 상세를 열었을 때 그 위로
+       버튼이 뚫고 올라오지 않는다. */
+    position: fixed; right: 16px; z-index: 15;
+    /* 홈 인디케이터(제스처 바) 위로 띄운다 — 없는 기기에서는 0 이라 그대로 20px */
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    width: 56px; height: 56px; border-radius: 16px; border: 0;
+    background: var(--accent); color: #fff;
+    box-shadow: 0 8px 24px rgba(238, 90, 22, .35);
+    display: flex; align-items: center; justify-content: center;
+  }
+}
+
+/* ── 설비 상세 (시안 DETAIL) ─────────────────────────────
+   현장에서 폰으로 하는 일 넷에 맞춘 화면이다 — 무엇인지 보고, 언제까지인지
+   보고, 사진 찍어 붙이고, 교정 갱신 날짜를 적는 것. 삭제·제출서류처럼 자리가
+   필요한 일은 PC 에 둔다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-dt-bar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 4px; height: 52px; padding: 4px 12px 0;
+  }
+  .mob-dt-no { flex: 1; font-size: 13px; color: var(--muted); }
+  .mob-pill.on { background: var(--text); color: #fff; border-color: var(--text); }
+  .mob-dt-body { padding: 4px 16px 110px; display: block; }
+
+  /* 사진 — 대표 크게 왼쪽, 오른쪽에 한 장 + 추가 */
+  .mob-dt-photos {
+    display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 6px; height: 200px;
+  }
+  .mob-dt-p1 {
+    grid-row: 1 / 3; position: relative; overflow: hidden;
+    border-radius: 12px; border: 1px solid var(--border);
+    background: linear-gradient(145deg, #d9d5c8, #c3bfb2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 12px; font-weight: 600;
+  }
+  .mob-dt-p2 {
+    overflow: hidden; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface-sunken);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--faint);
+  }
+  .mob-dt-p1 img, .mob-dt-p2 img { width: 100%; height: 100%; object-fit: cover; }
+  .mob-dt-tag {
+    position: absolute; top: 10px; left: 10px;
+    font-size: 10px; font-weight: 700;
+    background: #15181c; color: #f4f2ec; padding: 2px 7px; border-radius: 4px;
+  }
+  .mob-dt-add {
+    border-radius: 10px; background: var(--surface);
+    border: 1px dashed var(--border-2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; font-size: 11px; color: var(--text-2); font-weight: 600;
+  }
+  .mob-dt-add[disabled] { opacity: .5; }
+
+  .mob-dt-kind { margin-top: 18px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .mob-dt-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); }
+  .mob-dt-dot[data-type="교정"]     { background: var(--ty-교정); }
+  .mob-dt-dot[data-type="직생확인"] { background: var(--ty-직생확인); }
+  .mob-dt-dot[data-type="KC인증"]   { background: var(--ty-KC인증); }
+  .mob-dt-dot[data-type="KS인증"]   { background: var(--ty-KS인증); }
+  .mob-dt-ty { font-weight: 600; color: var(--muted); }
+  .mob-dt-ty[data-type="교정"]     { color: var(--ty-교정); }
+  .mob-dt-ty[data-type="직생확인"] { color: var(--ty-직생확인); }
+  .mob-dt-ty[data-type="KC인증"]   { color: var(--ty-KC인증); }
+  .mob-dt-ty[data-type="KS인증"]   { color: var(--ty-KS인증); }
+  .mob-dt-name { margin: 6px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+  .mob-dt-model { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .mob-dt-status {
+    margin-top: 14px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface); padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .mob-dt-status > div:first-child { flex: 1; }
+  .mob-dt-dates { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .mob-dt-dday {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 30px; font-weight: 600; letter-spacing: -.02em;
+  }
+
+  /* 교정 갱신 입력 — 주황 테두리로 '지금 고치는 중'을 분명히 */
+  .mob-dt-edit {
+    margin-top: 12px; border: 1px solid var(--accent); border-radius: 12px;
+    background: #fde9de; padding: 14px 16px;
+  }
+  .mob-dt-edit-t { font-size: 12px; font-weight: 700; color: var(--accent-press); }
+  .mob-dt-edit-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .mob-dt-edit label {
+    font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 4px;
+  }
+  .mob-dt-edit input {
+    height: 44px; border: 1px solid var(--border-2); border-radius: 8px;
+    padding: 0 10px; font-size: 14px; background: var(--surface); color: var(--text);
+  }
+  .mob-dt-edit > input { margin-top: 8px; width: 100%; padding: 0 12px; }
+
+  .mob-dt-rows {
+    margin-top: 14px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface); overflow: hidden;
+  }
+  .mob-dt-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 11px 16px; border-top: 1px solid var(--border); font-size: 13.5px;
+  }
+  .mob-dt-row > span:first-child { color: var(--muted); flex: 0 0 92px; }
+  .mob-dt-row > span:last-child { text-align: right; font-weight: 500; }
+
+  .mob-dt-sec { margin-top: 14px; }
+  .mob-dt-sec-t {
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    letter-spacing: .04em; margin-bottom: 8px;
+  }
+  .mob-dt-matches { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mob-match {
+    border: 1px solid var(--border-2); background: var(--surface); color: var(--text-2);
+    border-radius: 8px; padding: 7px 10px; font-size: 12.5px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mob-match .mono { font-size: 10.5px; opacity: .7; }
+
+  /* 아래 고정 버튼 — 스크롤 내용이 비쳐 보이게 위쪽을 흐린다 */
+  .mob-dt-foot {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 16;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    display: flex; gap: 8px;
+    background: linear-gradient(180deg, rgba(244, 242, 236, 0), var(--bg) 30%);
+  }
+  .mob-foot-b, .mob-foot-p {
+    flex: 1; height: 52px; border-radius: 10px;
+    font-size: 14.5px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .mob-foot-b { border: 1px solid var(--border-2); background: var(--surface); color: var(--text); }
+  .mob-foot-p { border: 0; background: var(--text); color: #f4f2ec; }
+  .mob-foot-b[disabled], .mob-foot-p[disabled] { opacity: .45; }
+}
+
+/* ── 로그인 (시안 LOGIN) ─────────────────────────────────
+   위는 검은 판, 아래는 흰 바탕. PC 로그인과 구조가 달라 화면을 따로 뒀다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-login { background: var(--surface); }
+  .mob-login-top {
+    flex: 0 0 auto; position: relative; overflow: hidden;
+    background: #15181c; color: #f4f2ec;
+    padding: 64px 28px 40px;
+  }
+  /* 장식 원 — 검은 판이 밋밋하지 않게 아주 옅게 두 겹 */
+  .mob-login-c1, .mob-login-c2 {
+    position: absolute; width: 200px; height: 200px; border-radius: 50%;
+    border: 1px solid rgba(244, 242, 236, .08);
+  }
+  .mob-login-c1 { right: -40px; top: -40px; }
+  .mob-login-c2 { right: 20px; top: 20px; border-color: rgba(244, 242, 236, .06); }
+  .mob-login-mark {
+    display: block; width: 14px; height: 14px;
+    background: var(--accent); border-radius: 3px; margin-bottom: 22px;
+  }
+  .mob-login-h1 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .mob-login-sub { font-size: 14px; color: rgba(244, 242, 236, .6); margin-top: 8px; }
+  .mob-login-ver {
+    font-size: 11px; color: rgba(244, 242, 236, .38);
+    margin-top: 36px; letter-spacing: .04em;
+  }
+  .mob-login-body {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 32px 24px calc(24px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .mob-login-f { display: flex; flex-direction: column; gap: 6px; }
+  .mob-login-f > span {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  .mob-login-f input {
+    height: 52px; border: 1px solid var(--border-2); border-radius: 8px;
+    padding: 0 16px; font-size: 16px;   /* 16px 미만이면 iOS 가 화면을 확대한다 */
+    background: var(--surface); color: var(--text);
+  }
+  .mob-login-err {
+    font-size: 13px; color: var(--st-만료);
+    padding: 10px 12px; background: var(--st-만료-bg); border-radius: 6px;
+  }
+  .mob-login-btn {
+    margin-top: 8px; height: 54px; border: 0; border-radius: 8px;
+    background: #15181c; color: #f4f2ec; font-size: 16px; font-weight: 600;
+  }
+  .mob-login-btn:active { background: #000; }
+  .mob-login-btn[disabled] { opacity: .6; }
+  .mob-login-foot { margin-top: auto; text-align: center; font-size: 12px; color: var(--faint); }
+}
+
+/* ── QR 스캔 (시안 SCAN) ─────────────────────────────────
+   시안은 카메라 영상 위에 스캔선이 지나가지만, 영상 스트림은 HTTPS 에서만
+   허용된다. 이 앱은 http 라 대신 '사진 한 장을 찍어 그 이미지에서 읽는' 방식을
+   쓴다. 그래서 화면도 영상 틀이 아니라 조준틀 + 촬영 버튼이다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-scan { background: #0e1013; color: #f4f2ec; }
+  .mob-scan-bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
+    height: 52px; padding: 4px 12px 0; color: #f4f2ec;
+  }
+  .mob-scan-bar .mob-icon { color: #f4f2ec; }
+  .mob-scan-t { flex: 1; font-size: 16px; font-weight: 700; }
+  .mob-scan-view {
+    flex: 1; min-height: 0; margin: 8px 16px 0; border-radius: 14px;
+    background: radial-gradient(ellipse at 50% 40%, #3a3f46, #1c1f24 70%);
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; color: rgba(244, 242, 236, .45); padding: 24px;
+  }
+  /* 네 귀퉁이 조준틀 */
+  .mob-scan-f { position: absolute; width: 34px; height: 34px; border: 2px solid var(--accent); }
+  .mob-scan-f.tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+  .mob-scan-f.tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
+  .mob-scan-f.bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
+  .mob-scan-f.br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+  .mob-scan-msg { font-size: 12.5px; text-align: center; line-height: 1.6; }
+  .mob-scan-warn {
+    font-size: 12.5px; color: #ffb08a; text-align: center; line-height: 1.6;
+    background: rgba(238, 90, 22, .12); border: 1px solid rgba(238, 90, 22, .35);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .mob-scan-act { flex: 0 0 auto; padding: 14px 16px 0; }
+  .mob-scan-shot {
+    width: 100%; height: 56px; border: 0; border-radius: 12px;
+    background: var(--accent); color: #fff; font-size: 16px; font-weight: 700;
+  }
+  .mob-scan-shot[disabled] { opacity: .6; }
+  .mob-scan-manual {
+    flex: 0 0 auto;
+    padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .mob-scan-ml { font-size: 12px; font-weight: 600; color: rgba(244, 242, 236, .55); }
+  .mob-scan-row { display: flex; gap: 8px; }
+  .mob-scan-row input {
+    flex: 1 1 0; min-width: 0;   /* 입력칸 기본 폭(약 20자) 때문에 좁은 폰에서 '열기'가 화면 밖으로 밀렸다 */
+    height: 48px; border-radius: 8px;
+    border: 1px solid rgba(244, 242, 236, .2);
+    background: rgba(244, 242, 236, .06); color: #f4f2ec;
+    padding: 0 12px; font-size: 16px;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  .mob-scan-row input.bad { border-color: #ff7a4d; }
+  .mob-scan-row button {
+    flex: 0 0 auto; height: 48px; padding: 0 20px; border: 0; border-radius: 8px;
+    background: #f4f2ec; color: #15181c; font-size: 15px; font-weight: 700;
+  }
+  .mob-scan-hint { font-size: 11.5px; color: rgba(244, 242, 236, .4); line-height: 1.5; }
+}
+
+/* ── 직생 고시 (시안 JIKSAENG) ───────────────────────────
+   카드 하나 = 직생확인 한 건. 막대 하나로 '몇 개 필요한데 지금 몇 개인가'를
+   보여준다 — 초록(보유) · 주황(재교정) · 빨강(미보유). */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 법인 토글 — 붙은 두 칸짜리 스위치 */
+  .mob-seg {
+    display: inline-flex; border: 1px solid var(--border-2);
+    border-radius: 999px; overflow: hidden;
+  }
+  .mob-seg button {
+    height: 32px; padding: 0 14px; border: 0;
+    background: var(--surface); color: var(--text-2);
+    font-size: 12.5px; font-weight: 600;
+  }
+  .mob-seg button.on { background: var(--text); color: #fff; }
+
+  .mob-jik-sum { display: flex; gap: 6px; padding: 6px 4px 12px; font-size: 12px; flex-wrap: wrap; }
+  .mob-jik-sum > span {
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+  }
+  /* soft = 글자색은 상태색, 바탕은 그 옅은 색 */
+  .mob-jik-sum > span.soft { border: 0; font-weight: 600; }
+  .soft.st-만료 { background: var(--st-만료-bg); color: var(--st-만료); }
+  .soft.st-임박 { background: var(--st-임박-bg); color: var(--st-임박); }
+
+  .mob-jik-no { font-size: 11px; color: var(--ty-직생확인); font-weight: 600; }
+  .mob-jik-dday { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 16px; font-weight: 600; }
+  .mob-jik-bar {
+    display: flex; height: 8px; border-radius: 4px; overflow: hidden;
+    margin-top: 12px; background: var(--surface-sunken);
+  }
+  .mob-jik-bar .have  { background: var(--st-유효); }
+  .mob-jik-bar .recal { background: var(--st-임박); }
+  .mob-jik-bar .miss  { background: var(--st-만료); }
+
+  .mob-jik-row {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border: 0; border-top: 1px solid var(--border);
+    background: transparent; text-align: left; color: inherit; font-size: 13px;
+  }
+  .mob-jik-row:first-child { border-top: 0; }
+  .mob-jik-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+  .mob-jik-rn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .mob-jik-rn.wrap { white-space: normal; overflow-wrap: anywhere; }   /* 증명서 파일명 — 묶인 품목명이 잘리면 안 됨 */
+  a.mob-jik-row { text-decoration: none; }
+  .mob-jik-tag { font-size: 11.5px; font-weight: 600; flex: 0 0 auto; }
+  .mob-jik-row .mono { font-size: 11px; flex: 0 0 auto; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ── KC 시리얼 (시안 SERIAL) ─────────────────────────────── */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-sr-hint { font-size: 11px; color: var(--muted); padding-right: 6px; }
+  .mob-sr-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 4px 12px; }
+  .mob-sr-stat { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 8px 10px; }
+  .mob-sr-sl { font-size: 11px; color: var(--muted); }
+  .mob-sr-sn { font-size: 18px; font-weight: 600; }
+  .mob-sr-sn.st-교정 { color: var(--ty-교정); }
+  .mob-sr-body { padding: 14px 16px 40px; }
+  .mob-sr-issue { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .mob-sr-t { font-size: 14px; font-weight: 700; }
+  .mob-sr-f { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .mob-sr-f > label { font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .mob-sr-f input {
+    height: 46px; border: 1px solid var(--border-2); border-radius: 8px;
+    padding: 0 12px; font-size: 16px; font-weight: 400;
+    background: var(--surface); color: var(--text);
+  }
+  /* 서식이 많으면 화면을 다 먹는다 — 잘라서 안쪽만 스크롤 */
+  .mob-sr-labels { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+  .mob-sr-lab {
+    min-height: 46px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px; text-align: left; color: var(--text); font-weight: 400;
+  }
+  .mob-sr-lab.on { border-color: var(--ty-KC인증); background: var(--ty-KC인증-bg); }
+  .mob-sr-lab .code { font-size: 13px; font-weight: 600; color: var(--ty-KC인증); flex: 0 0 auto; }
+  .mob-sr-lab .nm { font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mob-sr-lab .mono.dim { font-size: 11px; flex: 0 0 auto; }
+  /* minmax(0,…) + 입력칸 width:100% — 월 입력칸 기본 폭이 칸을 밀어 화면 밖으로 잘렸다(글자 크게 쓰는 폰) */
+  .mob-sr-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mob-sr-2 input { width: 100%; min-width: 0; box-sizing: border-box; }
+  /* 글자 크게 쓰는 폰(약 300px)은 두 칸이면 '2026년 1…' 로 잘린다 — 한 줄씩 */
+  @media (max-width: 360px) { .mob-sr-2 { grid-template-columns: minmax(0, 1fr); } }
+  .mob-sr-qty { display: flex; border: 1px solid var(--border-2); border-radius: 8px; overflow: hidden; height: 46px; }
+  .mob-sr-qty button { width: 44px; border: 0; background: var(--bg); font-size: 20px; color: var(--text); }
+  .mob-sr-qty > div { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
+  .mob-sr-go {
+    height: 50px; border: 0; border-radius: 10px;
+    background: var(--text); color: #f4f2ec; font-size: 15px; font-weight: 700;
+  }
+  .mob-sr-go[disabled] { opacity: .45; }
+  .mob-sr-warn { font-size: 11.5px; color: var(--st-임박); line-height: 1.5; }
+  .mob-sr-blk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); }
+  .mob-sr-blk:first-child { border-top: 0; }
+  .mob-sr-bm { flex: 1; min-width: 0; }
+  .mob-sr-bm .mono { font-size: 13px; font-weight: 600; }
+  .mob-sr-bs { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .mob-sr-note { font-size: 11.5px; color: var(--faint); margin-top: 8px; }
+}
+
+/* ── 신규 등록 (시안 CREATE) ─────────────────────────────
+   선택지가 정해진 항목은 드롭다운 대신 칩. 폰에서 드롭다운은 열고·고르고·닫는
+   세 동작이지만 칩은 한 번이면 된다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-cr-bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
+    height: 52px; padding: 4px 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .mob-cr-no { font-size: 12px; padding-right: 8px; }
+  .mob-cr-body { padding: 16px 16px 110px; gap: 16px; }
+  .mob-cr-f { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .mob-cr-f .req { color: var(--accent); }
+  .mob-cr-f input {
+    height: 48px; border: 1px solid var(--border-2); border-radius: 8px;
+    padding: 0 14px; font-size: 16px; font-weight: 400;   /* 16px 미만이면 iOS 가 확대한다 */
+    background: var(--surface); color: var(--text);
+  }
+  .mob-cr-f input.bad { border-color: var(--st-만료); }
+  .mob-cr-err { font-size: 12px; color: var(--st-만료); }
+  .mob-cr-two {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--border-2); border-radius: 8px; overflow: hidden;
+  }
+  .mob-cr-two button {
+    height: 46px; border: 0; background: var(--surface); color: var(--text-2);
+    font-size: 14px; font-weight: 600;
+  }
+  .mob-cr-two button.on { background: var(--text); color: #fff; }
+  .mob-cr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mob-cr-chip {
+    height: 38px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--border-2); background: var(--surface); color: var(--text-2);
+    font-size: 13px; font-weight: 600;
+  }
+  .mob-cr-chip.on { background: var(--text); border-color: var(--text); color: #fff; }
+  /* 유형 칩은 켜졌을 때 그 유형의 색으로 — 목록·상세의 색과 같아야 한다 */
+  .mob-cr-chip.on[data-type="교정"]     { background: var(--ty-교정);     border-color: var(--ty-교정); }
+  .mob-cr-chip.on[data-type="직생확인"] { background: var(--ty-직생확인); border-color: var(--ty-직생확인); }
+  .mob-cr-chip.on[data-type="KC인증"]   { background: var(--ty-KC인증);   border-color: var(--ty-KC인증); }
+  .mob-cr-chip.on[data-type="KS인증"]   { background: var(--ty-KS인증);   border-color: var(--ty-KS인증); }
+  /* minmax(0,…): 1fr 은 칸 안 입력칸의 기본 최소 폭(날짜칸 ~170px)보다 안 줄어 오른쪽 칸이 화면 밖으로 나갔다 */
+  .mob-cr-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .mob-cr-2 .mob-cr-f input { width: 100%; min-width: 0; box-sizing: border-box; }
+  .mob-cr-note { font-size: 12px; color: var(--muted); }
+  .mob-cr-go {
+    flex: 1; height: 54px; border: 0; border-radius: 10px;
+    background: var(--accent); color: #fff; font-size: 16px; font-weight: 700;
+  }
+  .mob-cr-go:active { background: var(--accent-strong); }
+  .mob-cr-go[disabled] { opacity: .5; }
+}
+
+/* ── 보유 직생 품목 신호등 · 더보기 · 필요설비 전체 화면 ──
+   설비 이름으로 매칭되는 경쟁제품은 수십 개가 나올 수 있는데, 실제로 우리가
+   직생확인을 받아 둔 품목은 몇 개뿐이다. 둘을 같은 무게로 늘어놓으면 지금
+   챙겨야 할 것이 묻힌다 — 보유한 것만 신호등으로 앞에 세우고 나머지는 접는다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-match.own {
+    width: 100%; justify-content: flex-start;
+    border-color: var(--border-2); background: var(--surface);
+  }
+  .mob-match-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: currentColor; flex: 0 0 auto;
+  }
+  /* 글자는 잉크색으로, 점과 D-day 만 상태색 — 줄 전체가 물들면 읽기 어렵다 */
+  .mob-match.own { color: var(--text); }
+  .mob-match.own.st-만료 .mob-match-dot, .mob-match.own.st-만료 .dd { color: var(--st-만료); }
+  .mob-match.own.st-임박 .mob-match-dot, .mob-match.own.st-임박 .dd { color: var(--st-임박); }
+  .mob-match.own.st-주의 .mob-match-dot, .mob-match.own.st-주의 .dd { color: var(--st-주의); }
+  .mob-match.own.st-유효 .mob-match-dot, .mob-match.own.st-유효 .dd { color: var(--st-유효); }
+  .mob-match.own.st-상시 .mob-match-dot, .mob-match.own.st-상시 .dd { color: var(--st-상시); }
+  .mob-match.own.st-미정 .mob-match-dot, .mob-match.own.st-미정 .dd { color: var(--st-미정); }
+  .mob-match .no { font-size: 10.5px; opacity: .7; flex: 0 0 auto; }
+  .mob-match .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .mob-match .dd { font-size: 12px; font-weight: 700; flex: 0 0 auto; }
+
+  .mob-more {
+    width: 100%; margin-top: 8px; padding: 11px 12px;
+    border: 1px dashed var(--border-2); border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 600;
+  }
+}
+
+/* ── 직생 목록 카드 (개편) · 직생 상세 ────────────────────
+   시안이 바뀌었다. 카드를 눌러 그 자리에서 펼치던 것이, 카드를 누르면 상세로
+   들어가는 구조가 됐다. 그래서 카드는 얇은 막대와 '보유/필요'만 얹어 훑기
+   좋게 줄고, 자세한 것은 상세가 맡는다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-jikcard {
+    width: 100%; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface); padding: 12px 14px; text-align: left; color: inherit;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .mob-jikcard:active { border-color: var(--border-2); }
+  .mob-jikcard-main { flex: 1; min-width: 0; }
+  .mob-jikcard-name {
+    font-size: 15px; font-weight: 700; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mob-jikcard-barrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .mob-jik-bar.thin { height: 6px; border-radius: 3px; flex: 1; margin-top: 0; }
+  .mob-jikcard-barrow .mono { font-size: 11px; white-space: nowrap; }
+  .mob-jikcard-right { text-align: right; flex: 0 0 auto; }
+  .mob-jikcard-miss { font-size: 11px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+  .mob-jikcard > svg { flex: 0 0 auto; color: var(--faint); }
+
+  /* 상세 머리 — 번호·군·법인 / 품목명 / 오른쪽에 D-day 알약 */
+  .mob-jd-bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
+    height: 52px; padding: 4px 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .mob-jd-title { flex: 1; min-width: 0; }
+  .mob-jd-name {
+    font-size: 17px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mob-jd-dday {
+    flex: 0 0 auto; padding: 5px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .mob-jd-dday.st-만료 { background: var(--st-만료-bg); }
+  .mob-jd-dday.st-임박 { background: var(--st-임박-bg); }
+  .mob-jd-dday.st-주의 { background: var(--st-주의-bg); }
+  .mob-jd-dday.st-유효 { background: var(--st-유효-bg); }
+  .mob-jd-dday.st-상시 { background: var(--st-상시-bg); }
+  .mob-jd-dday.st-미정 { background: var(--st-미정-bg); }
+
+  .mob-jd-body { padding: 14px 12px 40px; gap: 14px; }
+  .mob-jd-sum { padding: 14px; }
+  .mob-jd-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mob-jd-tile { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+  .mob-jd-tl { font-size: 11px; color: var(--muted); }
+  .mob-jd-tn { font-size: 20px; font-weight: 600; }
+  .mob-jd-sum .mob-jik-bar { margin-top: 12px; }
+  /* 숫자만 늘어놓으면 '그래서 어쩌라는 건지'가 안 남는다 — 한 문장으로 맺는다 */
+  .mob-jd-say { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  .mob-jd-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 11px 14px; border-top: 1px solid var(--border); font-size: 13px;
+  }
+  .mob-jd-row:first-child { border-top: 0; }
+  .mob-jd-row > span:first-child { color: var(--muted); white-space: nowrap; }
+  .mob-jd-row > span:last-child { font-weight: 600; text-align: right; }
+
+  /* 상세의 필요설비 줄은 조금 더 여유 있게 (시안 12px 14px / 최소 44px) */
+  .mob-jd-body .mob-jik-row { padding: 12px 14px; min-height: 44px; font-size: 13.5px; }
+}
+
+/* ── 직생 품목 전체 · 품목 매칭 (시안 JIK ITEMS / COVERAGE) ──
+   앞의 '직생 고시'가 우리가 받아 둔 확인서를 다룬다면, 여기는 고시에 있는
+   경쟁제품 전부를 훑는 곳이다. 아직 안 받은 품목을 받으려면 설비가 얼마나
+   모자란지 미리 보는 용도. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .mob-ji-count { font-size: 11px; padding-right: 6px; white-space: nowrap; }
+  .mob-ji-search {
+    display: flex; align-items: center; gap: 8px; height: 42px;
+    border: 1px solid var(--border-2); border-radius: 10px; background: var(--surface);
+    padding: 0 12px; margin: 2px 4px 10px;
+  }
+  .mob-ji-search svg { color: var(--muted); flex: 0 0 auto; }
+  .mob-ji-search input {
+    flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
+    font-size: 16px; color: var(--text);   /* 16px 미만이면 iOS 가 확대한다 */
+  }
+
+  .mob-ji-card {
+    width: 100%; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface); padding: 12px 14px; text-align: left; color: inherit;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .mob-ji-card:active { border-color: var(--border-2); }
+  /* 이미 받아 둔 품목은 테두리도 보라로 — 배지만으로는 훑을 때 안 걸린다 */
+  .mob-ji-card.own { border-color: rgba(109, 75, 179, .35); }
+  .mob-jd-tn.st-교정 { color: var(--ty-교정); }
+  .mob-ji-main { flex: 1; min-width: 0; }
+  .mob-ji-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .mob-ji-top .mob-jik-no { flex: 0 0 auto; }
+  .mob-ji-name {
+    font-size: 15px; font-weight: 700; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* 이미 받아 둔 품목인지가 먼저 보여야 헛걸음을 안 한다 */
+  .mob-ji-own {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 700;
+    color: var(--ty-직생확인); background: var(--ty-직생확인-bg);
+    border-radius: 4px; padding: 2px 6px; white-space: nowrap;
+  }
+  .mob-ji-subs {
+    font-size: 12px; color: var(--muted); margin-top: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mob-ji-right { text-align: right; flex: 0 0 auto; }
+  .mob-ji-src { font-size: 11px; color: var(--faint); white-space: nowrap; }
+  .mob-ji-need { font-size: 12px; font-weight: 600; color: var(--text-2); margin-top: 2px; white-space: nowrap; }
+  .mob-ji-card > svg { flex: 0 0 auto; color: var(--faint); }
+
+  /* 세부제품 칩 */
+  .mob-ji-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mob-ji-chips > span {
+    padding: 5px 10px; border-radius: 999px; background: var(--surface);
+    border: 1px solid var(--border); font-size: 12px; color: var(--text-2);
+  }
+  .mob-ji-chips > span.dim { border-color: transparent; background: transparent; }
+
+  .mob-ji-corp { display: flex; align-items: center; gap: 10px; }
+  .mob-ji-corp .dim { font-size: 12px; white-space: nowrap; }
+
+  /* 매칭 화면은 타일이 여섯 — 3칸 두 줄 */
+  .mob-jd-tiles.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .mob-ji-sechead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .mob-ji-sechead .mob-dt-sec-t { margin-bottom: 0; }
+  .mob-ji-hint { font-size: 11px; color: var(--faint); }
+
+  .mob-ji-reg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mob-ji-reg button {
+    height: 38px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--ty-직생확인); background: var(--surface);
+    color: var(--ty-직생확인); font-size: 13px; font-weight: 600; white-space: nowrap;
+  }
+  .mob-ji-reg button[disabled] { opacity: .45; }
+
+  /* ── 더 보기 (2026-11-09) — 홈 아래 목록 + PC 화면을 폰 껍데기에 넣은 것 ── */
+  .mob-more-row {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 16px; background: none; border: 0; border-top: 1px solid var(--border);
+    text-align: left; color: var(--text); font-size: 14px;
+  }
+  .mob-more-row > span:first-child { display: grid; gap: 2px; min-width: 0; }
+  .mob-more-row small { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .mob-more-row > span:last-child { color: var(--muted); font-size: 20px; }
+  /* PC 화면 부품은 제 높이·스크롤을 가진다 — 폰에선 바깥 .mob-body 하나만 굴린다 */
+  .mob-pc { display: block; padding: 8px 12px 40px; }
+  .mob-pc .dk-scroll, .mob-pc .dk-page { height: auto; overflow: visible; padding: 0; }
+  /* PC 표는 칸을 찌그러뜨리지 말고 표 칸 안에서 옆으로 민다('계/산/서/일/자' 세로 쪼개짐) */
+  .mob-pc table { display: block; overflow-x: auto; max-width: 100%; }
+  .mob-pc th { white-space: nowrap; }
+  .mob-pc td { min-width: 6.5em; }
+  /* PC 화면 부품의 작은 단추·칩·입력칸(26~28px)을 폰 손가락 기준 40px 로 — 표 칸 안 행 단추는 그대로 */
+  .mob-pc .dk-btn, .mob-pc .btn-sm, .mob-pc .corp-tabs button, .mob-pc .dk-seg button,
+  .mob-pc .dkc-chip, .mob-pc .renewal-head input, .mob-pc .renewal-head select,
+  .mob-pc .history-page select { min-height: 40px; }
+  .mob-pc .btn-sm { display: inline-flex; align-items: center; }
+  /* 갱신 가이드 카드 최소 340px → 300px 폰에서 카드 오른쪽이 잘렸다 */
+  .mob-pc .dkr-grid { grid-template-columns: minmax(0, 1fr); }
+  /* 재교정 달력 — 설비 이름 칸 260px 이 화면 70% 를 먹었다. 이름은 붙잡힌 채 달만 민다 */
+  .mob-pc .dkr2-row { grid-template-columns: 132px 60px repeat(12, 52px) !important; }
+  .mob-pc .dkr2-eq { padding: 0 10px; }
+  .mob-pc .dkr2-eq > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mob-pc .dkr2-eq em.gun { display: none; }    /* 이름 칸이 좁아 군은 뺀다 — 상세에서 보임 */
+  /* 신규 직생 진단 — 품목 이름은 한 줄 통째, 파주·일산은 그 아래 반반. 펼친 근거는 법인을 위아래로 */
+  .mob-pc .dkp { padding: 0; }
+  .mob-pc .dkp-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 12px; }
+  .mob-pc .dkp-row > :first-child { grid-column: 1 / -1; }
+  .mob-pc .dkp-detail { padding: 12px; }
+  .mob-pc .dkp-corps, .mob-pc .dkp-factory { grid-template-columns: minmax(0, 1fr); }
+  .mob-pc .dkp-line { grid-template-columns: minmax(0, 1fr) auto; }
+  .mob-pc .dkp-line > em { grid-column: 1 / -1; }
+  .mob-pc .dkp-doc { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .mob-pc .dkp-out { flex-wrap: wrap; }
+  /* 이력 — 띄어쓰기 없는 경로·키 값 */
+  .mob-pc .audit-kv { overflow-wrap: anywhere; }
+}
+
+
+/* 모바일 일반 주 버튼 (없는 설비 안내 등) */
+.mob-btn-primary { height: 48px; padding: 0 24px; border: 0; border-radius: 8px;
+  background: #15181c; color: #f4f2ec; font-size: 15px; font-weight: 600; }
+/* 전체 품목 분석 — 폰은 품목 한 줄, 판정·이유는 아래로 */
+.mob-pc .dkp-input { flex-direction: column; }
+.mob-pc .dkp-find { width: 100%; }
+.mob-pc .dkp-arow { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 10px; padding: 10px 12px; }
+.mob-pc .dkp-arow > .dkp-why, .mob-pc .dkp-arow > .dkp-chk-list { grid-column: 2 / -1; }
+.mob-pc .dkp-arow.head { display: none; }

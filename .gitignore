@@ -14,3 +14,6 @@ bapl/data/
 bapl/empty/
 bapl/shots/
 bapl/server.log
+# 진짜 이름 → 가짜 이름 표(이 파일 자체가 진짜 이름 목록) — scrub.py·check_public.py 가 읽음
+scrub.local.json
+node_modules/

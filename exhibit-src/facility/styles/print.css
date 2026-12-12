@@ -1,0 +1,255 @@
+/* ─── 인쇄 ─────────────────────────────── */
+
+@media print {
+  @page { margin: 14mm; }
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 화면에만 있으면 되는 것들 — 종이에 나가면 자리만 먹는다.
+     .topbar/.side 는 옛 PC 상단바·필터 기둥, .dk-* 는 지금 셸이다 */
+  .dk-side, .dk-head, .modal-close, .doc-actions,
+  .renewal-head .filter, .toast { display: none !important; }
+  body { background: #fff !important; }
+
+  /* 앱 그리드 해제 — 인쇄는 단일 흐름 */
+  .app { display: block !important; }
+
+  /* 셸은 화면을 꽉 채우고(100vh) 안에서 스크롤한다. 그대로 두면 종이에도
+     첫 화면 한 장만 찍히고 나머지가 잘린다 — 인쇄에서는 높이를 풀어 준다 */
+  .dk, .dk-main, .dk-scroll, .dk-fill, .dkj-detail, .dkj-list-b, .dkl-table {
+    display: block !important;
+    height: auto !important; max-height: none !important;
+    min-height: 0 !important; overflow: visible !important;
+  }
+  .recal-page {
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  /* 헤더 — 폭 제한 해제 */
+  .renewal-head { max-width: none !important; margin: 0 0 8mm !important; }
+
+  /* 카드 = 한 장씩 페이지 분할 */
+  .renewal-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+    margin-bottom: 0 !important;
+  }
+  .renewal-card:last-child { break-after: auto; page-break-after: auto; }
+  /* 증빙은 인쇄 시 2열 고정 (가독성) */
+  .renewal-card .rc-head { break-inside: avoid; }
+
+  /* 공문서 모달 인쇄 (기존 유지) */
+  .modal-bg { position: static !important; background: #fff !important; padding: 0 !important; backdrop-filter: none !important; }
+  .modal { box-shadow: none !important; border: 0 !important; max-width: 100% !important; padding: 0 !important; }
+  .recal-table, .cov-table { box-shadow: none !important; break-inside: avoid; max-width: none !important; }
+
+  /* ── 고시 원문(공문서 모달) 인쇄 ──────────────────────────
+     '이 품목만 인쇄'는 말 그대로여야 한다. 모달이 떠 있는 동안은 뒤에 깔린
+     화면(목록·직생 표…)이 통째로 같이 나가지 않도록 셸을 아예 숨긴다.
+     원본 hwpx 는 고시 전체 한 덩어리라 거기서 '해당 쪽'만 뽑을 수는 없고,
+     이 화면이 이미 그 품목의 확인기준만 담고 있다. */
+  body.printing-doc .dk { display: none !important; }
+  body.printing-doc .modal-bg { display: block !important; }
+  .doc-modal { max-height: none !important; overflow: visible !important; }
+
+  .doc-printhead {
+    display: block !important;
+    border-bottom: 1.5px solid #15181c;
+    padding-bottom: 6px; margin-bottom: 12px;
+  }
+  .doc-printhead .dph-t { font-size: 15px; font-weight: 700; }
+  .doc-printhead .dph-s {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: #555; margin-top: 3px;
+  }
+
+  /* 종이에서 누를 수 없는 것들 — 버튼·조작 안내는 잉크만 먹는다.
+     상태 알약(.dkr-st)은 남긴다. 그건 정보다 */
+  .dkr-gen, .dkr-zip, .dkr-hint, .dkr-head .dk-btn,
+  .dkl-bulk, .dkl-ck, .dkl-more, .dkj-acts, .dkh-more { display: none !important; }
+  /* 홈 타일은 버튼이지만 숫자가 정보다 — 남긴다 */
+  .dkh-tile { break-inside: avoid; border: 1px solid #bbb !important; }
+  .dkr-card, .dkj-table, .dkh-card { break-inside: avoid; border: 1px solid #bbb !important; }
+
+  /* 표·단락이 쪽 경계에서 반 토막 나면 읽을 수가 없다 */
+  .doc-section, .doc-subsection, .doc-table tr { break-inside: avoid; }
+  .doc-table { width: 100% !important; border-collapse: collapse; }
+  .doc-table th, .doc-table td { border: 1px solid #bbb !important; padding: 4px 6px !important; }
+  .doc-section h3 { break-after: avoid; }
+}
+
+/* 인쇄물 머리는 화면에서는 없는 셈 친다 */
+.doc-printhead { display: none; }
+
+/* ─── 변경 이력 (audit) ─────────────────── */
+
+.audit-list { display: flex; flex-direction: column; gap: 0; }
+.audit-row { padding: 9px 2px; border-bottom: 1px solid var(--line, #eceff3); }
+.audit-row:last-child { border-bottom: none; }
+.audit-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.audit-time { color: var(--muted, #667085); font-variant-numeric: tabular-nums; }
+.audit-action {
+  padding: 1px 8px; border-radius: var(--radius-pill, 999px);
+  font-size: 11.5px; font-weight: 700; color: #fff;
+}
+/* 옛 팔레트의 파랑·초록이 그대로 남아 있었다 — 시안 색으로 */
+.audit-action.a-INSERT { background: var(--st-유효); }
+.audit-action.a-UPDATE { background: var(--ty-교정); }
+.audit-action.a-DELETE { background: var(--st-만료); }
+.audit-action.a-bulk_update { background: var(--ty-직생확인); }
+.audit-table { color: var(--muted, #667085); }
+.audit-target { font-weight: 650; cursor: pointer; text-decoration: none; }
+.audit-target:not(.plain):hover { text-decoration: underline; }
+.audit-target.plain { cursor: default; font-weight: 600; }
+.audit-user { margin-left: auto; font-weight: 650; color: var(--muted, #667085); }
+.audit-diff { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+.audit-change { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.audit-change b { font-weight: 650; }
+.audit-old { color: var(--muted, #99a1ad); text-decoration: line-through; }
+.audit-arrow { color: var(--muted, #99a1ad); }
+.audit-new { font-weight: 600; }
+.audit-kv { margin-right: 10px; color: var(--muted, #667085); }
+.audit-kv b { color: var(--fg, #1a1f27); font-weight: 650; margin-right: 3px; }
+.audit-pager { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px 0; }
+.audit-pager button {
+  padding: 6px 14px; border: 1px solid var(--line, #d8dce3); border-radius: 8px;
+  background: transparent; cursor: pointer; font-size: 13px;
+}
+.audit-pager button:disabled { opacity: .4; cursor: default; }
+.audit-list.in-modal { max-height: 300px; overflow-y: auto; }
+.history-page .audit-list {
+  background: var(--card, #fff); border: 1px solid var(--line, #eceff3);
+  border-radius: 12px; padding: 4px 16px;
+}
+
+/* ─── 갱신 준비 작업 보드 ────────────────── */
+
+.task-modal .task-form { display: grid; grid-template-columns: 72px 1fr; gap: 8px 10px; align-items: center; }
+.task-modal .task-form label { font-size: 12.5px; color: var(--muted, #667085); font-weight: 650; }
+.task-modal .task-form input, .task-modal .task-form select, .task-modal .task-form textarea {
+  width: 100%; padding: 6px 9px; font-size: 13px;
+  border: 1px solid var(--line, #d8dce3); border-radius: 8px; font-family: inherit;
+}
+.task-modal .task-form textarea { resize: vertical; }
+
+/* ─── 제출서류 체크리스트 (갱신 가이드 개편) ─── */
+
+.renewal-card.common-docs { border-left: 3px solid #5b6b81; }
+.rc-common-hint { font-size: 11.5px; color: var(--muted, #8a93a0); }
+
+.doc-list-title {
+  font-size: 12.5px; font-weight: 750; margin: 8px 0 2px; color: var(--muted, #667085);
+}
+.doc-checklist { padding: 2px 0; }
+.doc-row {
+  display: flex; align-items: flex-start; gap: 8px; padding: 4px 0;
+  border-bottom: 1px dashed var(--line, #eef1f4); font-size: 13px;
+}
+.doc-state {
+  flex: none; width: 56px; padding: 2px 0; border-radius: var(--radius-pill, 999px);
+  border: none; font-size: 11px; font-weight: 700; cursor: pointer; margin-top: 1px;
+}
+.doc-state.st-없음 { background: #f1f3f6; color: #99a1ad; }
+.doc-state.st-준비중 { background: #fdf0dc; color: #b07b17; }
+.doc-state.st-완료 { background: #e2f4e8; color: #237a45; }
+.doc-state.st-해당없음 { background: #f1f3f6; color: #c0c6cf; text-decoration: line-through; }
+.doc-name { flex: 1; min-width: 0; cursor: pointer; line-height: 1.45; }
+.doc-name.na, .doc-row.st-완료 .doc-name { color: var(--muted, #99a1ad); }
+.doc-row.st-완료 .doc-name { text-decoration: line-through; }
+.doc-seq { color: var(--muted, #a5adb8); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.doc-note {
+  display: block; font-size: 11.5px; color: var(--muted, #99a1ad);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none;
+}
+.doc-badge {
+  flex: none; font-size: 11px; font-weight: 700; padding: 1px 8px;
+  border-radius: var(--radius-pill, 999px); margin-top: 2px;
+}
+.doc-badge.warn { background: #fdeaea; color: #c23b3b; }
+.doc-gen {
+  flex: none; padding: 2px 9px; border: 1px solid var(--line, #d0d5dd); border-radius: 7px;
+  background: transparent; font-size: 11.5px; font-weight: 650; cursor: pointer; margin-top: 1px;
+}
+.doc-gen:hover { border-color: var(--fg, #1a1f27); }
+.doc-del {
+  flex: none; border: none; background: transparent; color: #d3d8df;
+  cursor: pointer; font-size: 11px; padding: 2px; margin-top: 2px;
+}
+.doc-del:hover { color: #d64545; }
+.doc-add {
+  margin: 4px 0 2px; padding: 3px 10px; border: 1px dashed var(--line, #d0d5dd);
+  border-radius: 8px; background: transparent; color: var(--muted, #8a93a0);
+  font-size: 12px; cursor: pointer;
+}
+.doc-add:hover { color: var(--fg, #1a1f27); border-color: var(--fg, #1a1f27); }
+
+/* ─── 갱신 가이드 레이아웃 조정 (2단 그리드) ─── */
+
+.renewal-card.common-docs {
+  width: 100%; margin: 0 0 16px;
+}
+/* 공통서류 15건은 다단으로 — 행이 화면 전폭으로 늘어지지 않게 */
+.common-docs .doc-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+  gap: 0 32px;
+  align-items: start;
+}
+.common-docs .doc-add { grid-column: 1 / -1; justify-self: start; }
+
+/* ── 신규 직생 진단 보고서 ─────────────────────────────────
+   화면과 다른 종이 양식을 body 바로 아래에 그려 두고, 인쇄 버튼을 눌렀을 때만 그것만 낸다.
+   표가 넓어 A4 가로 (다른 인쇄물은 세로라 이름 붙은 쪽으로 이것만 바꾼다). */
+.dkp-report { display: none; }
+@page precheck { size: A4 landscape; margin: 12mm; }
+@media print {
+  body.printing-precheck > :not(.dkp-report) { display: none !important; }
+  html:has(body.printing-precheck), body.printing-precheck { height: auto !important; overflow: visible !important; }
+  body.printing-precheck .dkp-report { display: block; page: precheck; font-size: 9.5pt; line-height: 1.4; color: #111; }
+  .dkp-report h1 { margin: 0 0 2mm; font-size: 15pt; }
+  .dkp-report h2 { margin: 6mm 0 2mm; font-size: 11pt; break-after: avoid; }
+  .dkp-report h2 small { margin-left: 2mm; font-size: 9pt; font-weight: 400; color: #555; }
+  .dkp-report h3 { margin: 2mm 0 1mm; font-size: 10pt; }
+  .dkp-report .rp-meta { color: #555; font-size: 8.5pt; }
+  .dkp-report .rp-sub { color: #555; font-size: 8pt; }
+  .dkp-report .rp-why { margin-top: 1mm; font-size: 8.5pt; }
+  .rp-t { width: 100%; border-collapse: collapse; }
+  .rp-t th, .rp-t td { padding: 1.2mm 1.6mm; border: 0.2mm solid #bbb; text-align: left; vertical-align: top; }
+  .rp-t th { background: #eee; font-weight: 600; }
+  .rp-t thead { display: table-header-group; }
+  .rp-t tr { break-inside: avoid; }
+  .rp-t.sm { font-size: 8pt; }
+  .rp-t.sm .dkj-tag { font-size: 7pt; padding: 0.3mm 1.4mm; }
+  .rp-tt td { background: #f3f3f3; font-weight: 600; }
+  .rp-item { break-inside: auto; }
+  .rp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+}
+
+/* ── 갱신 묶음 보고서 ─ 신규 진단 보고서와 같은 방식 (.rp-t 공용) ── */
+.dkb-report { display: none; }
+.dkb-actions { display: flex; justify-content: flex-end; }
+@page batch { size: A4 landscape; margin: 12mm; }
+@media print {
+  body.printing-batch > :not(.dkb-report) { display: none !important; }
+  html:has(body.printing-batch), body.printing-batch { height: auto !important; overflow: visible !important; }
+  body.printing-batch .dkb-report { display: block; page: batch; font-size: 9.5pt; line-height: 1.4; color: #111; }
+  .dkb-report h1 { margin: 0 0 2mm; font-size: 15pt; }
+  .dkb-report h2 { margin: 6mm 0 2mm; font-size: 12pt; break-after: avoid; }
+  .dkb-report h2 small { margin-left: 2mm; font-size: 9pt; font-weight: 400; color: #555; }
+  .dkb-report h3 { margin: 4mm 0 1.5mm; font-size: 10pt; break-after: avoid; }
+  .dkb-report .rp-meta { color: #555; font-size: 8.5pt; }
+  .dkb-report .rp-sub { color: #555; font-size: 8pt; }
+  /* 품목: 만료일 묶음 + 4단 흐름 (짧은 이름 20줄이 표 한 줄씩이면 오른쪽이 빈다) */
+  .rp-jgrp { margin: 0 0 2.5mm; break-inside: avoid; }
+  .rp-jgrp-h { padding: 1mm 1.6mm; background: #eee; border: 0.2mm solid #bbb; font-size: 8.5pt; }
+  .rp-jlist { margin: 0; padding: 1.2mm 1.6mm; list-style: none; columns: 4; column-gap: 6mm; border: 0.2mm solid #bbb; border-top: 0; font-size: 8.5pt; }
+  .rp-jlist li { break-inside: avoid; padding: 0.4mm 0; }
+  .rp-jlist small { margin-left: 1.5mm; color: #666; font-size: 7.5pt; }
+}

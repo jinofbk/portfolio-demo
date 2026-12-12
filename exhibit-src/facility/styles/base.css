@@ -1,0 +1,102 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css');
+
+/* 설비관리 — 통합관리 웹앱 스타일
+ * 차분한 엔터프라이즈 / 딥 틸 / 라이트 전용 / Pretendard
+ * 모든 클래스 훅은 app.jsx 와 1:1 유지 (drop-in). */
+
+:root {
+  /* 화면 기둥 — 데스크톱 시안은 셸이 화면을 꽉 채우므로 가두지 않는다.
+     안쪽에서 폭을 잡아야 하는 옛 화면들만 이 값을 쓴다. */
+  --page-max: 1600px;
+  --page-pad: 20px 24px 40px;
+
+  /* 캔버스 & 표면 — 따뜻한 종이 */
+  --bg: #f4f2ec;
+  --surface: #ffffff;
+  --surface-2: #faf9f5;
+  --surface-sunken: #e6e3da;
+
+  /* 잉크 */
+  --text: #15181c;
+  --text-2: #3a3f46;
+  --muted: #6e747c;
+  --faint: #9aa0a7;
+
+  /* 선 — 시안은 회색선 대신 잉크를 옅게 깐다 */
+  --border: rgba(21, 24, 28, .12);
+  --border-2: rgba(21, 24, 28, .22);
+
+  /* 강조 — 주황 하나. '행동'에만 쓴다 */
+  --accent: #ee5a16;
+  --accent-strong: #d24e11;
+  --accent-press: #c4480f;
+  --accent-soft: #fdf0e9;
+  --accent-soft-2: #fbe2d4;
+  --accent-ring: rgba(238, 90, 22, .22);
+
+  /* 어두운 면 — 사이드바·강조 카드·기본 버튼 */
+  --ink: #15181c;
+  --on-ink: #f4f2ec;
+
+  /* 레거시 별칭 (인라인 var() 호환) */
+  --card: #ffffff;
+  --bg-soft: #faf9f5;
+  --accent-bg: #fdf0e9;
+
+  /* 상태색 */
+  --st-만료: #d2381f;  --st-만료-bg: #fbe5e0;
+  --st-임박: #e07a14;  --st-임박-bg: #fcebd8;
+  --st-주의: #b8961a;  --st-주의-bg: #f7efd0;
+  --st-유효: #2a9464;  --st-유효-bg: #e1f2e8;
+  --st-상시: #5b6e8c;  --st-상시-bg: #e7ecf3;
+  --st-미정: #8a9099;  --st-미정-bg: #ecedef;
+
+  /* 유형(분류) 색 — 좌측 색띠 + 유형 태그 + 옅은 배경 */
+  --ty-교정:     #2f6db5;  --ty-교정-bg:     #f1f5fa;
+  --ty-직생확인: #6d4bb3;  --ty-직생확인-bg: #f4f0fa;
+  --ty-KC인증:   #b83e63;  --ty-KC인증-bg:   #faf0f3;
+  --ty-KS인증:   #1f8a8a;  --ty-KS인증-bg:   #eef6f5;
+
+  /* 형태 */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --shadow-xs: 0 1px 2px rgba(21, 24, 28, .05);
+  --shadow-sm: 0 1px 3px rgba(21, 24, 28, .07), 0 1px 2px rgba(21, 24, 28, .04);
+  --shadow: 0 6px 22px rgba(21, 24, 28, .10);
+  --shadow-lg: 0 24px 60px rgba(21, 24, 28, .24);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font: 14px/1.55 'IBM Plex Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+
+button { font-family: inherit; cursor: pointer; color: inherit; }
+input, select, textarea { font-family: inherit; font-size: 14px; color: var(--text); }
+::selection { background: var(--accent-soft-2); }
+
+/* 스크롤바 — 차분하게 */
+* { scrollbar-width: thin; scrollbar-color: #c9c4b4 transparent; }
+*::-webkit-scrollbar { width: 11px; height: 11px; }
+*::-webkit-scrollbar-thumb {
+  background: #c9c4b4; border-radius: 99px;
+  border: 3px solid var(--surface);
+}
+*::-webkit-scrollbar-thumb:hover { background: #b4ae9c; }
+
+/* 공통 포커스 링 */
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
