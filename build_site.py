@@ -1,5 +1,6 @@
 """GitHub Pages 용 docs/ 를 만든다 — 아티팩트용 html 에 문서 머리(doctype·charset·viewport)를 붙이고 css·js·이미지·영상을 복사.
-첫 화면은 전시관: 분야별 카드, 카드마다 숏폼 영상 미리보기 + 영상 데모 + (있으면) 직접 만져 보는 전시물(exhibits/).
+첫 화면은 전시관: 맨 위 대표 체험 카드 1~2개(FEATURED, 전시물 화면 캡처) + 모든 전시물을 분야별로 묶은 한 줄 목록과 필터.
+영상 데모마다 페이지가 있고, 체험 되는 것은 직접 만져 보는 전시물(exhibits/)로도 간다.
 
 실행: python build_site.py  ->  docs/
 공개 주소: https://jinofbk.com/portfolio-demo/
@@ -26,8 +27,12 @@ VARIANTS = [("harness_b", "전후 비교", "견적서 입력·메일 정리·보
 # 전시관 분야(이 순서로 보임). 전시물이 없는 분야는 칸을 만들지 않는다
 HALLS = [("업무 도구", ("harness_a", "bapl", "b2b", "harness", "forms", "cad", "imp", "dl", "excel")),
          ("음악", ("tabrip", "ocr"))]
-# 직접 만져 보는 전시물: 영상 페이지 → (exhibits/ 아래 폴더, 열렸는지). 열리기 전엔 "준비 중" 표시만
-LIVE = {"bapl": ("buyflow", True), "forms": ("facility", True)}
+# 직접 만져 보는 전시물: 영상 페이지 → exhibits/ 아래 폴더. 대표 카드 화면은 img/shot_<폴더>.jpg (capture_shots.py 로 찍음)
+LIVE = {"bapl": "buyflow", "forms": "facility"}
+# 맨 위 대표 체험 카드 1~2개: (영상 페이지, 카드 설명). 고르려면 이 줄만 바꾼다 — 1개면 전체 폭
+FEATURED = [("bapl", "주문한 물건이 지금 어디쯤인지 보려고 직접 만든 웹앱. 발주부터 입고까지 미션을 따라 눌러 봅니다."),
+            ("forms", "목록 한 번 적으면 제출 서류가 채워지고 측정기 검사 기한도 챙깁니다. 미션을 따라 눌러 봅니다.")]
+assert 1 <= len(FEATURED) <= 2 and all(p in LIVE for p, _ in FEATURED), "대표 카드는 체험 전시물 중 1~2개"
 VARIANT_OF = {"harness": VARIANTS}
 HEAD = '<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n' \
        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -56,73 +61,172 @@ if (HERE / "exhibits").exists():  # 직접 만져 보는 전시물(공통 띠 sh
     shutil.copytree(HERE / "exhibits", DOCS / "exhibits")
 
 
-def card(page):
+# 픽셀 숫자: jinofbk.com 홈 전화번호와 같은 3×5칸 글꼴 (칸 사이 1칸)
+DIGITS = {"0": "111 101 101 101 111", "1": "010 110 010 010 111", "2": "111 001 111 100 111", "3": "111 001 111 001 111",
+          "4": "101 101 111 001 001", "5": "111 100 111 001 111", "6": "111 100 111 101 111", "7": "111 001 001 001 001",
+          "8": "111 101 111 101 111", "9": "111 101 111 001 111"}
+
+
+def pixel_number(n, label):
+    x, d = 0, ""
+    for i, ch in enumerate(str(n)):
+        x += 1 if i else 0
+        for y, row in enumerate(DIGITS[ch].split()):
+            d += "".join(f"M{x + k} {y}h1v1h-1z" for k, b in enumerate(row) if b == "1")
+        x += 3
+    return (f'<svg viewBox="0 0 {x} 5" shape-rendering="crispEdges" style="width:{x * 30}px" role="img" aria-label="{label}">'
+            f'<path fill="currentColor" d="{d}"/></svg>')
+
+
+def feature(page, long):
+    name, folder = INFO[page][0], LIVE[page]
+    return f'''    <article class="feat">
+      <div class="shot"><img src="img/shot_{folder}.jpg" width="1280" height="764" alt="{name} 전시물 첫 화면"></div>
+      <div class="body"><b>{name}</b><span>{long}</span>
+        <p><a class="try" href="exhibits/{folder}/">체험해 보기 ▶</a><a class="vid" href="{page}.html">영상 데모 →</a></p></div>
+    </article>'''
+
+
+def row(page, hall):
+    # 줄 전체가 영상 데모로 가는 링크(a.main 이 줄을 덮음), 노란 '체험'과 다른 구성 링크는 그 위에 따로
     name, desc = INFO[page]
-    live = ""
-    if page in LIVE:
-        folder, is_open = LIVE[page]
-        live = (f'<a class="live" href="exhibits/{folder}/"><b>체험해 보기 ▶</b><small>가짜 데이터로 직접 눌러 봅니다</small></a>' if is_open
-                else '<span class="live soon">체험해 보기 · 준비 중</span>')
     more = ""
     if page in VARIANT_OF:
         more = '<small>다른 구성: ' + " · ".join(f'<a href="{p}.html">{n}</a>' for p, n, _ in VARIANT_OF[page]) + '</small>'
-    return f'''    <li>
-      <video src="video/{page}.mp4" poster="img/preview_{page}.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="{name} 영상 미리보기"></video>
-      <b>{name}</b><span>{desc}</span>{more}
-      {live}<p><a href="{page}.html">영상 데모</a></p></li>'''
+    live = f'<a class="tag" href="exhibits/{LIVE[page]}/" aria-label="{name} 체험해 보기">체험</a>' if page in LIVE else ""
+    return f'''      <li data-hall="{hall}" data-live="{int(page in LIVE)}">
+        <img src="img/preview_{page}.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="{page}.html">{name}</a><span>{desc}</span>{more}</span>
+        <span class="end">{live}<span class="v" aria-hidden="true">영상 →</span></span></li>'''
 
 
-halls = "\n".join(f'''  <section aria-labelledby="hall{i}">
-  <h2 id="hall{i}">{hall}<small>{len(pages)}점</small></h2>
-  <ul class="cards">
-{chr(10).join(card(p) for p in pages)}
-  </ul>
-  </section>''' for i, (hall, pages) in enumerate(HALLS))
+ALL = [p for _, pages in HALLS for p in pages]
+n_live = sum(p in LIVE for p in ALL)
+# 묶음 안에서 체험 되는 줄을 위로 (나머지 순서는 그대로)
+halls = "\n".join(f'''  <div class="hall" data-hall="{hall}">
+    <h3>{hall}<small>{len(pages)}점</small></h3>
+    <ul class="rows">
+{chr(10).join(row(p, hall) for p in sorted(pages, key=lambda p: p not in LIVE))}
+    </ul>
+  </div>''' for hall, pages in HALLS)
+pick = lambda group, label, opts: (f'<div role="group" aria-label="{label}">' +
+                                   "".join(f'<button type="button" data-{group}="{k}" aria-pressed="{str(i == 0).lower()}">{t}</button>' for i, (k, t) in enumerate(opts)) + '</div>')
+filters = (pick("kind", "보는 방법", [("all", f"전체 {len(ALL)}"), ("live", f"체험만 {n_live}"), ("video", f"영상만 {len(ALL)}")]) +
+           pick("hall", "분야", [("all", "모든 분야")] + [(h, h) for h, _ in HALLS]))
 (DOCS / "index.html").write_text(HEAD + f'''<title>김성진 전시관</title>
 <meta name="description" content="반복 업무를 자동으로 바꾼 앱부터 음악 도구까지, 직접 만든 것들을 모은 전시관.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@900&display=swap">
 <style>
-:root {{ --bg: #F4F5F0; --fg: #17212B; --sub: #5B6670; --line: #D3D8CE; --card: #FFFFFF; --marker: #FFD84A }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg: #12171C; --fg: #E3E7E0; --sub: #98A2AA; --line: #2E3740; --card: #1C232A; color-scheme: dark }} }}
-body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
-  padding: 48px max(16px, env(safe-area-inset-left)) 48px max(16px, env(safe-area-inset-right)) }}
-main {{ max-width: 1080px; margin: 0 auto }}
-h1 {{ font: 400 34px/1.2 "Black Han Sans", sans-serif; margin: 0 0 8px }}
-h1 mark {{ background: linear-gradient(transparent 58%, var(--marker) 58%); color: inherit }}
-.lead {{ color: var(--sub); margin: 0 0 8px; word-break: keep-all }}
-h2 {{ font-size: 21px; margin: 40px 0 14px; display: flex; align-items: baseline; gap: 10px }}
-h2 small {{ font-size: 13px; font-weight: 400; color: var(--sub) }}
-.cards {{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px }}
-.cards li {{ background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 4px }}
-.cards video {{ display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: var(--bg); margin-bottom: 8px }}
-.cards b {{ font-size: 17px }}
-.cards span, .cards small {{ color: var(--sub); font-size: 14px; word-break: keep-all }}
-.cards small a {{ color: var(--fg) }}
-.cards p {{ margin: auto 0 0; padding-top: 8px; display: flex; gap: 8px; flex-wrap: wrap }}
-.cards p a, .cards .live {{ color: var(--fg); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-size: 14px; font-weight: 700 }}
-/* 체험 버튼은 카드 높이를 맞추느라 남는 아래 칸을 다 채운다 (가장 긴 카드에선 최소 높이) */
-.cards a.live {{ flex: 1 0 auto; min-height: 84px; margin-top: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: var(--marker); border-color: var(--marker); color: #17212B; border-radius: 10px; text-align: center; transition: filter .15s, transform .15s }}
-.cards a.live b {{ font-size: 19px }}
-.cards a.live small {{ color: #17212B; opacity: .75; font-size: 13px; font-weight: 400 }}
-.cards a.live:hover {{ filter: brightness(1.05); transform: translateY(-1px) }}
-.cards .live.soon {{ margin-top: 10px; border-style: dashed; color: var(--sub); font-weight: 400; text-align: center }}
-.cards a.live + p {{ margin-top: 0 }}
-.cards a:focus-visible, .cards video:focus-visible {{ outline: 2px solid var(--fg); outline-offset: 2px }}
-@media (max-width: 560px) {{ .cards {{ grid-template-columns: 1fr 1fr; gap: 10px }} .cards li {{ padding: 8px 8px 10px }}
-  .cards b {{ font-size: 15px }} .cards span, .cards small {{ font-size: 13px }} .cards p a, .cards .live {{ padding: 4px 9px; font-size: 13px }}
-  .cards a.live {{ min-height: 64px }} .cards a.live b {{ font-size: 16px }} .cards a.live small {{ font-size: 12px }} }}
-footer {{ margin-top: 40px; color: var(--sub); font-size: 13px }}
+/* jinofbk.com 홈과 같은 톤: 검은 종이, 명조 제목, 픽셀 숫자. 노란색(--try)은 체험 표시와 '체험해 보기'에만 */
+:root {{ color-scheme: dark; --paper: #0e0e0d; --ink: #ecebe6; --soft: #a9a8a2; --dim: #8a8984; --faint: #6b6a66; --edge: #262624;
+  --card: #161615; --frame: #33332f; --btn: #3a3a37; --try: #ffd84a; --press: 0 -1px 1px rgba(0, 0, 0, .95), 0 1px 0 rgba(255, 255, 255, .09);
+  --serif: "Noto Serif KR", "Nanum Myeongjo", serif; --mono: "IBM Plex Mono", Consolas, monospace }}
+body {{ margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  padding: 40px max(5vw, 16px, env(safe-area-inset-right)) 64px max(5vw, 16px, env(safe-area-inset-left)) }}
+main {{ max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px }}
+[hidden] {{ display: none !important }}   /* 필터로 숨긴 줄·묶음 (아래 display 규칙보다 앞서게) */
+a {{ color: var(--ink) }}
+a:focus-visible, button:focus-visible {{ outline: 2px solid var(--ink); outline-offset: 2px }}
+.site {{ display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--edge); padding-bottom: 18px }}
+.site a {{ font: 900 22px/1.2 var(--serif); letter-spacing: .5em; text-decoration: none; text-shadow: var(--press) }}
+.site span, .count figcaption {{ font: 13px var(--mono); color: var(--dim) }}
+.top {{ display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 40px }}
+.top div {{ display: flex; flex-direction: column; gap: 18px; max-width: 640px }}
+h1 {{ margin: 0; font: 900 52px/1.1 var(--serif); letter-spacing: .3em; text-shadow: var(--press) }}
+.top p {{ margin: 0; font-size: 19px; word-break: keep-all }}
+.count {{ margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-end }}
+.count svg {{ display: block; max-width: 100%; height: auto }}
+.count figcaption {{ color: var(--soft) }}
+section {{ display: flex; flex-direction: column; gap: 18px }}
+.head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap }}
+h2 {{ margin: 0; font-size: 22px; font-weight: 700 }}
+.head span {{ font-size: 15px; color: var(--soft); word-break: keep-all }}
+.feats {{ display: grid; gap: 24px; grid-template-columns: repeat({len(FEATURED)}, minmax(0, 1fr)) }}
+.feat {{ background: var(--card); border: 1px solid var(--edge); display: flex; flex-direction: column }}
+.shot {{ margin: 20px 20px 0; border: 1px solid var(--frame); background: var(--ink); box-shadow: 0 16px 28px -14px rgba(0, 0, 0, .9); overflow: hidden }}
+.shot img {{ display: block; width: 100%; height: auto; aspect-ratio: 1280 / 764; object-fit: cover; object-position: left top }}
+.feat .body {{ padding: 20px; display: flex; flex-direction: column; gap: 6px; flex: 1 }}
+.feat b {{ font-size: 24px }}
+.feat span {{ color: var(--soft); font-size: 15px; word-break: keep-all }}
+.feat p {{ margin: auto 0 0; padding-top: 16px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap }}
+.try {{ background: var(--try); color: var(--paper); font-weight: 700; font-size: 17px; text-decoration: none; padding: 12px 22px }}
+.try:hover {{ filter: brightness(1.06) }}
+.vid {{ font: 13px var(--mono); color: var(--soft); text-decoration: none }}
+.vid:hover {{ color: var(--ink) }}
+.all {{ gap: 28px }}
+.all .head {{ flex-direction: column; align-items: stretch; gap: 12px; border-top: 1px solid var(--edge); padding-top: 24px }}
+.filters {{ display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap }}
+.filters div {{ display: flex; gap: 8px; flex-wrap: wrap }}
+.filters button {{ font: inherit; font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 16px; cursor: pointer;
+  border: 1px solid var(--btn); background: transparent; color: var(--ink) }}
+.filters button[aria-pressed="true"] {{ background: var(--ink); border-color: var(--ink); color: var(--paper) }}
+.hall {{ display: flex; flex-direction: column; gap: 14px }}
+h3 {{ margin: 0; font-size: 18px; font-weight: 700 }}
+h3 small {{ font: 400 13px var(--mono); color: var(--dim); margin-left: 12px }}
+.rows {{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; border-top: 1px solid var(--edge) }}
+.rows li {{ position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 2px; border-bottom: 1px solid var(--edge) }}
+.rows img {{ display: block; width: 54px; height: 96px; object-fit: cover; filter: grayscale(1) contrast(1.05); opacity: .85 }}
+.txt {{ display: flex; flex-direction: column; gap: 2px; min-width: 0 }}
+.txt span, .txt small {{ font-size: 14px; color: var(--soft); word-break: keep-all }}
+.main {{ font-size: 17px; font-weight: 500; text-decoration: none }}
+.main::after {{ content: ""; position: absolute; inset: 0 }}   /* 줄 어디를 눌러도 영상 데모로 */
+.txt small a, .tag {{ position: relative; z-index: 1 }}
+.end {{ display: flex; flex-direction: column; align-items: flex-end; gap: 6px; white-space: nowrap }}
+.tag {{ background: var(--try); color: var(--paper); font-size: 13px; font-weight: 700; padding: 3px 10px; text-decoration: none }}
+.tag:hover {{ filter: brightness(1.06) }}
+.v {{ font: 13px var(--mono); color: var(--faint) }}
+.rows li:hover .v {{ color: var(--ink) }}
+.rows li:hover img {{ opacity: 1 }}
+.empty {{ margin: 0; color: var(--soft) }}
+footer {{ font: 13px var(--mono); color: var(--faint) }}
+footer a {{ color: inherit }}
+@media (max-width: 720px) {{ .feats, .rows {{ grid-template-columns: minmax(0, 1fr) }} .top {{ flex-direction: column; align-items: flex-start }}
+  .count {{ align-items: flex-start }} h1 {{ font-size: 40px }} }}
 </style>
 </head>
 <body>
 <main>
-  <h1>김성진<br><mark>전시관</mark></h1>
-  <p class="lead">반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p>
-  <p class="lead">"체험해 보기" 전시물은 데이터가 모두 가짜이고, 위쪽 띠의 "처음으로"를 누르면 처음 상태로 돌아갑니다. 영상 속 회사·거래처·품목·금액도 예시입니다.</p>
+  <header class="site"><a href="https://jinofbk.com/">김성진</a><span>jinofbk.com/portfolio-demo</span></header>
+  <section class="top">
+    <div><h1>전시관</h1><p>반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p></div>
+    <figure class="count">{pixel_number(len(ALL), f"전시물 {len(ALL)}점")}<figcaption>전시물 {len(ALL)}점 · 체험 {n_live} · 영상 {len(ALL)}</figcaption></figure>
+  </section>
+  <section aria-labelledby="feat-h">
+    <div class="head"><h2 id="feat-h">대표 체험 전시물</h2><span>데이터는 모두 가짜이고, 위쪽 띠의 "처음으로"를 누르면 처음 상태로 돌아갑니다.</span></div>
+    <div class="feats">
+{chr(10).join(feature(p, t) for p, t in FEATURED)}
+    </div>
+  </section>
+  <section class="all" aria-labelledby="all-h">
+    <div class="head"><h2 id="all-h">모든 전시물</h2><div class="filters" hidden>{filters}</div></div>
 {halls}
-  <footer>소스: <a href="https://github.com/jinofbk/portfolio-demo" style="color:inherit">github.com/jinofbk/portfolio-demo</a></footer>
+    <p class="empty" hidden>이 조건에 맞는 전시물이 아직 없습니다.</p>
+  </section>
+  <footer>영상 속 회사·거래처·품목·금액은 예시 · 소스: <a href="https://github.com/jinofbk/portfolio-demo">github.com/jinofbk/portfolio-demo</a></footer>
 </main>
+<script>
+// 필터: 보는 방법(전체/체험만/영상만) × 분야. 스크립트가 없으면 필터 줄은 숨은 채 전부 보인다
+(function () {{
+  var f = document.querySelector(".filters"), cur = {{ kind: "all", hall: "all" }};
+  f.hidden = false;
+  f.addEventListener("click", function (e) {{
+    var b = e.target.closest("button"); if (!b) return;
+    var key = b.dataset.kind ? "kind" : "hall";
+    cur[key] = b.dataset[key];
+    b.parentNode.querySelectorAll("button").forEach(function (x) {{ x.setAttribute("aria-pressed", String(x === b)); }});
+    var any = false;
+    document.querySelectorAll(".hall").forEach(function (h) {{
+      var n = 0;
+      h.querySelectorAll("li").forEach(function (li) {{
+        var ok = (cur.kind !== "live" || li.dataset.live === "1") && (cur.hall === "all" || li.dataset.hall === cur.hall);
+        li.hidden = !ok; if (ok) n++;
+      }});
+      h.hidden = !n; h.querySelector("h3 small").textContent = n + "점"; any = any || n > 0;
+    }});
+    document.querySelector(".empty").hidden = any;
+  }});
+}})();
+</script>
 </body>
 </html>
 ''', encoding="utf-8")

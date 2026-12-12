@@ -5,101 +5,179 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>김성진 전시관</title>
 <meta name="description" content="반복 업무를 자동으로 바꾼 앱부터 음악 도구까지, 직접 만든 것들을 모은 전시관.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@900&display=swap">
 <style>
-:root { --bg: #F4F5F0; --fg: #17212B; --sub: #5B6670; --line: #D3D8CE; --card: #FFFFFF; --marker: #FFD84A }
-@media (prefers-color-scheme: dark) { :root { --bg: #12171C; --fg: #E3E7E0; --sub: #98A2AA; --line: #2E3740; --card: #1C232A; color-scheme: dark } }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
-  padding: 48px max(16px, env(safe-area-inset-left)) 48px max(16px, env(safe-area-inset-right)) }
-main { max-width: 1080px; margin: 0 auto }
-h1 { font: 400 34px/1.2 "Black Han Sans", sans-serif; margin: 0 0 8px }
-h1 mark { background: linear-gradient(transparent 58%, var(--marker) 58%); color: inherit }
-.lead { color: var(--sub); margin: 0 0 8px; word-break: keep-all }
-h2 { font-size: 21px; margin: 40px 0 14px; display: flex; align-items: baseline; gap: 10px }
-h2 small { font-size: 13px; font-weight: 400; color: var(--sub) }
-.cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px }
-.cards li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 4px }
-.cards video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: var(--bg); margin-bottom: 8px }
-.cards b { font-size: 17px }
-.cards span, .cards small { color: var(--sub); font-size: 14px; word-break: keep-all }
-.cards small a { color: var(--fg) }
-.cards p { margin: auto 0 0; padding-top: 8px; display: flex; gap: 8px; flex-wrap: wrap }
-.cards p a, .cards .live { color: var(--fg); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-size: 14px; font-weight: 700 }
-/* 체험 버튼은 카드 높이를 맞추느라 남는 아래 칸을 다 채운다 (가장 긴 카드에선 최소 높이) */
-.cards a.live { flex: 1 0 auto; min-height: 84px; margin-top: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: var(--marker); border-color: var(--marker); color: #17212B; border-radius: 10px; text-align: center; transition: filter .15s, transform .15s }
-.cards a.live b { font-size: 19px }
-.cards a.live small { color: #17212B; opacity: .75; font-size: 13px; font-weight: 400 }
-.cards a.live:hover { filter: brightness(1.05); transform: translateY(-1px) }
-.cards .live.soon { margin-top: 10px; border-style: dashed; color: var(--sub); font-weight: 400; text-align: center }
-.cards a.live + p { margin-top: 0 }
-.cards a:focus-visible, .cards video:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px }
-@media (max-width: 560px) { .cards { grid-template-columns: 1fr 1fr; gap: 10px } .cards li { padding: 8px 8px 10px }
-  .cards b { font-size: 15px } .cards span, .cards small { font-size: 13px } .cards p a, .cards .live { padding: 4px 9px; font-size: 13px }
-  .cards a.live { min-height: 64px } .cards a.live b { font-size: 16px } .cards a.live small { font-size: 12px } }
-footer { margin-top: 40px; color: var(--sub); font-size: 13px }
+/* jinofbk.com 홈과 같은 톤: 검은 종이, 명조 제목, 픽셀 숫자. 노란색(--try)은 체험 표시와 '체험해 보기'에만 */
+:root { color-scheme: dark; --paper: #0e0e0d; --ink: #ecebe6; --soft: #a9a8a2; --dim: #8a8984; --faint: #6b6a66; --edge: #262624;
+  --card: #161615; --frame: #33332f; --btn: #3a3a37; --try: #ffd84a; --press: 0 -1px 1px rgba(0, 0, 0, .95), 0 1px 0 rgba(255, 255, 255, .09);
+  --serif: "Noto Serif KR", "Nanum Myeongjo", serif; --mono: "IBM Plex Mono", Consolas, monospace }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  padding: 40px max(5vw, 16px, env(safe-area-inset-right)) 64px max(5vw, 16px, env(safe-area-inset-left)) }
+main { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px }
+[hidden] { display: none !important }   /* 필터로 숨긴 줄·묶음 (아래 display 규칙보다 앞서게) */
+a { color: var(--ink) }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+.site { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--edge); padding-bottom: 18px }
+.site a { font: 900 22px/1.2 var(--serif); letter-spacing: .5em; text-decoration: none; text-shadow: var(--press) }
+.site span, .count figcaption { font: 13px var(--mono); color: var(--dim) }
+.top { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 40px }
+.top div { display: flex; flex-direction: column; gap: 18px; max-width: 640px }
+h1 { margin: 0; font: 900 52px/1.1 var(--serif); letter-spacing: .3em; text-shadow: var(--press) }
+.top p { margin: 0; font-size: 19px; word-break: keep-all }
+.count { margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-end }
+.count svg { display: block; max-width: 100%; height: auto }
+.count figcaption { color: var(--soft) }
+section { display: flex; flex-direction: column; gap: 18px }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap }
+h2 { margin: 0; font-size: 22px; font-weight: 700 }
+.head span { font-size: 15px; color: var(--soft); word-break: keep-all }
+.feats { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.feat { background: var(--card); border: 1px solid var(--edge); display: flex; flex-direction: column }
+.shot { margin: 20px 20px 0; border: 1px solid var(--frame); background: var(--ink); box-shadow: 0 16px 28px -14px rgba(0, 0, 0, .9); overflow: hidden }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 764; object-fit: cover; object-position: left top }
+.feat .body { padding: 20px; display: flex; flex-direction: column; gap: 6px; flex: 1 }
+.feat b { font-size: 24px }
+.feat span { color: var(--soft); font-size: 15px; word-break: keep-all }
+.feat p { margin: auto 0 0; padding-top: 16px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap }
+.try { background: var(--try); color: var(--paper); font-weight: 700; font-size: 17px; text-decoration: none; padding: 12px 22px }
+.try:hover { filter: brightness(1.06) }
+.vid { font: 13px var(--mono); color: var(--soft); text-decoration: none }
+.vid:hover { color: var(--ink) }
+.all { gap: 28px }
+.all .head { flex-direction: column; align-items: stretch; gap: 12px; border-top: 1px solid var(--edge); padding-top: 24px }
+.filters { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap }
+.filters div { display: flex; gap: 8px; flex-wrap: wrap }
+.filters button { font: inherit; font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 16px; cursor: pointer;
+  border: 1px solid var(--btn); background: transparent; color: var(--ink) }
+.filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+.hall { display: flex; flex-direction: column; gap: 14px }
+h3 { margin: 0; font-size: 18px; font-weight: 700 }
+h3 small { font: 400 13px var(--mono); color: var(--dim); margin-left: 12px }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; border-top: 1px solid var(--edge) }
+.rows li { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 2px; border-bottom: 1px solid var(--edge) }
+.rows img { display: block; width: 54px; height: 96px; object-fit: cover; filter: grayscale(1) contrast(1.05); opacity: .85 }
+.txt { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.txt span, .txt small { font-size: 14px; color: var(--soft); word-break: keep-all }
+.main { font-size: 17px; font-weight: 500; text-decoration: none }
+.main::after { content: ""; position: absolute; inset: 0 }   /* 줄 어디를 눌러도 영상 데모로 */
+.txt small a, .tag { position: relative; z-index: 1 }
+.end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; white-space: nowrap }
+.tag { background: var(--try); color: var(--paper); font-size: 13px; font-weight: 700; padding: 3px 10px; text-decoration: none }
+.tag:hover { filter: brightness(1.06) }
+.v { font: 13px var(--mono); color: var(--faint) }
+.rows li:hover .v { color: var(--ink) }
+.rows li:hover img { opacity: 1 }
+.empty { margin: 0; color: var(--soft) }
+footer { font: 13px var(--mono); color: var(--faint) }
+footer a { color: inherit }
+@media (max-width: 720px) { .feats, .rows { grid-template-columns: minmax(0, 1fr) } .top { flex-direction: column; align-items: flex-start }
+  .count { align-items: flex-start } h1 { font-size: 40px } }
 </style>
 </head>
 <body>
 <main>
-  <h1>김성진<br><mark>전시관</mark></h1>
-  <p class="lead">반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p>
-  <p class="lead">"체험해 보기" 전시물은 데이터가 모두 가짜이고, 위쪽 띠의 "처음으로"를 누르면 처음 상태로 돌아갑니다. 영상 속 회사·거래처·품목·금액도 예시입니다.</p>
-  <section aria-labelledby="hall0">
-  <h2 id="hall0">업무 도구<small>9점</small></h2>
-  <ul class="cards">
-    <li>
-      <video src="video/harness_a.mp4" poster="img/preview_harness_a.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="하루의 업무가 일일보고로 영상 미리보기"></video>
-      <b>하루의 업무가 일일보고로</b><span>견적 메일·발주·통화가 기록되고, 보고 초안으로 모이는 과정을 따라갑니다. 설명용 재현 화면·예시 데이터.</span>
-      <p><a href="harness_a.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/bapl.mp4" poster="img/preview_bapl.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="구매관리 웹앱 영상 미리보기"></video>
-      <b>구매관리 웹앱</b><span>주문한 물건이 지금 어디쯤인지 보려고 직접 만든 웹앱, 실제 화면 (데이터는 가상)</span>
-      <a class="live" href="exhibits/buyflow/"><b>체험해 보기 ▶</b><small>가짜 데이터로 직접 눌러 봅니다</small></a><p><a href="bapl.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/b2b.mp4" poster="img/preview_b2b.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="현장 IP 관리 앱 영상 미리보기"></video>
-      <b>현장 IP 관리 앱</b><span>PC 설치·교체·유지보수용 CRM, 코딩 공부 없이 Gemini CLI로 만든 첫 앱의 실제 화면 (데이터는 가상)</span>
-      <p><a href="b2b.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/harness.mp4" poster="img/preview_harness.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="업무 자동화 영상 미리보기"></video>
-      <b>업무 자동화</b><span>말·메일·전화로 들어오는 일을 메신저 비서 둘이 받아 기록하고, 퇴근 전 일일보고 초안까지 (데이터는 예시). 디자인 5종</span><small>다른 구성: <a href="harness_b.html">전후 비교</a> · <a href="harness_c.html">확인과 결재</a></small>
-      <p><a href="harness.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/forms.mp4" poster="img/preview_forms.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="장비 목록 · 제출 서류 영상 미리보기"></video>
-      <b>장비 목록 · 제출 서류</b><span>장비 목록을 서류에 매번 다시 적는 일이 많아서 만듦: 목록 한 번 적으면 정부 제출 서류가 채워지고 측정기 검사 기한도 챙김</span>
-      <a class="live" href="exhibits/facility/"><b>체험해 보기 ▶</b><small>가짜 데이터로 직접 눌러 봅니다</small></a><p><a href="forms.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/cad.mp4" poster="img/preview_cad.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="도면 검색기 영상 미리보기"></video>
-      <b>도면 검색기</b><span>도면 1만 3천 개를 안의 글자로 찾고, AI 가 근거를 달아 답함 (도면은 예시 그림)</span>
-      <p><a href="cad.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/imp.mp4" poster="img/preview_imp.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="수입 서류 점검 영상 미리보기"></video>
-      <b>수입 서류 점검</b><span>첫 해외 수입을 맡았는데 서류 이름부터 몰라서 만든 점검표와 용어집</span>
-      <p><a href="imp.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/dl.mp4" poster="img/preview_dl.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="다운로드 자동 정리 영상 미리보기"></video>
-      <b>다운로드 자동 정리</b><span>받는 순간 파일 이름을 규칙대로 바꾸고 폴더로 나누는 크롬 확장</span>
-      <p><a href="dl.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/excel.mp4" poster="img/preview_excel.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="엑셀 자동 정리 영상 미리보기"></video>
-      <b>엑셀 자동 정리</b><span>양식이 제각각인 엑셀을 한 표로, 검증과 대시보드까지</span>
-      <p><a href="excel.html">영상 데모</a></p></li>
-  </ul>
+  <header class="site"><a href="https://jinofbk.com/">김성진</a><span>jinofbk.com/portfolio-demo</span></header>
+  <section class="top">
+    <div><h1>전시관</h1><p>반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p></div>
+    <figure class="count"><svg viewBox="0 0 7 5" shape-rendering="crispEdges" style="width:210px" role="img" aria-label="전시물 11점"><path fill="currentColor" d="M1 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM5 0h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1z"/></svg><figcaption>전시물 11점 · 체험 2 · 영상 11</figcaption></figure>
   </section>
-  <section aria-labelledby="hall1">
-  <h2 id="hall1">음악<small>2점</small></h2>
-  <ul class="cards">
-    <li>
-      <video src="video/tabrip.mp4" poster="img/preview_tabrip.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="탭 영상 → 악보 영상 미리보기"></video>
-      <b>탭 영상 → 악보</b><span>유튜브 기타 탭 영상을 연주할 Guitar Pro 악보로 (개인 프로젝트, 숫자는 실제 산출)</span>
-      <p><a href="tabrip.html">영상 데모</a></p></li>
-    <li>
-      <video src="video/ocr.mp4" poster="img/preview_ocr.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="악보 사진 → 악보 파일 영상 미리보기"></video>
-      <b>악보 사진 → 악보 파일</b><span>종이 악보를 손으로 입력하기 힘들어서 만든 프로그램: 폰으로 찍으면 악보 파일이 됨 (개인 프로젝트, 요약 데모)</span>
-      <p><a href="ocr.html">영상 데모</a></p></li>
-  </ul>
+  <section aria-labelledby="feat-h">
+    <div class="head"><h2 id="feat-h">대표 체험 전시물</h2><span>데이터는 모두 가짜이고, 위쪽 띠의 "처음으로"를 누르면 처음 상태로 돌아갑니다.</span></div>
+    <div class="feats">
+    <article class="feat">
+      <div class="shot"><img src="img/shot_buyflow.jpg" width="1280" height="764" alt="구매관리 웹앱 전시물 첫 화면"></div>
+      <div class="body"><b>구매관리 웹앱</b><span>주문한 물건이 지금 어디쯤인지 보려고 직접 만든 웹앱. 발주부터 입고까지 미션을 따라 눌러 봅니다.</span>
+        <p><a class="try" href="exhibits/buyflow/">체험해 보기 ▶</a><a class="vid" href="bapl.html">영상 데모 →</a></p></div>
+    </article>
+    <article class="feat">
+      <div class="shot"><img src="img/shot_facility.jpg" width="1280" height="764" alt="장비 목록 · 제출 서류 전시물 첫 화면"></div>
+      <div class="body"><b>장비 목록 · 제출 서류</b><span>목록 한 번 적으면 제출 서류가 채워지고 측정기 검사 기한도 챙깁니다. 미션을 따라 눌러 봅니다.</span>
+        <p><a class="try" href="exhibits/facility/">체험해 보기 ▶</a><a class="vid" href="forms.html">영상 데모 →</a></p></div>
+    </article>
+    </div>
   </section>
-  <footer>소스: <a href="https://github.com/jinofbk/portfolio-demo" style="color:inherit">github.com/jinofbk/portfolio-demo</a></footer>
+  <section class="all" aria-labelledby="all-h">
+    <div class="head"><h2 id="all-h">모든 전시물</h2><div class="filters" hidden><div role="group" aria-label="보는 방법"><button type="button" data-kind="all" aria-pressed="true">전체 11</button><button type="button" data-kind="live" aria-pressed="false">체험만 2</button><button type="button" data-kind="video" aria-pressed="false">영상만 11</button></div><div role="group" aria-label="분야"><button type="button" data-hall="all" aria-pressed="true">모든 분야</button><button type="button" data-hall="업무 도구" aria-pressed="false">업무 도구</button><button type="button" data-hall="음악" aria-pressed="false">음악</button></div></div></div>
+  <div class="hall" data-hall="업무 도구">
+    <h3>업무 도구<small>9점</small></h3>
+    <ul class="rows">
+      <li data-hall="업무 도구" data-live="1">
+        <img src="img/preview_bapl.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="bapl.html">구매관리 웹앱</a><span>주문한 물건이 지금 어디쯤인지 보려고 직접 만든 웹앱, 실제 화면 (데이터는 가상)</span></span>
+        <span class="end"><a class="tag" href="exhibits/buyflow/" aria-label="구매관리 웹앱 체험해 보기">체험</a><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="1">
+        <img src="img/preview_forms.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="forms.html">장비 목록 · 제출 서류</a><span>장비 목록을 서류에 매번 다시 적는 일이 많아서 만듦: 목록 한 번 적으면 정부 제출 서류가 채워지고 측정기 검사 기한도 챙김</span></span>
+        <span class="end"><a class="tag" href="exhibits/facility/" aria-label="장비 목록 · 제출 서류 체험해 보기">체험</a><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="0">
+        <img src="img/preview_harness_a.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="harness_a.html">하루의 업무가 일일보고로</a><span>견적 메일·발주·통화가 기록되고, 보고 초안으로 모이는 과정을 따라갑니다. 설명용 재현 화면·예시 데이터.</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="0">
+        <img src="img/preview_b2b.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="b2b.html">현장 IP 관리 앱</a><span>PC 설치·교체·유지보수용 CRM, 코딩 공부 없이 Gemini CLI로 만든 첫 앱의 실제 화면 (데이터는 가상)</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="0">
+        <img src="img/preview_harness.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="harness.html">업무 자동화</a><span>말·메일·전화로 들어오는 일을 메신저 비서 둘이 받아 기록하고, 퇴근 전 일일보고 초안까지 (데이터는 예시). 디자인 5종</span><small>다른 구성: <a href="harness_b.html">전후 비교</a> · <a href="harness_c.html">확인과 결재</a></small></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="0">
+        <img src="img/preview_cad.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="cad.html">도면 검색기</a><span>도면 1만 3천 개를 안의 글자로 찾고, AI 가 근거를 달아 답함 (도면은 예시 그림)</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="0">
+        <img src="img/preview_imp.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="imp.html">수입 서류 점검</a><span>첫 해외 수입을 맡았는데 서류 이름부터 몰라서 만든 점검표와 용어집</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="0">
+        <img src="img/preview_dl.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="dl.html">다운로드 자동 정리</a><span>받는 순간 파일 이름을 규칙대로 바꾸고 폴더로 나누는 크롬 확장</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="업무 도구" data-live="0">
+        <img src="img/preview_excel.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="excel.html">엑셀 자동 정리</a><span>양식이 제각각인 엑셀을 한 표로, 검증과 대시보드까지</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+    </ul>
+  </div>
+  <div class="hall" data-hall="음악">
+    <h3>음악<small>2점</small></h3>
+    <ul class="rows">
+      <li data-hall="음악" data-live="0">
+        <img src="img/preview_tabrip.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="tabrip.html">탭 영상 → 악보</a><span>유튜브 기타 탭 영상을 연주할 Guitar Pro 악보로 (개인 프로젝트, 숫자는 실제 산출)</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+      <li data-hall="음악" data-live="0">
+        <img src="img/preview_ocr.jpg" width="54" height="96" alt="" loading="lazy">
+        <span class="txt"><a class="main" href="ocr.html">악보 사진 → 악보 파일</a><span>종이 악보를 손으로 입력하기 힘들어서 만든 프로그램: 폰으로 찍으면 악보 파일이 됨 (개인 프로젝트, 요약 데모)</span></span>
+        <span class="end"><span class="v" aria-hidden="true">영상 →</span></span></li>
+    </ul>
+  </div>
+    <p class="empty" hidden>이 조건에 맞는 전시물이 아직 없습니다.</p>
+  </section>
+  <footer>영상 속 회사·거래처·품목·금액은 예시 · 소스: <a href="https://github.com/jinofbk/portfolio-demo">github.com/jinofbk/portfolio-demo</a></footer>
 </main>
+<script>
+// 필터: 보는 방법(전체/체험만/영상만) × 분야. 스크립트가 없으면 필터 줄은 숨은 채 전부 보인다
+(function () {
+  var f = document.querySelector(".filters"), cur = { kind: "all", hall: "all" };
+  f.hidden = false;
+  f.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var key = b.dataset.kind ? "kind" : "hall";
+    cur[key] = b.dataset[key];
+    b.parentNode.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    var any = false;
+    document.querySelectorAll(".hall").forEach(function (h) {
+      var n = 0;
+      h.querySelectorAll("li").forEach(function (li) {
+        var ok = (cur.kind !== "live" || li.dataset.live === "1") && (cur.hall === "all" || li.dataset.hall === cur.hall);
+        li.hidden = !ok; if (ok) n++;
+      });
+      h.hidden = !n; h.querySelector("h3 small").textContent = n + "점"; any = any || n > 0;
+    });
+    document.querySelector(".empty").hidden = any;
+  });
+})();
+</script>
 </body>
 </html>
