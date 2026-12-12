@@ -28,11 +28,8 @@ body { padding-top: var(--museum-band) !important; }
   background: #17212B; color: #E3E7E0; font: 14px/1.55 "IBM Plex Sans KR", "Malgun Gothic", sans-serif; box-shadow: 0 12px 36px rgba(0, 0, 0, .35); }
 .mt-spot[hidden], .mt-card[hidden] { display: none !important; }
 .mt-spot.full { inset: 0; border-radius: 0; box-shadow: none; animation: none; background: rgba(10, 15, 20, .45); }
-/* 카드 자리(data-pos): 시작 카드만 가운데, 나머지는 구석 하나에 고정 — 내용만 바뀐다 */
+/* 카드 자리(data-pos): 짚을 곳이 없으면 가운데(PC)·아래(폰), 있으면 그 근처(인라인 left/top) */
 .mt-card[data-pos="mid"] { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 360px; }
-.mt-card[data-pos="br"] { right: 20px; bottom: 20px; }
-.mt-card[data-pos="tr"] { right: 20px; top: calc(var(--museum-band) + 12px); }
-.mt-card[data-pos="bl"] { left: 20px; bottom: 20px; }
 .mt-card[data-pos="dock"] { left: 10px; right: 10px; bottom: 10px; width: auto; }
 .mt-card[data-pos="dockup"] { left: 10px; right: 10px; top: calc(var(--museum-band) + 10px); width: auto; }
 .mt-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
