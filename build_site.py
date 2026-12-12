@@ -1,7 +1,8 @@
 """GitHub Pages 용 docs/ 를 만든다 — 아티팩트용 html 에 문서 머리(doctype·charset·viewport)를 붙이고 css·js·이미지·영상을 복사.
+첫 화면은 전시관: 분야별 카드, 카드마다 숏폼 영상 미리보기 + 영상 데모 + (있으면) 직접 만져 보는 전시물(exhibits/).
 
-실행: python build_site.py  ->  docs/ (index.html + excel·harness·bapl.html)
-공개 주소: https://ellencia.github.io/portfolio-demo/
+실행: python build_site.py  ->  docs/
+공개 주소: https://jinofbk.com/portfolio-demo/
 """
 import shutil
 from pathlib import Path
@@ -22,7 +23,12 @@ PAGES = [("harness_a", "하루의 업무가 일일보고로", "견적 메일·�
          ("b2b", "현장 IP 관리 앱", "PC 설치·교체·유지보수용 CRM, 코딩 공부 없이 Gemini CLI로 만든 첫 앱의 실제 화면 (데이터는 가상)")]
 VARIANTS = [("harness_b", "전후 비교", "견적서 입력·메일 정리·보고를 전후로 비교합니다."),
             ("harness_c", "확인과 결재", "사람이 확인하는 지점을 따라갑니다.")]
-FEATURED = ("harness_a", "bapl", "b2b")
+# 전시관 분야(이 순서로 보임). 전시물이 없는 분야는 칸을 만들지 않는다
+HALLS = [("업무 도구", ("harness_a", "bapl", "b2b", "harness", "forms", "cad", "imp", "dl", "excel")),
+         ("음악", ("tabrip", "ocr"))]
+# 직접 만져 보는 전시물: 영상 페이지 → (exhibits/ 아래 폴더, 열렸는지). 열리기 전엔 "준비 중" 표시만
+LIVE = {"bapl": ("buyflow", False), "forms": ("facility", False)}
+VARIANT_OF = {"harness": VARIANTS}
 HEAD = '<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n' \
        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
 
@@ -42,19 +48,38 @@ for page, *_ in PAGES + VARIANTS:
                                        encoding="utf-8")
     shutil.copy(HERE / "out" / "video" / f"{page}.mp4", DOCS / "video" / f"{page}.mp4")
 
-for page in FEATURED:
+INFO = {page: (name, desc) for page, name, desc in PAGES}
+for page in INFO:  # 영상 포스터(첫 장면)
     with Image.open(HERE / "out" / "cards" / f"{page}_1.png") as im:
         im.resize((360, 640), Image.Resampling.LANCZOS).convert("RGB").save(DOCS / "img" / f"preview_{page}.jpg", quality=88)
+if (HERE / "exhibits").exists():  # 직접 만져 보는 전시물(공통 띠 shell.css·shell.js 포함)
+    shutil.copytree(HERE / "exhibits", DOCS / "exhibits")
 
-featured = "\n".join(f'''    <li>
-      <a class="preview" href="{page}.html" aria-label="{name} 데모 보기"><img src="img/preview_{page}.jpg" width="360" height="640" alt="{name} 첫 장면"></a>
-      <b>{name}</b><span>{desc}</span>
-      <p><a href="{page}.html">데모 보기</a><a href="video/{page}.mp4">영상 (MP4)</a></p></li>'''
-    for key in FEATURED for page, name, desc in PAGES if page == key)
-cards = "\n".join(f'''    <li><b>{name}</b><span>{desc}</span>
-      <p><a href="{page}.html">데모 보기</a><a href="video/{page}.mp4">영상 (MP4)</a></p></li>''' for page, name, desc in PAGES if page not in FEATURED)
-variants = " · ".join(f'<a href="{page}.html">{name}</a> (<a href="video/{page}.mp4">MP4</a>)' for page, name, _ in VARIANTS)
-(DOCS / "index.html").write_text(HEAD + f'''<title>업무 자동화 포트폴리오</title>
+
+def card(page):
+    name, desc = INFO[page]
+    live = ""
+    if page in LIVE:
+        folder, is_open = LIVE[page]
+        live = (f'<a class="live" href="exhibits/{folder}/">직접 만져 보기</a>' if is_open
+                else '<span class="live soon">직접 만져 보기 · 준비 중</span>')
+    more = ""
+    if page in VARIANT_OF:
+        more = '<small>다른 구성: ' + " · ".join(f'<a href="{p}.html">{n}</a>' for p, n, _ in VARIANT_OF[page]) + '</small>'
+    return f'''    <li>
+      <video src="video/{page}.mp4" poster="img/preview_{page}.jpg" controls muted playsinline preload="none" width="360" height="640" aria-label="{name} 영상 미리보기"></video>
+      <b>{name}</b><span>{desc}</span>{more}
+      <p>{live}<a href="{page}.html">영상 데모</a></p></li>'''
+
+
+halls = "\n".join(f'''  <section aria-labelledby="hall{i}">
+  <h2 id="hall{i}">{hall}<small>{len(pages)}점</small></h2>
+  <ul class="cards">
+{chr(10).join(card(p) for p in pages)}
+  </ul>
+  </section>''' for i, (hall, pages) in enumerate(HALLS))
+(DOCS / "index.html").write_text(HEAD + f'''<title>김성진 전시관</title>
+<meta name="description" content="반복 업무를 자동으로 바꾼 앱부터 음악 도구까지, 직접 만든 것들을 모은 전시관.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
 :root {{ --bg: #F4F5F0; --fg: #17212B; --sub: #5B6670; --line: #D3D8CE; --card: #FFFFFF; --marker: #FFD84A }}
@@ -64,39 +89,31 @@ body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 "IBM 
 main {{ max-width: 1080px; margin: 0 auto }}
 h1 {{ font: 400 34px/1.2 "Black Han Sans", sans-serif; margin: 0 0 8px }}
 h1 mark {{ background: linear-gradient(transparent 58%, var(--marker) 58%); color: inherit }}
-.lead {{ color: var(--sub); margin: 0 0 28px }}
-ul {{ list-style: none; padding: 0; margin: 0; display: grid; gap: 12px }}
-h2 {{ font-size: 21px; margin: 32px 0 14px }}
-.featured {{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px }}
-.featured li {{ align-content: start; gap: 8px }}
-.featured .preview {{ display: block; padding: 0; border: 0; background: var(--bg); border-radius: 8px; overflow: hidden }}
-.preview img {{ display: block; width: 100%; height: 320px; object-fit: contain }}
-.more {{ grid-template-columns: repeat(2, minmax(0, 1fr)) }}
-.variants {{ margin: 20px 0 0; color: var(--sub); font-size: 14px }}
-.variants a {{ color: var(--fg) }}
-@media (max-width: 720px) {{ .featured, .more {{ grid-template-columns: 1fr }} .preview img {{ height: 300px }} }}
-li {{ background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 2px }}
-li b {{ font-size: 17px }} li span {{ color: var(--sub); font-size: 14px }}
-li p {{ margin: 8px 0 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; align-self: end }}
-li a {{ color: var(--fg); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-size: 14px; font-weight: 700 }}
-li a:first-child {{ background: var(--marker); border-color: var(--marker); color: #17212B }}
-li a:focus-visible {{ outline: 2px solid var(--fg); outline-offset: 2px }}
-footer {{ margin-top: 28px; color: var(--sub); font-size: 13px }}
+.lead {{ color: var(--sub); margin: 0 0 8px; word-break: keep-all }}
+h2 {{ font-size: 21px; margin: 40px 0 14px; display: flex; align-items: baseline; gap: 10px }}
+h2 small {{ font-size: 13px; font-weight: 400; color: var(--sub) }}
+.cards {{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px }}
+.cards li {{ background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 14px; display: grid; gap: 4px; align-content: start }}
+.cards video {{ display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: var(--bg); margin-bottom: 8px }}
+.cards b {{ font-size: 17px }}
+.cards span, .cards small {{ color: var(--sub); font-size: 14px; word-break: keep-all }}
+.cards small a {{ color: var(--fg) }}
+.cards p {{ margin: 8px 0 0; display: flex; gap: 8px; flex-wrap: wrap }}
+.cards p a, .cards .live {{ color: var(--fg); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-size: 14px; font-weight: 700 }}
+.cards a.live {{ background: var(--marker); border-color: var(--marker); color: #17212B }}
+.cards .live.soon {{ border-style: dashed; color: var(--sub); font-weight: 400 }}
+.cards a:focus-visible, .cards video:focus-visible {{ outline: 2px solid var(--fg); outline-offset: 2px }}
+@media (max-width: 560px) {{ .cards {{ grid-template-columns: 1fr 1fr; gap: 10px }} .cards li {{ padding: 8px 8px 10px }}
+  .cards b {{ font-size: 15px }} .cards span, .cards small {{ font-size: 13px }} .cards p a, .cards .live {{ padding: 4px 9px; font-size: 13px }} }}
+footer {{ margin-top: 40px; color: var(--sub); font-size: 13px }}
 </style>
 </head>
 <body>
 <main>
-  <h1>반복 업무를<br><mark>자동으로</mark></h1>
-  <p class="lead">실제 앱과 설명용 데모로 보는 업무 자동화. 업무 화면의 회사·거래처·품목·금액은 예시입니다.</p>
-  <h2>먼저 볼 데모</h2>
-  <ul class="featured">
-{featured}
-  </ul>
-  <p class="variants">업무 자동화의 다른 구성: {variants}</p>
-  <h2>더 살펴보기</h2>
-  <ul class="more">
-{cards}
-  </ul>
+  <h1>김성진<br><mark>전시관</mark></h1>
+  <p class="lead">반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p>
+  <p class="lead">"직접 만져 보기" 전시물은 데이터가 모두 가짜이고, 새로고침하면 처음 상태로 돌아갑니다. 영상 속 회사·거래처·품목·금액도 예시입니다.</p>
+{halls}
   <footer>소스: <a href="https://github.com/jinofbk/portfolio-demo" style="color:inherit">github.com/jinofbk/portfolio-demo</a></footer>
 </main>
 </body>

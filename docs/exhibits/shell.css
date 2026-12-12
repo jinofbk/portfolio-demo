@@ -1,0 +1,20 @@
+/* 전시물 공통 띠: 모든 전시물 맨 위에 같은 모양으로. 높이는 --museum-band 하나로, 앱의 고정 머리는 이 값만큼 내린다 */
+:root { --museum-band: 36px; }
+body { padding-top: var(--museum-band) !important; }
+.museum-band {
+  position: fixed; inset: 0 0 auto 0; z-index: 2147483000; height: var(--museum-band); box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; padding: 0 max(12px, env(safe-area-inset-left));
+  background: #17212B; color: #E3E7E0; font: 13px/1 "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+}
+.museum-band a, .museum-band button {
+  color: inherit; font: inherit; text-decoration: none; background: none; border: 1px solid #3a4652;
+  border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap;
+}
+.museum-band a:hover, .museum-band button:hover { border-color: #FFD84A; }
+.museum-band a:focus-visible, .museum-band button:focus-visible { outline: 2px solid #FFD84A; outline-offset: 2px; }
+.museum-band b { font-weight: 700; white-space: nowrap; }
+.museum-band .note { color: #98A2AA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.museum-band i { font-style: normal; }
+.museum-band .short { display: none; }
+.museum-band b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #FFD84A; }
+@media (max-width: 640px) { .museum-band { gap: 8px; } .museum-band .long { display: none; } .museum-band .short { display: inline; } }
