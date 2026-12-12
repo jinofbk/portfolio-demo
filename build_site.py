@@ -72,14 +72,14 @@ DIGITS = {"0": "111 101 101 101 111", "1": "010 110 010 010 111", "2": "111 001 
           "8": "111 101 111 101 111", "9": "111 101 111 001 111"}
 
 
-def pixel_number(n, label):
+def pixel_number(n, label, cell=30):
     x, d = 0, ""
     for i, ch in enumerate(str(n)):
         x += 1 if i else 0
         for y, row in enumerate(DIGITS[ch].split()):
             d += "".join(f"M{x + k} {y}h1v1h-1z" for k, b in enumerate(row) if b == "1")
         x += 3
-    return (f'<svg viewBox="0 0 {x} 5" shape-rendering="crispEdges" style="width:{x * 30}px" role="img" aria-label="{label}">'
+    return (f'<svg viewBox="0 0 {x} 5" shape-rendering="crispEdges" style="width:{x * cell}px" role="img" aria-label="{label}">'
             f'<path fill="currentColor" d="{d}"/></svg>')
 
 
@@ -120,8 +120,68 @@ pick = lambda group, label, opts: (f'<div role="group" aria-label="{label}">' +
                                    "".join(f'<button type="button" data-{group}="{k}" aria-pressed="{str(i == 0).lower()}">{t}</button>' for i, (k, t) in enumerate(opts)) + '</div>')
 filters = (pick("kind", "보는 방법", [("all", f"전체 {len(ALL)}"), ("live", f"체험만 {n_live}"), ("video", f"영상만 {n_video}")]) +
            pick("hall", "분야", [("all", "모든 분야")] + [(h, h) for h, _ in HALLS]))
+
+
+# 링크 미리보기 그림(og.png, 1200×630, 시안 A2): 아래 HTML 을 헤드리스 크롬으로 찍는다. 전시물 수·체험 이름이 바뀌면 HTML 이
+# 달라지므로, 저장해 둔 og/og.html 과 다를 때만 다시 찍고(og/og.png) docs/ 로 복사한다
+SITE_URL = "https://jinofbk.com/portfolio-demo/"
+DESC = "반복 업무를 자동으로 바꾼 앱부터 음악 도구까지, 직접 만든 것들을 모은 전시관."
+live_names = ", ".join(   # 이름 안에 이미 "·" 가 있어(장비 목록 · 제출 서류) 쉼표로 나눈다
+INFO[p][0] for p in ALL if p in LIVE)
+OG_ALT = f"김성진 포트폴리오 — 직접 만든 앱을 눌러 보는 전시관, 전시물 {len(ALL)}점 중 체험 {n_live}점"
+OG_HTML = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans+KR:wght@400;700&family=Noto+Sans+KR:wght@800&display=block">
+<style>
+html, body {{ margin: 0; width: 1200px; height: 630px; background: #0e0e0d; color: #ecebe6; overflow: hidden }}
+body {{ box-sizing: border-box; padding: 64px 72px; display: flex; flex-direction: column; font-family: "IBM Plex Sans KR", sans-serif }}
+.top {{ display: flex; justify-content: space-between; align-items: center }}
+.who {{ display: flex; align-items: center; gap: 14px; font-size: 26px; color: #a9a8a2 }}
+.who i {{ width: 14px; height: 14px; background: #ffd84a }}
+.url {{ font: 20px "IBM Plex Mono", monospace; color: #8a8984 }}
+h1 {{ margin: 46px 0 0; font: 800 88px/1.14 "Noto Sans KR", sans-serif; letter-spacing: -0.02em }}
+p {{ margin: 26px 0 0; font-size: 28px; color: #a9a8a2; word-break: keep-all }}
+.bot {{ margin-top: auto; padding-top: 26px; border-top: 1px solid #262624; display: flex; justify-content: space-between; align-items: center }}
+.live {{ display: flex; align-items: center; gap: 16px; font-size: 22px; color: #a9a8a2 }}
+.live b {{ background: #ffd84a; color: #0e0e0d; padding: 4px 12px; font-weight: 700 }}
+.n {{ display: flex; align-items: flex-end; gap: 12px; font-size: 22px; color: #a9a8a2 }}
+.n svg {{ display: block; color: #ecebe6 }}
+</style></head><body>
+<div class="top"><span class="who"><i></i>김성진 포트폴리오</span><span class="url">jinofbk.com/portfolio-demo</span></div>
+<h1>직접 만든 앱을<br>눌러 보는 전시관</h1>
+<p>구매관리 웹앱부터 3D 조립 설계까지, 가짜 데이터로 마음껏 눌러 봄</p>
+<div class="bot"><span class="live"><b>체험 {n_live}</b>{live_names}</span><span class="n">{pixel_number(len(ALL), f"전시물 {len(ALL)}점", cell=8)}점 전시</span></div>
+</body></html>
+'''
+OG_DIR = HERE / "og"
+if not (OG_DIR / "og.png").exists() or not (OG_DIR / "og.html").exists() or (OG_DIR / "og.html").read_text(encoding="utf-8") != OG_HTML:
+    from playwright.sync_api import sync_playwright
+    OG_DIR.mkdir(exist_ok=True)
+    with sync_playwright() as pw:
+        br = pw.chromium.launch()
+        pg = br.new_page(viewport={"width": 1200, "height": 630}, device_scale_factor=1)
+        pg.set_content(OG_HTML, wait_until="networkidle")
+        pg.evaluate("document.fonts.ready")
+        missing = pg.evaluate("""() => ['800 88px "Noto Sans KR"', '28px "IBM Plex Sans KR"', '20px "IBM Plex Mono"']
+                                 .filter((f) => !document.fonts.check(f, '전시관 jinofbk'))""")
+        assert not missing, f"og 그림 글꼴이 안 불러와짐: {missing}"   # 대체 글꼴로 찍힌 그림을 내보내지 않게
+        pg.screenshot(path=str(OG_DIR / "og.png"))
+        br.close()
+    (OG_DIR / "og.html").write_text(OG_HTML, encoding="utf-8")
+    print("og.png 다시 찍음")
+shutil.copy(OG_DIR / "og.png", DOCS / "og.png")
+OG_TAGS = f'''<meta property="og:type" content="website">
+<meta property="og:url" content="{SITE_URL}">
+<meta property="og:title" content="김성진 전시관">
+<meta property="og:description" content="{DESC}">
+<meta property="og:image" content="{SITE_URL}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{OG_ALT}">
+<meta name="twitter:card" content="summary_large_image">'''
+
 (DOCS / "index.html").write_text(HEAD + f'''<title>김성진 전시관</title>
-<meta name="description" content="반복 업무를 자동으로 바꾼 앱부터 음악 도구까지, 직접 만든 것들을 모은 전시관.">
+<meta name="description" content="{DESC}">
+{OG_TAGS}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@900&display=swap">
 <style>
 /* jinofbk.com 홈과 같은 톤: 검은 종이, 명조 제목, 픽셀 숫자. 노란색(--try)은 체험 표시와 '체험해 보기'에만 */
