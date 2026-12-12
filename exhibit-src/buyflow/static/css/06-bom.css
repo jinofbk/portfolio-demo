@@ -1,0 +1,44 @@
+/* 06-bom.css — BOM 인쇄 보고서·목록 변형행
+   style.css 분할본 (원본 753-793행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- BOM 인쇄용 보고서 ---------- */
+.bom-report .report-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: var(--card-2);
+  border-radius: 6px;
+}
+/* 화면에선 테마 카드색(다크에서도 판독 가능), 인쇄 시엔 아래 @media print 에서 흰색. */
+.report-doc { background: var(--card); padding: 24px 28px; border-radius: 8px; }
+.report-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid var(--accent); }
+.report-head h1 { font-size: 22px; margin: 0; color: var(--text); }
+.report-meta { font-size: 12.5px; margin-top: 4px; color: var(--text-2); }
+.report-foot-mini { text-align: right; font-size: 11px; }
+.report-section { font-size: 14px; margin: 18px 0 8px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.rpt-vendor-head { font-size: 13px; margin: 14px 0 4px; color: var(--text); }
+.report-tree-table tbody tr.rpt-sub td { background: color-mix(in oklch, var(--accent-2), var(--card) 50%); }
+.rpt-grand-only { margin-top: 8px; }
+.rpt-grand-only tr { background: color-mix(in oklch, var(--accent-2), var(--card-2) 30%); }
+
+@media print {
+  .no-print, .side, .nav, .nav-section, .side-foot { display: none !important; }
+  body.embed { background: white; }
+  .bom-report { margin: 0; padding: 0; }
+  .report-doc { box-shadow: none; padding: 0; background: white; }
+  .pageb { page-break-before: avoid; }
+  table.rpt-table { page-break-inside: auto; }
+  table.rpt-table tr { page-break-inside: avoid; }
+  .report-section { page-break-after: avoid; }
+}
+
+/* ---------- BOM 목록 — 변형 행 들여쓰기 ---------- */
+.list-table tbody tr.bom-variant-row td { background: color-mix(in oklch, var(--card-2), transparent 30%); }
+.bom-variant-marker {
+  font-size: 10.5px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 4px;
+}

@@ -1,0 +1,555 @@
+/* 08-bom-tree.css — BOM 변형토글·매칭모달·편집 트리·pending·임베드
+   style.css 분할본 (원본 815-1364행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* 마스터 행의 변형 펼침 배지 — 클릭 시 아래 변형 행 토글 */
+.variant-toggle {
+  margin-left: 7px;
+  padding: 1px 8px;
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--muted);
+  cursor: pointer;
+}
+.variant-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.variant-toggle.is-open { background: var(--accent-2); color: var(--accent); border-color: var(--accent); }
+.variant-toggle .vt-arrow { display: inline-block; transition: transform .12s; }
+.variant-toggle.is-open .vt-arrow { transform: rotate(90deg); }
+
+/* ---------- BOM 노드 매칭 모달 ---------- */
+.match-cell .pill { transition: filter .12s; }
+.match-cell:hover .pill { filter: brightness(0.95); }
+.match-results {
+  max-height: 380px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card-2);
+}
+.match-row {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  align-items: baseline;
+}
+.match-row:hover {
+  border-color: var(--accent);
+  background: var(--accent-2);
+}
+.match-row .match-pn { font-size: 11.5px; color: var(--text-2); }
+.match-row .match-name { font-size: 12.5px; font-weight: 500; }
+.match-row .match-meta { font-size: 11px; color: var(--muted); text-align: right; }
+.match-results .empty { padding: 14px; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* ---------- BOM 편집 페이지 — BOMtree 디자인 이식 ---------- */
+/* 트리 표 컨테이너 — 넘치면 이 안에서만 가로 스크롤 (카드·모달은 그대로).
+   스크롤바는 얇게. */
+.tree-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mutest) transparent;
+}
+.tree-scroll::-webkit-scrollbar { height: 8px; }
+.tree-scroll::-webkit-scrollbar-track { background: transparent; }
+.tree-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--mutest), transparent 30%);
+  border-radius: 4px;
+}
+.tree-scroll::-webkit-scrollbar-thumb:hover { background: var(--mutest); }
+.bom-tree-table {
+  width: 100%;
+  min-width: 1200px;     /* 열 폭 합(품명 최소 ~250px 포함). 이보다 좁으면 안쪽 스크롤 */
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+}
+/* 가로 스크롤 시 #·품명 열 고정 — 무엇의 행인지 항상 보이게.
+   (헤더 th 는 top sticky 와 겹쳐 양축 고정) */
+.bom-tree-table th.col-num, .bom-tree-table td.col-num {
+  position: sticky; left: 0; z-index: 3;
+}
+.bom-tree-table th.col-name, .bom-tree-table td.col-name {
+  position: sticky; left: 32px; z-index: 3;
+  box-shadow: 2px 0 0 var(--border-2);   /* 고정 열 경계선 */
+}
+.bom-tree-table thead th.col-num, .bom-tree-table thead th.col-name { z-index: 4; }
+.bom-tree-table th {
+  background: var(--card-2);
+  color: var(--text-2);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  padding: 6px 4px;
+  border: 1px solid var(--border-2);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.bom-tree-table td {
+  padding: 2px 4px;
+  border: 1px solid var(--border-2);
+  vertical-align: middle;
+  overflow: hidden;
+}
+.bom-tree-table td.col-num {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.bom-tree-table input {
+  width: 100%;
+  padding: 3px 6px;
+  font-size: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+}
+.bom-tree-table input:hover {
+  border-color: var(--border);
+  background: var(--card);
+}
+.bom-tree-table input:focus {
+  border-color: var(--accent);
+  background: var(--card);
+  outline: none;
+}
+
+/* 계층 표시 — 조립품(자식 있음)은 굵게 + 옅은 강조 배경, 부품(말단)은 평범하게.
+   깊이는 가지선(twig)으로 읽는다. root 는 한 단계 더 진하게. */
+.bom-tree-table tr.is-root td { background: color-mix(in oklch, var(--accent-2), var(--card) 30%); }
+.bom-tree-table tr.is-root td.col-name input { font-weight: 700; font-size: 13.5px; }
+.bom-tree-table tr.is-branch:not(.is-root) td { background: color-mix(in oklch, var(--accent-2), var(--card) 72%); }
+.bom-tree-table tr.is-branch td.col-name input { font-weight: 600; }
+.bom-tree-table tr.is-leaf td { background: var(--card); }
+.bom-tree-table tr.is-leaf.band td { background: color-mix(in oklch, var(--card-2), var(--card) 55%); }
+.bom-tree-table tbody tr:hover td { background: color-mix(in oklch, var(--accent-2), var(--card-2) 60%); }
+/* 품번은 보조 정보 — 회색 모노스페이스, 작게 */
+.bom-tree-table td.col-pn input { color: var(--muted); font-size: 11.5px; }
+/* 조립품 행의 하위 노드 수 배지 */
+.namecell .child-count {
+  margin-left: 6px; padding: 0 6px; font-size: 10.5px; line-height: 16px;
+  border-radius: 8px; background: var(--card-2); color: var(--muted);
+  border: 1px solid var(--border); white-space: nowrap; flex: 0 0 auto;
+}
+
+/* 트리 가지 (twig) — 깊이별 세로 막대 + ├ └ 연결선.
+   이름 셀의 세로 패딩을 없애고 가지를 행 높이만큼 늘려 선이 행 사이에서
+   끊기지 않게 한다. 선 색은 테두리색보다 진한 --mutest. */
+.bom-tree-table td.col-name { padding-top: 0; padding-bottom: 0; }
+.namecell { display: flex; align-items: center; min-height: 30px; }
+.namecell .t-v,
+.namecell .t-sp,
+.namecell .t-l,
+.namecell .t-t {
+  display: inline-block;
+  width: 18px;
+  flex: 0 0 18px;
+  align-self: stretch;
+  min-height: 30px;
+  position: relative;
+}
+.namecell .t-v::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 0; bottom: 0;
+  border-left: 1.5px solid var(--mutest);
+}
+.namecell .t-t::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 0; bottom: 0;
+  border-left: 1.5px solid var(--mutest);
+}
+.namecell .t-t::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%; right: 2px;
+  border-top: 1.5px solid var(--mutest);
+}
+.namecell .t-l::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 0; height: 50%;
+  border-left: 1.5px solid var(--mutest);
+}
+.namecell .t-l::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%; right: 2px;
+  border-top: 1.5px solid var(--mutest);
+}
+.namecell .fold,
+.namecell .fold-sp {
+  display: inline-block;
+  width: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+  user-select: none;
+  flex: 0 0 18px;
+}
+.namecell .fold:hover { color: var(--accent); }
+/* 입력칸 최소폭을 남겨 둔다 — 0 으로 두면 table-layout: fixed 에서 고정폭 열
+   합이 표 폭을 넘을 때 품명 열이 통째로 0 까지 찌그러진다(실제 발생). */
+.namecell input { flex: 1; min-width: 120px; }
+
+/* 단가 셀 — input + hint 묶음 */
+.pricecell { display: flex; flex-direction: column; gap: 1px; align-items: stretch; }
+.pricecell input { text-align: right; }
+/* BOM 툴바의 옵션 체크박스 */
+.opt-check {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--text-2); cursor: pointer;
+  user-select: none; white-space: nowrap;
+}
+.opt-check input { accent-color: var(--accent); }
+
+/* 최근 단가 힌트 — 기본 숨김. 툴바 '최근 단가' 체크 시(show-price-hint)만 표시 */
+.bom-tree-table .price-hint { display: none; }
+.bom-tree-table.show-price-hint .price-hint {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.1;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 자동 합산 단가 셀 — 클릭 가능 표시 + 자동/수동 배지 */
+.price-auto {
+  text-align: right;
+  padding: 3px 6px;
+  cursor: pointer;
+  border: 1px dashed transparent;
+  border-radius: 3px;
+  white-space: nowrap;   /* '자동' 배지가 아랫줄로 떨어져 행이 굵어지는 것 방지 */
+}
+.price-auto:hover { border-color: var(--accent); background: var(--accent-2); }
+.autotag {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 9px;
+  padding: 0 3px;
+  background: color-mix(in oklch, var(--accent-2), var(--card) 30%);
+  color: var(--text-2);
+  border-radius: 2px;
+}
+.manualtag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 0 5px;
+  background: color-mix(in oklch, var(--warning), transparent 86%);
+  color: var(--warning);
+  border-radius: 2px;
+  cursor: pointer;
+  align-self: flex-end;
+}
+.manualtag:hover { background: color-mix(in oklch, var(--warning), transparent 74%); }
+
+/* 조달구분 토글 색 */
+.bom-tree-table .proc-make { color: var(--text-2); }
+.bom-tree-table .proc-outsource {
+  background: color-mix(in oklch, var(--warning), transparent 86%);
+  color: var(--warning);
+  font-weight: 600;
+}
+.bom-tree-table .proc-material {
+  background: color-mix(in oklch, var(--success), transparent 86%);
+  color: var(--success);
+  font-weight: 600;
+}
+.lot-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 5px;
+  background: color-mix(in oklch, var(--accent-2), var(--card-2) 40%);
+  color: var(--accent);
+  border-radius: 2px;
+  margin: 0 2px;
+}
+
+/* 검색 하이라이트 */
+.bom-tree-table tr.search-hit td {
+  /* 노란 형광펜 톤 — 라이트/다크 모두 카드색에 warning 을 섞어 판독 가능. */
+  background: color-mix(in oklch, var(--warning), var(--card) 80%) !important;
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+/* 필터 프리셋 */
+.preset-wrap { display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; }
+.preset-select {
+  padding: 3px 6px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--text);
+  max-width: 150px;
+}
+.preset-wrap .btn { padding: 2px 7px; font-size: 11px; }
+
+/* 설정 — 출력 양식/문구 */
+.placeholder-help { margin-top: 10px; font-size: 12.5px; }
+.placeholder-help summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 500;
+  padding: 6px 0;
+}
+.placeholder-block { margin: 8px 0; }
+.placeholder-block-t { font-weight: 600; font-size: 12px; margin-bottom: 3px; }
+.placeholder-pre {
+  background: var(--card-2);
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  padding: 8px 12px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+  margin: 0;
+}
+.phrases-form { display: flex; flex-direction: column; gap: 10px; }
+.phrases-form label {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+}
+.phrases-form textarea, .phrases-form input[type="text"] {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--text);
+  resize: vertical;
+}
+
+/* 품목 상세 — 규격별 단가 추이 차트 */
+.price-trend {
+  margin: 4px 0 10px;
+  padding: 6px 4px;
+  background: color-mix(in oklch, var(--card-2), var(--card) 40%);
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* 품목 목록 — 발주/구매 사용 현황 배지 */
+.usage-badges { display: inline-flex; gap: 4px; }
+.usage-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.usage-badge.usage-order {
+  background: color-mix(in oklch, var(--accent-2), var(--card) 30%);
+  color: var(--accent);
+}
+.usage-badge.usage-purchase {
+  background: color-mix(in oklch, var(--success), transparent 88%);
+  color: var(--success);
+}
+.usage-badge:hover { filter: brightness(0.93); }
+
+/* 프로젝트 BOM 통합 집계 — 포함 BOM 칩 */
+.prj-bom-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.prj-bom-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px;
+  background: color-mix(in oklch, var(--accent-2), var(--card) 40%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 11.5px;
+}
+.prj-bom-chip b { color: var(--accent); }
+
+/* 집계 모달 탭 */
+.agg-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.agg-tab {
+  padding: 6px 14px;
+  font-size: 12.5px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-family: inherit;
+}
+.agg-tab:hover { color: var(--text); }
+.agg-tab.is-active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+/* 단계별 접기 그룹 */
+.fold-group {
+  display: inline-flex;
+  gap: 1px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-right: 4px;
+}
+.fold-group .btn-fold {
+  padding: 2px 8px !important;
+  font-size: 11px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background: var(--card) !important;
+  min-width: 22px;
+}
+.fold-group .btn-fold:hover {
+  background: var(--accent-2) !important;
+  color: var(--accent);
+}
+
+/* 같은 품번 다른 품명 경고 박스 */
+.pn-conflict-box {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: color-mix(in oklch, var(--warning), transparent 88%);
+  border: 1px solid color-mix(in oklch, var(--warning), transparent 55%);
+  border-radius: 5px;
+  font-size: 12px;
+}
+.pn-conflict-box b { display: block; margin-bottom: 6px; color: var(--warning); }
+.pn-conflict-row {
+  padding: 2px 0;
+  font-size: 11.5px;
+}
+
+/* 묶음 모달 — 묶음 행 */
+.lot-row {
+  display: flex; gap: 6px; align-items: center; margin-bottom: 4px;
+  padding: 4px 0;
+}
+.lot-row input { padding: 4px 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 3px; }
+.lot-pick {
+  text-align: left !important;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  border: 1px solid var(--border) !important;
+}
+.lot-pick.is-active {
+  border-color: var(--accent) !important;
+  background: var(--accent-2) !important;
+}
+
+/* 액션 버튼 — 평소 옅게, hover 시 강조 */
+.bom-tree-table td.rowbtns {
+  white-space: nowrap;
+  text-align: center;
+  padding: 2px 4px;
+  overflow: visible;
+}
+.bom-tree-table td.rowbtns > * {
+  opacity: 0.55;
+  transition: opacity .12s;
+}
+.bom-tree-table tr:hover td.rowbtns > * { opacity: 1; }
+.bom-tree-table .btn-icon {
+  display: inline-block;
+  background: transparent;
+  border: 0;
+  padding: 1px 3px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 2px;
+  font-family: inherit;
+  min-width: 18px;
+  line-height: 1.2;
+}
+.bom-tree-table .btn-icon:hover {
+  background: var(--card-2);
+  color: var(--text);
+}
+.bom-tree-table .btn-icon-del:hover { color: var(--danger); }
+
+/* ---------- BOM pending 카드 (BOM 에서 받은 발주 데이터) ---------- */
+.bom-pending {
+  background: color-mix(in oklch, var(--accent-2), var(--card) 30%);
+  border-color: var(--accent);
+}
+.bom-pending-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.bom-pending-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bom-pending-row {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.bom-pending-row:hover { border-color: var(--accent); background: var(--accent-2); }
+.bom-pending-vendor { font-weight: 600; font-size: 12.5px; }
+.bom-pending-meta { font-size: 11px; color: var(--muted); }
+
+/* ---------- BOM 페이지 (BOMtree iframe 임베드) ---------- */
+.bom-page {
+  margin: -18px -24px;
+  height: calc(100vh - 0px);
+  display: flex;
+  flex-direction: column;
+}
+.bom-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--card-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+.bom-toolbar-label { color: var(--muted); font-size: 11.5px; }
+.bom-toolbar input {
+  padding: 3px 6px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--card);
+}
+.bom-toolbar-hint { color: var(--muted); font-size: 11px; margin-left: auto; }
+.bom-page iframe {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  display: block;
+}
+
+/* 폰 전용 BOM 목록(#bom-phone) — PC 에선 숨김, 모양은 29-phone.css */
+.bom-phone { display: none; }

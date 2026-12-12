@@ -1,0 +1,159 @@
+/* 09-doc-parts.css — 프로젝트 상세 탭·첨부·메모 스레드·인라인 편집
+   style.css 분할본 (원본 1365-1521행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 프로젝트 상세 — 발주/구매 탭 ---------- */
+.prj-rel-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.prj-rel-tab {
+  background: transparent;
+  border: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-family: inherit;
+}
+.prj-rel-tab:hover { color: var(--text); }
+.prj-rel-tab.is-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.prj-rel-tab .tag-count {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  background: var(--card-2);
+  border-radius: 8px;
+}
+
+/* ---------- 파일 첨부 ---------- */
+.attachments-card .attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.attach-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--card-2);
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+.attach-link {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: var(--text);
+}
+.attach-link:hover .attach-name { color: var(--accent); }
+.attach-name { font-weight: 500; }
+.attach-meta {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.attach-del {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.attach-del:hover { color: var(--danger); }
+.attach-uploader {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.attach-uploader input[type="file"] {
+  flex: 1;
+  font-size: 12px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card);
+}
+
+/* ---------- 메모 스레드 ---------- */
+.comments-card .comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.comment-item {
+  padding: 8px 10px;
+  background: var(--card-2);
+  border-radius: 5px;
+  border-left: 2px solid var(--border);
+  font-size: 12.5px;
+}
+.comment-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.comment-meta b { color: var(--text); font-weight: 600; }
+.comment-meta .muted { color: var(--muted); }
+.comment-del {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.comment-del:hover { color: var(--danger); }
+.comment-body { white-space: pre-wrap; line-height: 1.45; }
+.comment-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.comment-form textarea {
+  flex: 1;
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--text);
+  resize: vertical;
+  min-height: 36px;
+}
+
+/* ---------- 인라인 편집 셀 ---------- */
+.inline-editable { cursor: text; }
+.inline-editable:hover { background: var(--card-2); }
+.inline-edit-input {
+  width: 100%;
+  padding: 2px 4px;
+  font-size: 12.5px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--card);
+  color: var(--text);
+  outline: none;
+  font-family: inherit;
+}

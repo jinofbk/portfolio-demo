@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}거래처 · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">마스터<span class="crumb-sep">›</span><span>거래처</span></div>
+    <h1>거래처 <span class="tag-count">{{ vendors | length }}</span></h1>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="filter-hint"><span class="i i-search"></span> 검색 <span class="kbd">F3</span></button>
+    <a href="/vendors/new" class="btn modal-link">+ 거래처 등록</a>
+  </div>
+</div>
+
+{# F3 검색 바 — 카드 그리드용 텍스트 검색 (이름·대표자·전화·주소 등 카드 전체). #}
+<div class="filter-row">
+  <div class="search-box">
+    <span class="i i-search"></span>
+    <input type="text" placeholder="거래처명·대표자·전화·주소 검색…  (ESC 닫기)">
+  </div>
+</div>
+
+{% if vendors %}
+<div class="sup-grid" data-filter-cards>
+  {% for v in vendors %}
+  {# 카드 전체를 modal-link 로 — 클릭하면 같은 페이지 모달에서 거래처 수정 폼이 뜬다.
+     내부 삭제 폼·버튼은 stopPropagation 으로 모달 진입을 막는다. #}
+  <a href="/vendors/{{ v.id }}/edit" class="sup-card modal-link">
+    <div class="sup-card-h">
+      <div class="sup-mark">{{ v.name | mark }}</div>
+      <div class="sup-id">
+        <div class="sup-name">{{ v.name }}</div>
+        <div class="sup-code mono">{{ 'S-%04d' | format(v.id) }}</div>
+      </div>
+      {% if v.category %}
+      <span class="sup-cat-chip">• {{ v.category }}</span>
+      {% endif %}
+    </div>
+
+    {% if v.address %}
+    <div class="sup-loc">{{ v.address }}</div>
+    {% endif %}
+    {% if v.phone %}
+    {# 폰에서 바로 전화 — 카드 자체가 <a> 라 tel: 링크 대신 버튼 (2026-11-07) #}
+    <div class="sup-contact"><button type="button" class="btn ghost" onclick="event.preventDefault(); event.stopPropagation(); location.href='tel:{{ v.phone | replace(' ', '') }}'">전화 {{ v.phone }}</button></div>
+    {% endif %}
+
+    <div class="sup-stats">
+      <div class="sup-stat">
+        <div class="sup-stat-lbl">이달 발주</div>
+        <div class="sup-stat-val">{{ v.month_count or 0 }}건</div>
+      </div>
+      <div class="sup-stat">
+        <div class="sup-stat-lbl">이달 금액</div>
+        <div class="sup-stat-val">₩{{ (v.month_amount or 0) | manwon }}</div>
+      </div>
+      <div class="sup-stat">
+        <div class="sup-stat-lbl">최근 발주</div>
+        <div class="sup-stat-val mono">
+          {% if v.last_order_date %}{{ v.last_order_date | replace('-', '/') }}{% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# SRM 평가지표 — 데이터가 있는 항목만 칩으로 표시. 다 비면 행 자체 숨김. #}
+    {% if v.on_time_rate is not none or v.fail_rate is not none or v.price_change_pct is not none %}
+    <div class="sup-srm">
+      {% if v.on_time_rate is not none %}
+      <span class="srm-chip {% if v.on_time_rate >= 90 %}srm-good{% elif v.on_time_rate >= 70 %}srm-warn{% else %}srm-bad{% endif %}"
+            title="입고 발생한 발주 라인 기준">
+        ⏱ 납기 {{ v.on_time_rate }}%
+      </span>
+      {% endif %}
+      {% if v.fail_rate is not none %}
+      <span class="srm-chip {% if v.fail_rate == 0 %}srm-good{% elif v.fail_rate <= 3 %}srm-warn{% else %}srm-bad{% endif %}"
+            title="입고 검수 라인 기준">
+        ✓ 불합격 {{ v.fail_rate }}%
+      </span>
+      {% endif %}
+      {% if v.price_change_pct is not none %}
+      <span class="srm-chip {% if v.price_change_pct > 0 %}srm-bad{% elif v.price_change_pct < 0 %}srm-good{% else %}srm-neutral{% endif %}"
+            title="최근 90일 평균 vs 직전 90일 평균">
+        {% if v.price_change_pct > 0 %}▲{% elif v.price_change_pct < 0 %}▼{% else %}—{% endif %}
+        단가 {{ v.price_change_pct | abs }}%
+      </span>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="sup-actions" onclick="event.stopPropagation()">
+      <span class="sup-action-hint">→ 클릭해 수정</span>
+      <form method="post" action="/vendors/{{ v.id }}/delete"
+            data-confirm="이 거래처를 삭제할까요?" data-confirm-danger="삭제" onsubmit="event.stopPropagation()"
+            style="display:inline; margin-left:auto">
+        <button type="submit" class="del"
+                onclick="event.stopPropagation()"
+                >삭제</button>
+      </form>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">등록된 거래처가 없습니다. <a href="/vendors/new">첫 거래처를 등록하세요.</a></p>
+{% endif %}
+{% endblock %}

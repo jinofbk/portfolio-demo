@@ -13,7 +13,7 @@ body { padding-top: var(--museum-band) !important; }
 .museum-band a:hover, .museum-band button:hover { border-color: #FFD84A; }
 .museum-band a:focus-visible, .museum-band button:focus-visible { outline: 2px solid #FFD84A; outline-offset: 2px; }
 .museum-band b { font-weight: 700; white-space: nowrap; }
-.museum-band .note { color: #98A2AA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.museum-band .note { margin: 0; font-size: inherit; line-height: 1; color: #98A2AA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
 .museum-band i { font-style: normal; }
 .museum-band .short { display: none; }
 .museum-band b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #FFD84A; }

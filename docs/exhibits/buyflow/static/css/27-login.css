@@ -1,0 +1,115 @@
+/* 27-login.css — 로그인 화면 (시안: 좌측 네이비 브랜딩 + 우측 폼 2분할)
+   style.css 분할본 이후 추가된 파일. 파일명 숫자 = 로드 순서 = cascade 순서.
+
+   로그인은 embed 모드(사이드바 숨김)로 렌더되는데, embed 의 main padding 에
+   기대면 그 값이 바뀔 때 조용히 깨진다. position: fixed 로 화면을 직접 덮어
+   부모 여백과 무관하게 만든다. */
+.login-split {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg);
+  overflow: auto;
+}
+
+/* ── 좌측: 브랜딩 ── */
+/* --ab 는 라이트·다크 모두 어두운 면이라 흰 글자 대비가 유지된다. */
+.login-brand {
+  background: var(--ab);
+  color: var(--on-dark);
+  padding: 56px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.login-brand-top { display: flex; align-items: center; gap: 14px; }
+.login-logo-box {
+  background: var(--on-dark);
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+}
+.login-logo-box img { height: 26px; }
+.login-brand-org {
+  font-size: 14px; font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+}
+.login-pitch {
+  display: flex; flex-direction: column; gap: 18px;
+  max-width: 440px;
+}
+.login-pitch h2 {
+  margin: 0;
+  font-size: 40px; font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--on-dark);
+  text-wrap: pretty;
+}
+.login-pitch p {
+  margin: 0;
+  font-size: 15px; line-height: 1.6;
+  opacity: 0.75;
+  text-wrap: pretty;
+}
+.login-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.login-tags span {
+  border: 1px solid color-mix(in oklch, var(--on-dark), transparent 75%);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.login-ver {
+  font-size: 12px;
+  opacity: 0.5;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+/* 직인 워터마크 — 장식이므로 화면 낭독기에서 읽히지 않게 alt 는 비워 둔다. */
+.login-seal {
+  position: absolute;
+  right: -40px; bottom: -40px;
+  width: 340px;
+  opacity: 0.12;
+  filter: grayscale(1) brightness(3);
+  pointer-events: none;
+}
+
+/* ── 우측: 폼 ── */
+.login-pane {
+  display: flex; align-items: center; justify-content: center;
+  padding: 40px;
+}
+.login-form {
+  width: 360px; max-width: 100%;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.login-form h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.login-form-sub { color: var(--muted); margin-top: 4px; }
+.login-form label {
+  display: flex; flex-direction: column; gap: 6px;
+  font-size: 12px; font-weight: 600;
+  color: var(--text-2);
+}
+.login-form label input {
+  height: 38px;
+  font-weight: 400;
+  font-size: 13px;
+}
+.login-form .btn {
+  min-height: 40px;
+  justify-content: center;
+  font-size: 14px;
+}
+/* 좁은 화면 — 브랜딩 면을 접고 폼만 남긴다(모바일·모달 축소 대응). */
+@media (max-width: 860px) {
+  /* minmax(0,…) — 1fr 은 최소가 내용 폭이라 폼(360)+여백(80)이 폰 폭을 넘었음 */
+  .login-split { grid-template-columns: minmax(0, 1fr); }
+  .login-brand { display: none; }
+  .login-pane { padding: 24px 16px; }
+}

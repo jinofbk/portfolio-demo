@@ -1,0 +1,150 @@
+/* 13-kpi-users.css — KPI 그리드·사용자 관리·컬럼 리사이저
+   style.css 분할본 (원본 2118-2251행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- KPI (대시보드) — V1 그리드 ---------- */
+/* 카드 수(4장·5장)에 맞춰 한 줄로 균등 분할, 아주 좁으면 줄바꿈. */
+/* 시안: 테두리를 공유하는 한 덩어리가 아니라 낱장 카드가 gap 으로 벌어지고,
+   카드마다 상단 3px 컬러 바로 성격(중립/경고/위험)을 표시한다. */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.kpi-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--navy);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.12s;
+}
+.kpi-card:hover { border-color: var(--mutest); }
+.kpi-card .kpi-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: -0.005em;
+}
+.kpi-card .kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text);
+}
+/* 성격은 상단 바 색으로 — 숫자 자체는 본문색을 유지해 읽기 쉽게. */
+.kpi-card.kpi-danger  { border-top-color: var(--accent); }
+.kpi-card.kpi-warn    { border-top-color: var(--warning); }
+.kpi-card.kpi-success { border-top-color: var(--success); }
+/* 사용자 관리 KPI 에서 쓰는 작은 단위(명/원) + 보조 설명 한 줄. */
+.kpi-card .kpi-unit {
+  font-size: 12px; font-weight: 500; color: var(--muted);
+  margin-left: 3px; letter-spacing: 0;
+}
+.kpi-card .kpi-sub {
+  font-size: 11px; color: var(--muted);
+}
+
+/* ---------- 사용자 관리 — 역할 분포 / 아바타 / 권한 카드 ---------- */
+.role-dist {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin: 8px 0 14px;
+}
+.role-dist-lbl { color: var(--muted); margin-right: 4px; }
+.role-dot {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; vertical-align: middle;
+}
+.role-dot-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px;
+}
+.role-dot-chip b { font-weight: 600; color: var(--text); }
+
+.user-cell { display: flex; align-items: center; gap: 10px; }
+.user-cell-name { font-size: 13px; }
+.user-cell-sub  { font-size: 11.5px; color: var(--muted); }
+.avatar-circle {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: inline-grid; place-items: center;
+  font-weight: 700; font-size: 12.5px;
+  flex: 0 0 auto;
+}
+
+/* 역할 & 권한 — 하단 6장(우리 시스템은 3장) 카드 그리드 */
+.perm-section { margin-top: 24px; }
+.perm-section-head { margin-bottom: 10px; }
+.perm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.perm-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.perm-card-h {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 6px;
+}
+.perm-card-title { font-weight: 600; font-size: 13.5px; }
+.perm-card-desc { font-size: 12px; color: var(--text-2); line-height: 1.55; }
+
+/* users 표 — 좁은 컬럼은 폭 작게, 사용자/부서 셀은 wrap 허용 */
+.list-table.users-table .user-cell-name b { color: var(--text); }
+.list-table.users-table th,
+.list-table.users-table td { vertical-align: middle; }
+
+/* ---------- 컬럼 리사이저 — 엑셀 식 헤더 경계 드래그 ----------
+   JS 가 list-table/rpt-table 의 thead th 우측 가장자리에 .col-resizer 를
+   덧붙이고 mousedown → drag 로 폭을 바꾼다. 헤더 셀의 width 만 바꿔도
+   table-layout:fixed 면 모든 행이 따라온다. 폭은 localStorage 에 페이지·
+   컬럼별로 저장되어 다음 방문 시 복원. 더블 클릭은 그 컬럼 폭 초기화. */
+.resizable-table thead th { position: relative; }
+.col-resizer {
+  position: absolute;
+  top: 0; right: 0;
+  width: 6px; height: 100%;
+  cursor: col-resize;
+  user-select: none;
+  z-index: 3;
+}
+.col-resizer:hover {
+  background: var(--accent);
+  opacity: 0.35;
+}
+.col-resizer.is-dragging {
+  background: var(--accent);
+  opacity: 0.55;
+}
+/* 드래그 중에는 페이지 전체에서 col-resize 커서 유지 + 텍스트 선택 차단. */
+body.is-col-resizing { cursor: col-resize !important; user-select: none; }
+
+/* 품목 마스터 — 현재고 컬럼의 신호등 닷. */
+.stock-dot { font-size: 9px; vertical-align: middle; margin-right: 3px; }
+.stock-dot-ok   { color: var(--success); }
+.stock-dot-warn { color: var(--warning); }
+.stock-dot-low  { color: var(--danger); }
+
+/* 권한 체크 칸 — 사용자 수정 창 (2026-11-19) */
+.perm-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; }
+.perm-checks .perm-check { display: flex; flex-direction: row; gap: 8px; align-items: flex-start; font-size: 13px; }
+.perm-check input { margin-top: 3px; flex: none; }
+.perm-check-desc { color: var(--muted); font-size: 12px; }
+.perm-table th { white-space: nowrap; }
+/* 전역 'td input {width:100%}'·'input {min-height:30px}' 가 체크 칸을 길쭉하게 늘림 — 체크 칸은 제 크기로 */
+.perm-table input[type="checkbox"], .perm-check input[type="checkbox"] {
+  width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: var(--accent); cursor: pointer; color-scheme: light;
+}
+:root[data-theme="dark"] .perm-table input[type="checkbox"], :root[data-theme="dark"] .perm-check input[type="checkbox"] { color-scheme: dark; }

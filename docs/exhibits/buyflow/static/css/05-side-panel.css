@@ -1,0 +1,58 @@
+/* 05-side-panel.css — 우측 슬라이드 패널·단가 sparkline
+   style.css 분할본 (원본 697-752행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 사이드 패널 (우측 슬라이드) ---------- */
+dialog.side-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  width: 480px;
+  max-width: 90vw;
+  height: 100vh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: -16px 0 48px rgba(0,0,0,0.18);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform .25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+dialog.side-panel.is-in { transform: translateX(0); }
+.side-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card-2);
+  flex: 0 0 auto;
+}
+.side-panel-title { font-weight: 600; font-size: 14px; }
+.side-panel-close {
+  background: transparent;
+  border: 0;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 2px 8px;
+}
+.side-panel-close:hover { color: var(--text); }
+.side-panel-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+}
+
+/* ---------- 단가 추이 sparkline ---------- */
+.price-sparkline {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--navy);
+  opacity: 0.85;
+}
+.price-hint .price-hint-text { vertical-align: middle; }

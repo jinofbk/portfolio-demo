@@ -1,0 +1,393 @@
+/* 16-filters.css — 검색칩·필터 바·segmented·pill
+   style.css 분할본 (원본 2558-2899행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ============================================================
+   V1 — 추가 컴포넌트 (Claude Design 핸드오프)
+   filter bar, segmented, pill 변형, action bar, low list,
+   chart, 입출고 라벨, 프로젝트 태그, 거래처 카드, 미니 차트
+   ============================================================ */
+
+/* ---------- 검색 + 단축키 칩 (topbar/filter) ----------
+   검색창 / 필터 칩 / 기간 칩 / 정렬 셀렉터 모두 같은 높이·폰트로 맞춘다. */
+.search-box {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 260px;
+}
+.search-box span { flex: 0 0 auto; }
+.search-box input { border: 0; background: transparent; outline: 0; font-size: 13px; color: var(--text); flex: 1; }
+.search-box input::placeholder { color: var(--muted); }
+kbd, .kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+/* ---------- 필터 바 ---------- */
+.filter-row {
+  display: flex; gap: 10px; align-items: center;
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+/* 필터 바 안의 조작 요소는 모두 같은 높이(30px). 예전엔 칸마다 padding 이
+   달랐고, 특히 기간 칸은 안쪽 date input 이 전역 min-height(30px)를 받아
+   44px 까지 커져 줄이 울퉁불퉁했다. */
+.filter-row > .search-box,
+.filter-row > .filter-input-cell,
+.filter-row > .chip-date,
+.filter-row .sort-select,
+.filter-row .preset-select,
+.filter-row .preset-wrap .btn { min-height: 30px; }
+/* 복합 칸(통합검색·기간) 안쪽 input 은 전역 min-height 를 풀어야
+   바깥 칸이 그만큼 커지지 않는다. */
+.filter-row .search-box input,
+.filter-row .chip-date input { min-height: 0; height: 26px; }
+/* 프리셋 묶음(select + 저장 + ✕) — 규칙이 없어 간격이 제각각이었다. */
+.preset-wrap { display: inline-flex; align-items: center; gap: 4px; }
+/* 필터 초기화 — 조건이 하나라도 걸려 있을 때만 진하게 보인다. */
+.filter-reset { min-height: 30px; padding: 0 10px; font-size: 11.5px; }
+.filter-reset:disabled { opacity: 0.45; cursor: default; }
+.preset-wrap .btn { padding: 0 9px; font-size: 11.5px; }
+.filter-row.is-collapsed { display: none; }
+.filter-hint {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  padding: 4px 2px;
+}
+.filter-hint:hover { color: var(--text); }
+.filter-chip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+  display: inline-flex; align-items: center; gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
+  line-height: 1.2;
+}
+.filter-chip:hover { background: var(--card-2); color: var(--text); }
+.filter-chip.is-on {
+  background: var(--blue-2);
+  color: var(--blue);
+  border-color: color-mix(in oklch, var(--blue), transparent 60%);
+}
+.filter-chip .chip-badge {
+  background: var(--blue);
+  color: var(--on-dark);
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 8px;
+  min-width: 14px;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* 검색 필터 — 직접 입력 + 추가된 칩 stack */
+.filter-input-cell {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0;
+  min-width: 220px;
+  min-height: 30px;
+  font-size: 12px;
+  gap: 0;   /* 라벨은 칸에 딱 붙는다. 칩 사이 간격은 .chip-stack 이 준다. */
+}
+/* 선택된 필터 값들이 쌓이는 자리 — 비어 있을 땐 자리를 차지하지 않는다.
+   칩이 늘어도 칸이 세로로 커지거나 줄바꿈되지 않게 한 줄로 두고 가로 스크롤.
+   (예전엔 wrap 이라 칩 3~4개부터 필터 바 전체 높이가 출렁였다.) */
+.filter-input-cell > .chip-stack {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 62%;
+  overflow-x: auto;
+  scrollbar-width: none;   /* 좁은 칸이라 막대는 숨기고 드래그·휠로만 */
+}
+.filter-input-cell > .chip-stack::-webkit-scrollbar { display: none; }
+.filter-input-cell > .chip-stack > * { flex: 0 0 auto; }
+.filter-input-cell > .chip-stack:not(:empty) { padding-left: 6px; }
+.filter-input-cell:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in oklch, var(--accent), transparent 75%);
+}
+.filter-input-cell > .chip-stack {
+  display: inline-flex; flex-wrap: wrap; gap: 4px;
+}
+.filter-input-cell > input {
+  /* 칸 자체가 28px 이므로 전역 input 의 min-height(30px) 를 여기선 풀어 준다. */
+  border: 0; outline: 0; padding: 0 8px;
+  min-height: 0; height: 28px;
+  flex: 1; min-width: 80px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--text);
+}
+.filter-input-cell > input:focus { box-shadow: none; }
+.filter-input-cell .filter-input-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 500;
+  flex: 0 0 auto;
+  /* 시안: 라벨은 칸 안의 채워진 구역 — card-2 바탕 + 우측 경계선. */
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  background: var(--card-2);
+  border-right: 1px solid var(--border-2);
+  /* 칸에 overflow:hidden 을 걸면 두 줄로 넘친 칩이 잘리므로,
+     라벨 왼쪽 모서리는 여기서 직접 둥글린다. */
+  border-radius: 5px 0 0 5px;
+}
+
+.filter-chip-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--blue-2);
+  color: var(--blue);
+  border: 1px solid color-mix(in oklch, var(--blue), transparent 65%);
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.filter-chip-tag .chip-remove {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 4px;
+  color: var(--blue);
+  border-radius: 50%;
+}
+.filter-chip-tag .chip-remove:hover { color: var(--danger); background: rgba(0,0,0,0.05); }
+
+/* 후보 다중 매칭 시 띄우는 선택 모달 — 가로 폭 작게 */
+dialog.filter-choice-modal[open] {
+  width: 420px;
+  max-width: 90vw;
+  height: auto;
+  max-height: 60vh;
+  resize: none;
+}
+.filter-choice-list {
+  padding: 4px 0;
+  overflow-y: auto;
+}
+.filter-choice-list .ac-item {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* Chip + dropdown menu */
+.chip-dropdown { position: relative; }
+.chip-menu {
+  position: absolute; top: calc(100% + 4px); left: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(20,21,28,0.12);
+  min-width: 240px;
+  z-index: 30;
+  display: none;
+  overflow: hidden;
+}
+.chip-dropdown.is-open .chip-menu { display: block; }
+.chip-menu-search {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-2);
+  background: var(--card-2);
+}
+.chip-menu-search input {
+  flex: 1; border: 0; background: transparent; outline: 0;
+  font-size: 12.5px; color: var(--text);
+}
+.chip-menu-list {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.chip-menu-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.chip-menu-item:hover { background: var(--card-2); }
+.chip-menu-item input[type="checkbox"] {
+  margin: 0;
+  width: 14px; height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.chip-menu-item .item-sub {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.chip-menu-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-2);
+  background: var(--card-2);
+  font-size: 11px;
+  color: var(--muted);
+}
+.chip-menu-foot button {
+  background: none; border: 0;
+  color: var(--blue);
+  font-size: 11px;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+}
+.chip-menu-foot button:hover { text-decoration: underline; }
+.chip-menu-empty {
+  padding: 14px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Date range chip — input 2개 한 묶음 (검색창과 같은 높이) */
+.chip-date {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.chip-date input[type="date"] {
+  border: 0; padding: 0;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-2);
+  background: transparent;
+  outline: 0;
+  line-height: 1.2;
+}
+.chip-date input[type="date"]:focus { outline: 0; }
+.chip-date .chip-date-sep { color: var(--muted); }
+
+/* 정렬 셀렉터 (sort dropdown — segmented 느낌) */
+.sort-select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 26px 0 10px;
+  font-size: 12px;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.sort-info {
+  color: var(--muted);
+  font-size: 13px;
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-left: auto;
+}
+.sort-info b { color: var(--text); font-weight: 500; }
+
+/* ---------- Segmented control (작은 토글) ---------- */
+.seg {
+  display: inline-flex;
+  background: var(--card-2);
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+.seg button, .seg a {
+  border: 0; background: transparent;
+  font-size: 11.5px; color: var(--text-2);
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.seg button.is-active, .seg a.is-active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* ---------- Pill 변형 (상태 표시 일반) ---------- */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px; font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;   /* '미매칭' 등이 좁은 칸에서 두 줄로 꺾이지 않게 */
+}
+.pill::before {
+  content: ''; width: 5px; height: 5px;
+  border-radius: 50%;
+}
+.pill-success { color: var(--success); background: color-mix(in oklch, var(--success), transparent 88%); }
+.pill-success::before { background: var(--success); }
+.pill-warning { color: var(--warning); background: color-mix(in oklch, var(--warning), transparent 86%); }
+.pill-warning::before { background: var(--warning); }
+.pill-info { color: var(--info); background: color-mix(in oklch, var(--info), transparent 88%); }
+.pill-info::before { background: var(--info); }
+.pill-primary { color: var(--accent); background: var(--accent-2); }
+.pill-primary::before { background: var(--accent); }
+.pill-danger { color: var(--danger); background: color-mix(in oklch, var(--danger), transparent 88%); }
+.pill-danger::before { background: var(--danger); }
+.pill-neutral { color: var(--text-2); background: var(--card-2); border: 1px solid var(--border); }
+/* 부분 입고 같은 '주의/진행' 톤 — 주황. */
+.pill-orange { color: var(--orange); background: var(--orange-2); }
+.pill-orange::before { background: var(--orange); }
+
+/* 발주서 목록 — 거래처/프로젝트 셀의 보조 정보. 이전엔 block 으로 두 줄이
+   되어 행 높이가 컸음. 이제 inline 으로 같은 줄 옆에 회색 작게(구매서 행
+   높이와 일치). */
+.orders-table .cell-sub  {
+  font-size: 11.5px; color: var(--muted);
+  display: inline; margin-left: 2px;
+}
+.orders-table .cell-unit { font-size: 11px; color: var(--muted); margin-left: 3px; }
+.orders-table .col-status { text-align: left; }

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}프로젝트 · buyflow{% endblock %}
+{% block content %}
+{# 상태별 컬러 — pill 변종으로 매핑. #}
+{% set status_pill = {
+  '진행중': 'pill-info', '마감 임박': 'pill-warning',
+  '완료': 'pill-neutral', '보류': 'pill-neutral'
+} %}
+
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">마스터<span class="crumb-sep">›</span><span>프로젝트</span></div>
+    <h1>프로젝트 <span class="tag-count">{{ projects | length }}</span></h1>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="filter-hint"><span class="i i-search"></span> 검색 <span class="kbd">F3</span></button>
+    <a href="/projects/new" class="btn modal-link">+ 프로젝트 생성</a>
+  </div>
+</div>
+
+{# F3 검색 바 — 카드 그리드용 텍스트 검색 (프로젝트명·코드·담당·설명 등 카드 전체). #}
+<div class="filter-row">
+  <div class="search-box">
+    <span class="i i-search"></span>
+    <input type="text" placeholder="프로젝트명·코드·담당자 검색…  (ESC 닫기)">
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="kpi-label">진행 프로젝트</div>
+    <div class="kpi-value">{{ stats.active }}<span class="kpi-unit">개</span></div>
+    <div class="kpi-sub tone-success">활성</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">누적 발주액</div>
+    <div class="kpi-value">₩{{ stats.total_spent | manwon }}</div>
+    <div class="kpi-sub">전체 집행</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">평균 예산 집행률</div>
+    <div class="kpi-value">{{ stats.avg_budget_pct }}<span class="kpi-unit">%</span></div>
+    <div class="kpi-sub">예산 설정된 프로젝트 기준</div>
+  </div>
+  <div class="kpi-card {% if stats.soon_due > 0 %}kpi-warn{% endif %}">
+    <div class="kpi-label">마감 임박</div>
+    <div class="kpi-value">{{ stats.soon_due }}<span class="kpi-unit">개</span></div>
+    <div class="kpi-sub">납기 30일 이내</div>
+  </div>
+</div>
+
+{% if projects %}
+{# 줄 목록 (2026-12-11, 사용자: "카드형으로 하니 너무 정신없음") — 한 프로젝트 = 한 줄. 검색(F3)은 list-table 줄을 거른다. #}
+{% set has_budget = projects | selectattr('budget') | list | length > 0 %}
+{% set ph_projects = phone_cut(request, projects) %}
+<div class="list-card">
+<table class="list-table prj-table ph-cards one-line">
+  <thead>
+    <tr>
+      <th style="width: 104px">코드</th>
+      <th>프로젝트</th>
+      <th style="width: 18%">발주처</th>
+      <th style="width: 84px">상태</th>
+      <th class="num" style="width: 76px">발주</th>
+      <th class="num" style="width: 76px">품목</th>
+      <th style="width: 150px">입고 완료</th>
+      {% if has_budget %}<th class="num" style="width: 90px">예산 집행</th>{% endif %}
+      <th style="width: 104px">최근 발주</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in ph_projects %}
+    {% set st = p.status or '진행중' %}
+    {% set lines = p.line_count or 0 %}
+    {% set done = p.done_count or 0 %}
+    <tr>
+      <td class="ph-hide"><span class="mono">{{ p.code }}</span></td>
+      <td class="p-name" title="{{ p.name or p.code }}{% if p.description %} · {{ p.description }}{% endif %}"><a href="/projects/{{ p.code }}" class="row-link">{{ p.name or p.code }}</a>{% if p.description %} <span class="cell-sub">{{ p.description }}</span>{% endif %}</td>
+      <td class="p-client" title="{{ p.client_name or '' }}">{{ p.client_name or '' }}</td>
+      <td class="p-st"><span class="pill {{ status_pill.get(st, 'pill-neutral') }}">{{ st }}</span></td>
+      <td class="num ph-hide">{% if p.order_count %}{{ p.order_count }}<span class="cell-sub">건</span>{% endif %}</td>
+      <td class="num ph-hide">{% if lines %}{{ lines }}{% endif %}</td>
+      <td class="p-done">{% if lines %}<div class="prj-done"><div class="prj-done-bar"><i style="width:{{ (done * 100 / lines) | round(0) | int }}%"></i></div><span class="mono">{{ done }}/{{ lines }}</span></div>{% endif %}</td>
+      {% if has_budget %}<td class="num ph-hide">{% if p.budget %}{{ ((p.spent_amount or 0) * 100 / p.budget) | int }}%{% endif %}</td>{% endif %}
+      <td class="ph-hide"><span class="mono">{{ (p.last_order_date or '') | replace('-', '/') }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if ph_projects | length < projects | length %}
+<p class="card-sub">최근 {{ ph_projects | length }}건만 표시 · 검색도 이 안에서만 됨 · <a href="?{{ request.query_params }}&full=1">전체 {{ projects | length }}건 불러오기</a></p>
+{% endif %}
+
+{% else %}
+<p class="empty">등록된 프로젝트가 없습니다. <a href="/projects/new">첫 프로젝트를 등록하세요.</a></p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name or project.code }} · buyflow{% endblock %}
+{% block content %}
+{% macro md(d) %}{{ d[5:] | replace('-', '/') }}{% endmacro %}
+<div class="list-page project-view">
+
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs"><a href="/projects">프로젝트</a><span class="crumb-sep">›</span><span class="mono">{{ project.code }}</span></div>
+    <h1>{{ project.name or project.code }}</h1>
+    <div class="card-sub">{% if project.client_name %}{{ project.client_name }} · {% endif %}<span class="mono">{{ project.code }}</span>{% if project.status %} · {{ project.status }}{% endif %}</div>
+  </div>
+  <div class="page-actions">
+    <a href="/plans/{{ project.code }}" class="btn ghost">물량 관리</a>
+    <a href="/projects/{{ project.code }}/edit" class="btn ghost modal-link">사업 정보 수정</a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="section-head">
+    <h2>물량 <span class="tag-count">{{ rows | length }}</span></h2>
+    {% if rows %}<span class="card-sub">입고 {{ done }} · 발주 {{ going }} · 남은 것 {{ left }}</span>{% endif %}
+  </div>
+  {% if rows %}
+  {# 상태로 거르기 — 폰에서 46줄을 스크롤하며 필 색으로 미발주를 골라내야 했다 (2026-11-07) #}
+  <div class="seg-control pv-filter" style="margin-bottom:10px">
+    <a href="#" data-pv="" class="is-active">전체</a><a href="#" data-pv="left">남은 것 {{ left }}</a><a href="#" data-pv="발주">발주 {{ going }}</a><a href="#" data-pv="입고">입고 {{ done }}</a>
+  </div>
+  {# 시안 3a (2026-12-11): 숫자를 칸으로 나눠 세로로 줄 맞춤. 남음 = 아직 안 들어온 양
+     (부분입고면 발주-입고, 발주만 했으면 발주량, 발주 전이면 필요량, 입고·재고 사용은 0). #}
+  <table class="list-table pv-table ph-cards ph-auto">
+    <thead>
+      <tr>
+        <th style="width: 110px">구분</th>
+        <th>품명 · 규격</th>
+        <th style="width: 22%">거래처 · 발주서</th>
+        <th class="c" style="width: 56px">단위</th>
+        <th class="num" style="width: 76px">필요</th>
+        <th class="num" style="width: 76px">발주</th>
+        <th class="num" style="width: 76px">입고</th>
+        <th class="num" style="width: 76px">남음</th>
+        <th style="width: 92px">상태</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+    {% if r.remaining is not none %}{% set remain = r.remaining %}
+    {% elif r.label in ('입고', '재고 사용') %}{% set remain = 0 %}
+    {% elif r.linked_qty is none %}{% set remain = r.need %}
+    {% else %}{% set remain = r.linked_qty - (r.received or 0) %}{% endif %}
+    <tr class="pv-row" data-label="{{ r.label }}">
+      <td class="pv-gu">{{ r.gu }}</td>
+      <td class="c-head">
+        <b>{{ r.name }}</b>{% if r.spec %} <span class="cell-sub">{{ r.spec }}</span>{% endif %}
+        {% if r.members | length > 1 %}
+        <div class="cell-sub">나눠 쓰는 곳: {% for m in r.members %}{{ m.gu or m.item_name }} {{ m.spec or '' }} {{ (m.qty or 0) | comma }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+        {% endif %}
+        {% if r.receipts %}
+        <div class="pv-receipts">{% for x in r.receipts %}<span><span class="mono">{{ md(x.date) }}</span> <b>{{ x.qty | comma }}</b></span>{% endfor %}</div>
+        {% endif %}
+      </td>
+      <td>{{ r.vendor }}{%- for lk in r.docs | unique(attribute='order_id') %} <a href="/orders/{{ lk.order_id }}" class="mono pv-doc">{{ lk.doc_no }}</a>{% endfor -%}</td>
+      <td class="c ph-hide">{{ r.unit }}</td>
+      <td class="num pv-n">{{ r.need | comma }}<span class="pv-unit-ph"> {{ r.unit }}</span></td>
+      <td class="num pv-n{% if r.linked_qty is none %} pv-zero{% endif %}">{% if r.linked_qty is none %}-{% else %}{{ r.linked_qty | comma }}{% endif %}{% if r.short %}<div class="pv-left">부족 {{ r.short | comma }}</div>{% endif %}</td>
+      {# 발주 연결 없이 사람이 입고로 확정한 줄은 입고 수량을 모름 → '-' (0 이면 상태와 어긋나 보임) #}
+      <td class="num pv-n{% if not r.received %} pv-zero{% endif %}">{% if r.linked_qty is none and not r.received %}-{% else %}{{ (r.received or 0) | comma }}{% endif %}</td>
+      <td class="num pv-n {{ 'pv-left' if remain else 'pv-zero' }}">{{ remain | comma }}</td>
+      <td><span class="pill {{ {'입고': 'pill-success', '부분입고': 'pill-orange', '발주': 'pill-info'}.get(r.label, 'pill-neutral') }}">{{ r.label }}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">물량 줄이 없습니다. <a href="/plans/{{ project.code }}">물량 관리</a>에서 넣을 수 있습니다.</p>
+  {% endif %}
+</section>
+
+{# target="_self": 모달로 가로채지 않고 상세 화면으로 바로 이동 (11-modal.js). row-link 는 폰에서 카드 전체를 링크로 만든다. #}
+<section class="card">
+  <div class="section-head"><h2>발주서 <span class="tag-count">{{ orders | length }}</span></h2></div>
+  {% if orders %}
+  {% set es_label = order_status_label %}
+  {% set es_pill = order_status_pill %}
+  <table class="list-table list-auto ph-cards">
+    <thead><tr><th>발주번호</th><th>거래처</th><th>품목</th><th class="num">금액</th><th>납기</th><th>상태</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td class="c-doc"><a href="/orders/{{ o.id }}" class="row-link mono" target="_self">{{ o.doc_no }}</a></td>
+        <td class="c-vendor">{{ o.first_vendor or o.vendors or '' }}</td>
+        <td class="c-item">{{ o.first_item or '' }}
+          {% if o.receipts %}<div class="pv-receipts">{% for x in o.receipts %}<span>{% if o.many_items %}{{ x.item }} {% endif %}<span class="mono">{{ md(x.date) }}</span> <b>{{ x.qty | comma }}</b></span>{% endfor %}</div>{% endif %}
+        </td>
+        <td class="num c-amount">{{ (o.grand_total or o.total_amount or 0) | comma }}</td>
+        <td class="c-due mono">{{ o.due_date or '' }}</td>
+        <td class="col-status"><span class="pill {{ es_pill.get(o.effective_status, 'pill-neutral') }}">{{ es_label.get(o.effective_status, o.effective_status) }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">연결된 발주서가 없습니다.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="section-head"><h2>구매서 <span class="tag-count">{{ purchases | length }}</span></h2></div>
+  {% if purchases %}
+  <table class="list-table list-auto ph-cards">
+    <thead><tr><th>구매번호</th><th>거래처</th><th>품목</th><th class="num">금액</th><th>상태</th></tr></thead>
+    <tbody>
+      {% for p in purchases %}
+      <tr>
+        <td class="c-doc"><a href="/purchases/{{ p.id }}" class="row-link mono" target="_self">{{ p.doc_no }}</a></td>
+        <td class="c-vendor">{{ p.vendors or '' }}</td>
+        <td class="c-item">{{ p.first_item or '' }}</td>
+        <td class="num c-amount">{{ (p.grand_total or p.total_amount or 0) | comma }}</td>
+        <td class="col-status"><span class="pill pill-neutral">{{ p.status or '입고대기' }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">연결된 구매서가 없습니다.</p>
+  {% endif %}
+</section>
+
+</div>
+<script>
+(() => {
+  // 물량 상태 칩 — left = 입고·발주·부분입고·재고 사용이 아닌 것(project_view.py 의 left 와 같은 정의)
+  const bar = document.querySelector('.pv-filter'); if (!bar) return;
+  const rows = [...document.querySelectorAll('.pv-row')];
+  const show = (k) => { for (const r of rows) { const l = r.dataset.label;
+    r.hidden = k === 'left' ? ['입고', '발주', '부분입고', '재고 사용'].includes(l) : k === '발주' ? !['발주', '부분입고'].includes(l) : k ? l !== k : false; } };
+  bar.addEventListener('click', (e) => { const a = e.target.closest('a[data-pv]'); if (!a) return; e.preventDefault();
+    bar.querySelectorAll('a').forEach((x) => x.classList.toggle('is-active', x === a)); show(a.dataset.pv); });
+})();
+</script>
+{% endblock %}

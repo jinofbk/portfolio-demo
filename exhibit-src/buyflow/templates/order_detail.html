@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}발주서 {{ order.header.doc_no }} · buyflow{% endblock %}
+{% block content %}
+{% set total = order.lines | sum(attribute='amount') %}
+{% set vat_mode = order.header.vat_mode or 'exclusive' %}
+{% if vat_mode == 'inclusive' %}
+  {% set grand = total | int %}
+  {% set supply = (total / 1.1) | round(0) | int %}
+  {% set vat = grand - supply %}
+{% else %}
+  {% set supply = total | int %}
+  {% set vat = (total * 0.1) | round(0) | int %}
+  {% set grand = supply + vat %}
+{% endif %}
+<div class="page-head">
+  <h1>발주서 {{ order.header.doc_no }}</h1>
+  <div class="actions">
+    {# 시안 2a (2026-12-11): 빨간 버튼은 '수정' 하나, 나머지는 흰 버튼, 삭제는 오른쪽 끝에 떨어뜨린 흰 바탕 빨간 글씨 #}
+    <a href="/orders/{{ order.header.id }}/edit" class="btn">수정</a>
+    {# 인쇄 미리보기(서식 반영) — PDF 파일은 미리보기의 [인쇄] → 'PDF로 저장'. #}
+    <a href="/orders/{{ order.header.id }}/print-view" class="btn ghost ph-keep modal-link"
+       title="인쇄 미리보기 — 인쇄·PDF 저장·서식 편집">
+      인쇄
+    </a>
+    <a href="/purchases/new?from_order={{ order.header.id }}" class="btn ghost"
+       onclick="if (window.top !== window) { window.top.location = this.href; return false; }">
+      구매서 만들기
+    </a>
+    <a href="/inbound/new?from_order={{ order.header.id }}" class="btn ghost"
+       onclick="if (window.top !== window) { window.top.location = this.href; return false; }">
+      입고 만들기
+    </a>
+    <form method="post" action="/orders/{{ order.header.id }}/delete" class="act-far"
+          data-confirm="이 발주서를 삭제할까요? 지운 뒤에도 ‘지운 전표’ 화면에서 되살릴 수 있습니다." data-confirm-danger="삭제"
+          style="display:inline">
+      <button type="submit" class="btn danger-ghost">삭제</button>
+    </form>
+  </div>
+</div>
+
+{# 프로세스 스텝퍼 — 6+1 단계. 의존성 강제 X, 각 단계 독립.
+   견적은 클릭으로 토글, 나머지는 데이터로 자동 추론. #}
+{% if process and process.steps %}
+<section class="card process-stepper-card">
+  <div class="process-stepper">
+    {% for s in process.steps %}
+    {% set cls = 'is-done' if s.done else ('is-partial' if s.partial else '') %}
+    {% if s.bonus %}{% set cls = cls + ' is-bonus' %}{% endif %}
+    {% if s.manual %}
+    <button type="button" class="step {{ cls }}"
+            data-id="{{ order.header.id }}" data-step="{{ s.key }}"
+            title="{{ s.label }} — 클릭하면 {{ '해제' if s.done else '표시' }}{% if s.at %} ({{ s.at[:16] | replace('T', ' ') }}){% endif %}">
+      <span class="step-icon">{% if s.done %}✓{% else %}○{% endif %}</span>
+      <span class="step-label">{{ s.label }}</span>
+      {% if s.at %}<span class="step-at mono">{{ s.at[:10] }}</span>{% endif %}
+    </button>
+    {% else %}
+    <div class="step {{ cls }}"
+         title="{{ s.label }}{% if s.at %} · {{ s.at[:16] | replace('T', ' ') }}{% endif %}{% if s.pct is defined and s.partial %} · {{ s.pct }}%{% endif %}">
+      <span class="step-icon">
+        {% if s.done %}✓{% elif s.partial %}◐{% else %}○{% endif %}
+      </span>
+      <span class="step-label">{{ s.label }}</span>
+      {% if s.partial and s.pct is defined %}
+      <span class="step-at mono">{{ s.pct }}%</span>
+      {% elif s.at %}
+      <span class="step-at mono">{{ s.at[:10] }}</span>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if not loop.last %}<span class="step-sep">›</span>{% endif %}
+    {% endfor %}
+  </div>
+</section>
+<script>
+  // 견적 단계 토글 — 클릭 즉시 서버에 POST, 응답 받아 UI 갱신.
+  document.querySelectorAll('.process-stepper .step[data-step="quoted"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/orders/${btn.dataset.id}/quoted/toggle`, { method: 'POST' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const isOn = (await r.text()).trim() === '1';
+        btn.classList.toggle('is-done', isOn);
+        btn.querySelector('.step-icon').textContent = isOn ? '✓' : '○';
+      } catch (e) {
+        notify('견적 토글 실패: ' + e);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+{% endif %}
+
+<section class="card">
+  <h2>발주 정보</h2>
+  {% set vendors = order.lines | map(attribute='vendor_name') | select | unique | list %}
+  <div class="kv-table">
+    <div class="k">발주번호</div><div class="v mono">{{ order.header.doc_no or '-' }}{{ order.header.order_date | date_note(order.header.doc_no) }}</div>
+    <div class="k">납기일자</div><div class="v mono">{{ order.header.due_date or '-' }}</div>
+    <div class="k">프로젝트</div><div class="v">{% if order.header.project_code %}<a href="/projects/{{ order.header.project_code }}" class="mono">{{ order.header.project_code }}</a> {% endif %}{{ order.header.project_name or ('-' if not order.header.project_code else '') }}</div>
+    <div class="k">담당자</div><div class="v">{{ order.header.manager_name or '-' }}</div>
+    <div class="k">거래처</div><div class="v">{{ vendors | join(', ') or '-' }}</div>
+    <div class="k">부가세</div><div class="v">{% if vat_mode == 'inclusive' %}포함 (합계 금액으로 입력){% else %}별도 (공급가액으로 입력){% endif %}</div>
+    {% if order.header.note %}<div class="k">비고</div><div class="v wide">{{ order.header.note }}</div>{% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>품목</h2>
+  {% if order.lines %}
+  <table class="ph-cards ph-auto">
+    <thead>
+      <tr>
+        <th>거래처</th>
+        <th>품목명</th>
+        <th>규격</th>
+        <th class="num">수량</th>
+        <th>입고 진행</th>
+        <th class="num">단가</th>
+        <th class="num">금액</th>
+        <th class="num">VAT</th>
+        <th>비고</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ln in order.lines %}
+      {% set info = inbound_summary.get(ln.id, {}) %}
+      <tr>
+        <td>{{ ln.vendor_name or '' }}</td>
+        <td class="c-head">{{ ln.item_name or '' }}</td>
+        <td>{{ ln.spec or '' }}</td>
+        <td class="num">{{ ln.qty | comma }}</td>
+        <td>
+          {% if info.fully_received %}
+            <span class="inspect-badge inspect-pass">완료 {{ info.inbound | comma }}</span>
+          {% elif info.inbound %}
+            <span class="inspect-badge inspect-return">
+              {{ info.inbound | comma }} / {{ info.ordered | comma }} (잔 {{ info.remaining | comma }})
+            </span>
+          {% else %}
+            <span class="line-hint">미입고</span>
+          {% endif %}
+        </td>
+        <td class="num">{{ ln.unit_price | comma }}</td>
+        <td class="num">{{ ln.amount | comma }}</td>
+        <td class="num">{{ (ln.vat_amount or 0) | comma }}</td>
+        <td>{{ ln.note or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="6" class="num"><b>{% if vat_mode == 'inclusive' %}VAT 포함 합{% else %}공급가 합{% endif %}</b></td>
+        <td class="num"><b>{{ total | comma }}</b></td>
+        <td class="num"><b>{{ vat | comma }}</b></td>
+        <td></td>
+      </tr>
+      <tr class="doc-grand-row">
+        <td colspan="6" class="num">총합계</td>
+        <td colspan="3" class="num"><b class="doc-grand">{{ grand | comma }}</b></td>
+      </tr>
+    </tfoot>
+  </table>
+  {# 폰은 표가 카드로 바뀌며 tfoot 이 숨으므로 합계 한 줄을 따로 #}
+  <div class="doc-grand-ph">공급가액 {{ supply | comma }} · 부가세 {{ vat | comma }}<span>총합계 <b class="doc-grand">{{ grand | comma }}</b></span></div>
+  {% else %}
+  <p class="empty">품목이 없습니다.</p>
+  {% endif %}
+</section>
+
+{# 진행 이력 — work-inbox 가 남긴 업무·통화 사실 (doc_events.py). 비고·메모와 별개, 추가만 됨 #}
+{% if events %}
+<section class="card">
+  <h2>진행 이력</h2>
+  <table class="ph-cards ph-auto">
+    <thead><tr><th>일시</th><th>구분</th><th>내용</th><th>업무</th></tr></thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td style="white-space:nowrap">{{ e.occurred_at }}</td>
+        <td style="white-space:nowrap">{{ e.label }}</td>
+        <td>{{ e.summary }}</td>
+        <td style="white-space:nowrap">{% if e.task_no %}#{{ e.task_no }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<a href="/" class="btn ghost">목록으로</a>
+{% endblock %}

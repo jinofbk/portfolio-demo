@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{% if vendor %}거래처 수정{% else %}거래처 등록{% endif %} · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% if vendor %}거래처 수정{% else %}거래처 등록{% endif %}</h1>
+</div>
+
+<form method="post"
+      action="{% if vendor %}/vendors/{{ vendor.id }}{% if embed %}?embed=1{% endif %}{% else %}/vendors{% if embed %}?embed=1{% endif %}{% endif %}">
+  <section class="card">
+    <div class="grid">
+      <label>거래처명 *
+        <input type="text" name="name" required
+               value="{% if vendor %}{{ vendor.name or '' }}{% endif %}">
+      </label>
+      <label>사업자등록번호
+        <input type="text" name="business_no"
+               value="{% if vendor %}{{ vendor.business_no or '' }}{% endif %}">
+      </label>
+      <label>담당자
+        <input type="text" name="contact_person"
+               value="{% if vendor %}{{ vendor.contact_person or '' }}{% endif %}">
+      </label>
+      <label>전화번호
+        <input type="tel" name="phone"
+               value="{% if vendor %}{{ vendor.phone or '' }}{% endif %}">
+      </label>
+      <label>팩스
+        <input type="text" name="fax"
+               value="{% if vendor %}{{ vendor.fax or '' }}{% endif %}">
+      </label>
+      <label>이메일
+        <input type="text" name="email"
+               value="{% if vendor %}{{ vendor.email or '' }}{% endif %}">
+      </label>
+      <label>카테고리
+        <input type="text" name="category" placeholder="예: 휠셋, 구동계"
+               value="{% if vendor %}{{ vendor.category or '' }}{% endif %}">
+      </label>
+    </div>
+    <label class="full">주소
+      <input type="text" name="address"
+             value="{% if vendor %}{{ vendor.address or '' }}{% endif %}">
+    </label>
+    <div class="row-2">
+      <label>결제 조건 (일수)
+        <input type="number" name="payment_terms_days" min="0" step="1"
+               placeholder="예: 30 (30일 후), 0 (현금)"
+               value="{% if vendor and vendor.payment_terms_days is not none %}{{ vendor.payment_terms_days }}{% endif %}">
+      </label>
+      <label>결제 조건 (라벨)
+        <input type="text" name="payment_terms_label"
+               placeholder="예: 익월 말, 30일, 현금"
+               value="{% if vendor %}{{ vendor.payment_terms_label or '' }}{% endif %}">
+      </label>
+    </div>
+    <p class="card-sub" style="margin-top:-6px">
+      일수가 있으면 구매서 작성 시 거래처를 고르면 <b>지급예정일 = 구매일자 + N일</b>로
+      자동 채워집니다. 라벨은 화면 표시용 (예: '익월 말').
+    </p>
+    <label class="full">비고
+      <input type="text" name="note"
+             value="{% if vendor %}{{ vendor.note or '' }}{% endif %}">
+    </label>
+  </section>
+
+  <div class="actions">
+    <button type="submit" class="btn">저장</button>
+    <a href="/vendors" class="btn ghost">취소</a>
+  </div>
+</form>
+{% endblock %}

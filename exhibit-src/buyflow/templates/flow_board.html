@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}흐름 · buyflow{% endblock %}
+{% block content %}
+<div class="flow-page">
+{# 사업별로 최근 발주가 어디까지 왔는지. 보기 전용 — 계산은 flow_board.py #}
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">업무<span class="crumb-sep">›</span><span>흐름</span></div>
+    <h1>흐름</h1>
+    <div class="card-sub">최근 {{ days }}일 발주 · 줄을 누르면 품목·진행 이력</div>
+  </div>
+  <form method="get" action="/flow" class="flow-search">
+    <input type="hidden" name="show" value="{{ show }}">
+    <input type="text" name="q" value="{{ q }}" placeholder="사업·거래처·품목·번호" aria-label="찾기">
+    <select name="days" onchange="this.form.submit()" aria-label="기간">
+      {% for d in (30, 60, 90, 180, 365) %}<option value="{{ d }}" {% if d == days %}selected{% endif %}>{{ d }}일</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn ghost">찾기</button>
+  </form>
+</div>
+
+{% set qs = '&q=' ~ (q | urlencode) ~ '&days=' ~ days %}
+<div class="status-tabs flow-tabs">
+  {% for key, label in (('todo', '챙길 것'), ('open', '입고 전'), ('late', '납기 지남'), ('all', '전체')) %}
+  <a href="/flow?show={{ key }}{{ qs }}" class="tab {% if show == key %}is-active{% endif %}">{{ label }} <span class="tab-count">{{ counts[key] }}</span></a>
+  {% endfor %}
+</div>
+<div class="flow-legend" aria-hidden="true">단계 <span class="flow-steps">{% for s in stages %}<span class="flow-dot{% if loop.index <= 2 %} done{% endif %}"></span>{% endfor %}</span> {{ stages | join(' · ') }}</div>
+
+{% macro row(o, with_project=false) %}
+<details id="o{{ o.id }}" class="flow-row{% if o.late %} is-late{% endif %}">
+  <summary>
+    <span class="flow-what">
+      <span class="flow-item">{{ o.item or '-' }}</span>
+      <span class="flow-vendor">{{ o.vendors or '-' }}{% if with_project %} · {{ o.project }}{% endif %}</span>
+    </span>
+    <span class="flow-steps" role="img" aria-label="{% for s, st in o.stages %}{{ s }} {{ {'done': '완료', 'partial': '일부'}.get(st, '전') }}{% if not loop.last %}, {% endif %}{% endfor %}">
+      {% for s, st in o.stages %}<span class="flow-dot {{ st }}"></span>{% endfor %}
+    </span>
+    <span class="flow-doc mono">{{ o.doc_no }}</span>
+    <span class="flow-meta mono">발주 {{ o.date[5:] | replace('-', '/') }}{% if o.due %} · 납기 <span class="{% if o.late %}flow-late{% endif %}">{{ o.due[5:] | replace('-', '/') }}{% if o.late %} 지남{% endif %}</span>{% elif o.eta and not o.received %} · <span class="flow-eta">예상 {{ o.eta[5:] | replace('-', '/') }}</span>{% endif %}</span>
+    <span class="flow-amt mono">{{ o.amount | manwon }}</span>
+    <span class="flow-tags">
+      {% for t in o.tasks %}<span class="pill pill-info">업무 #{{ t }}</span>{% endfor %}
+      {% if o.arrived %}<span class="flow-in">입고 확인 {{ o.arrived[5:] | replace('-', '/') }}</span>
+      {% elif not o.received and o.checked %}<span class="flow-quiet">아직 ({{ o.checked[5:] | replace('-', '/') }} 확인)</span>
+      {% elif o.overdue and not o.late %}<span class="flow-quiet">예상 지남</span>
+      {% elif not o.received and o.quiet >= 7 %}<span class="flow-quiet">소식 없음 {{ o.quiet }}일</span>{% endif %}
+    </span>
+  </summary>
+  <div class="flow-detail">
+    <div class="flow-stage-list">
+      {% for s, st in o.stages %}<span class="flow-stage {{ st }}"><span class="flow-dot {{ st }}"></span>{{ s }}</span>{% endfor %}
+    </div>
+    {# 입고 확인 버튼 — 기록은 진행 이력(doc_event)에 쌓임. 예상일 근거: 납기 또는 그 업체가 평소 걸린 날 #}
+    <form method="post" action="/flow/orders/{{ o.id }}/arrival" class="flow-arrival">
+      <input type="hidden" name="back" value="{{ back }}">
+      {% if o.arrived %}
+        <button type="submit" name="state" value="undo" class="btn ghost">입고 확인 취소</button>
+      {% elif not o.received %}
+        <label>받은 날 <input type="date" name="date" value="{{ today }}" max="{{ today }}" required aria-label="받은 날"></label>
+        <button type="submit" name="state" value="yes" class="btn">전량 입고</button>
+        <button type="submit" name="state" value="no" class="btn ghost">아직 안 옴</button>
+        {% if o.buy_ids %}
+        {# 창고 안 거치고 업체 → 현장. 입고 확인 + 같은 수량 출고라 창고 재고는 안 늘어남 #}
+        <button type="submit" formaction="/flow/orders/{{ o.id }}/direct" class="btn ghost"
+                title="업체가 현장으로 바로 보낸 것 — 입고 확인과 현장 출고를 한 번에 기록"
+                data-confirm="현장에 바로 도착한 것으로 기록할까요?
+
+입고 확인 + 같은 수량 현장 출고가 함께 들어가서 창고 재고는 늘지 않습니다.">현장 직송 도착</button>
+        {% endif %}
+        {% if o.eta %}<span class="card-sub">예상 {{ o.eta[5:] | replace('-', '/') }} ({{ o.eta_src }})</span>{% endif %}
+      {% endif %}
+    </form>
+    {% if not o.received and o.receipt_lines %}
+    <form method="post" action="/flow/orders/{{ o.id }}/arrival" class="flow-arrival flow-partial">
+      <input type="hidden" name="back" value="{{ back }}">
+      <input type="hidden" name="state" value="part">
+      <input type="hidden" name="request_id" value="{{ o.id }}:{{ receipt_token }}">
+      <label>품목 <select name="line_id" required aria-label="입고 품목">
+        <option value="">품목 선택</option>
+        {% for ln in o.receipt_lines %}
+        <option value="{{ ln.id }}" {% if ln.remaining <= 0 %}disabled{% endif %}>{{ ln.item_name }} {{ ln.spec }} · 입고 {{ '%g' | format(ln.inbound) }}/{{ '%g' | format(ln.qty) }} · 잔량 {{ '%g' | format(ln.remaining) }}</option>
+        {% endfor %}
+      </select></label>
+      <label>받은 날 <input type="date" name="date" value="{{ today }}" max="{{ today }}" required aria-label="분할 입고일"></label>
+      <label>이번 수량 <input type="number" name="qty" min="0.000001" step="any" required inputmode="decimal" aria-label="이번에 받은 수량"></label>
+      <button type="submit" class="btn ghost">수량 입고</button>
+    </form>
+    {% endif %}
+    {% for t in o.tasks %}
+    <form method="post" action="/flow/tasks/link" class="flow-arrival">
+      <input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="task" value="{{ t }}">
+      <input type="hidden" name="order_id" value="{{ o.id }}"><input type="hidden" name="unlink" value="1">
+      <span class="pill pill-info">업무 #{{ t }}</span>
+      <button type="submit" class="btn ghost" data-confirm="업무 #{{ t }} 과 이 발주서 연결을 끊을까요?" data-confirm-danger="끊기">연결 끊기</button>
+    </form>
+    {% endfor %}
+    {% if o.lines %}
+    <table class="list-table list-auto flow-lines">
+      <tbody>
+        {% for ln in o.lines %}
+        <tr><td>{{ ln.item_name }}{% if ln.spec %}<div class="flow-spec">{{ ln.spec }}</div>{% endif %}</td>
+            <td class="mono num">× {{ '%g' | format(ln.qty or 0) }}</td><td class="mono num">{{ '{:,.0f}'.format(ln.amount or 0) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if o.events %}
+    <table class="list-table list-auto">
+      <tbody>
+        {% for e in o.events %}
+        <tr><td class="mono" style="white-space:nowrap">{{ e.occurred_at }}</td><td style="white-space:nowrap">{{ e.label }}</td>
+            <td>{{ e.summary }}</td><td class="mono">{% if e.task_no %}#{{ e.task_no }}{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card-sub">진행 이력 없음 (업무와 연결되면 업무 등록·통화·완료가 여기 쌓입니다)</div>
+    {% endif %}
+    <a class="btn flow-open" href="/orders/{{ o.id }}">발주서 {{ o.doc_no }} 열기</a>
+  </div>
+</details>
+{% endmacro %}
+
+{% if show == 'todo' %}
+  {% for key, title, hint in (('late', '납기 지남', '왔으면 구매서 입고, 안 왔으면 업체 확인'),
+                             ('soon', '7일 안 납기', ''),
+                             ('quiet', '소식 없음 30일 넘음', '구매서도 진행 이력도 없음 · 업체에 진행 확인')) %}
+  {% if todo[key] %}
+  <section class="card card-flush flow-group">
+    <div class="card-head flow-head">
+      <span class="card-title">{{ title }}</span><span class="card-sub">{{ todo[key] | length }}건{% if hint %} · {{ hint }}{% endif %}</span>
+    </div>
+    {% for o in todo[key] %}{{ row(o, true) }}{% endfor %}
+  </section>
+  {% endif %}
+  {% endfor %}
+  {% if not counts.todo %}<p class="card-sub">챙길 것 없음</p>{% endif %}
+  <p class="flow-more"><a href="/flow?show=open{{ qs }}">사업별로 전부 보기 ›</a></p>
+{% else %}
+  {% if not groups %}<p class="card-sub">해당하는 발주 없음</p>{% endif %}
+  {% for project, rows in groups %}
+  <section class="card card-flush flow-group">
+    <div class="card-head flow-head">
+      <span class="card-title">{{ project }}</span>
+      <span class="card-sub">{{ rows | length }}건{% set nl = rows | selectattr('late') | list | length %}{% if nl %} · <span class="flow-late">납기 지남 {{ nl }}</span>{% endif %}</span>
+    </div>
+    {% set p = plans.get(project) %}
+    {% if p and project != '(사업 없음)' %}
+    {# 사업 일정 — 자재 완료 예상 → 조립 → 설치. 조립·설치는 PM 이 알려 준 날짜를 적는다 #}
+    <details class="flow-plan">
+      <summary>
+        <span>자재 {% if p.open %}<b class="mono">{{ p.eta[5:] | replace('-', '/') }}</b> 예상 <span class="card-sub">(입고 전 {{ p.open }}건 · 마지막 {{ p.by.vendors }} {{ p.by.item }}, {{ p.by.eta_src }})</span>{% else %}<b>다 들어옴</b>{% endif %}</span>
+        {% for k in milestone_kinds %}{% set m = p.ms.get(k, {}) %}
+        <span>{{ k }} {% if m.done %}<b class="mono">{{ m.done[5:] | replace('-', '/') }}</b> 완료{% elif m.planned %}<b class="mono">{{ m.planned[5:] | replace('-', '/') }}</b> 예정{% else %}<span class="card-sub">-</span>{% endif %}</span>
+        {% endfor %}
+        <span class="card-sub flow-plan-edit">일정 적기</span>
+      </summary>
+      <form method="post" action="/flow/milestone" class="flow-plan-form">
+        <input type="hidden" name="project" value="{{ project }}">
+        <input type="hidden" name="back" value="{{ back }}">
+        {% for k in milestone_kinds %}{% set m = p.ms.get(k, {}) %}
+        <label>{{ k }} 예정 <input type="date" name="{{ k }}_planned" value="{{ m.planned or '' }}"></label>
+        <label>{{ k }} 완료 <input type="date" name="{{ k }}_done" value="{{ m.done or '' }}"></label>
+        {% endfor %}
+        <button type="submit" class="btn">저장</button>
+      </form>
+    </details>
+    {% if p.tasks %}
+    {# 선봇 미처리 업무 중 이 사업 것 — 발주를 골라 [연결] 하면 선봇이 5분 안에 같은 건으로 잇고 진행 이력이 쌓임 #}
+    {% set nfree = p.tasks | rejectattr('linked') | list | length %}
+    <details class="flow-plan flow-tasks"{% if nfree %} open{% endif %}>
+      <summary><span>업무 {{ p.tasks | length }}건{% if nfree %} · <b>발주 연결 안 됨 {{ nfree }}</b>{% endif %}</span></summary>
+      {% for t in p.tasks %}
+      <form method="post" action="/flow/tasks/link" class="flow-plan-form flow-task">
+        <input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="task" value="{{ t.id }}">
+        <span class="flow-task-text"><span class="mono">#{{ t.id }}</span> {{ t.text }}{% if t.linked %} <span class="flow-in">→ {{ t.linked | join(', ') }}</span>{% endif %}</span>
+        <select name="order_id" aria-label="연결할 발주">
+          {% for o in p.orders %}<option value="{{ o.id }}">{{ o.date[5:] | replace('-', '/') }} {{ o.vendors }} · {{ o.item }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn ghost">{% if t.linked %}더 연결{% else %}연결{% endif %}</button>
+      </form>
+      {% endfor %}
+    </details>
+    {% endif %}
+    {% endif %}
+    {% for o in rows %}{{ row(o) }}{% endfor %}
+  </section>
+  {% endfor %}
+{% endif %}
+</div>
+<script src="/static/js/pages/flow-board.js?v={{ static_version() }}"></script>
+{% endblock %}

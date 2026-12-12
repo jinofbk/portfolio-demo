@@ -1,0 +1,437 @@
+/* 29-phone.css — 폰(760px 이하, 또는 터치 기기 가로 모드 = 높이 500px 이하) 공통 보정
+   2026-11-07: 폰을 눕히면(844x390) PC 화면이 되던 것 — 모든 폰 분기(@media·matchMedia)를 같은 조건으로 맞춤. 서버 쪽 100건 제한은 UA 기준이라 그대로.
+   2026-10-27 폰 화면 점검(shared-tools/mobile_audit, 49화면)에서 걸린 것들을 화면마다가 아니라 공통 부품에서 고친다.
+   파일명 숫자 = 로드 순서 = cascade 순서. 맨 뒤에 둬서 PC 규칙을 폰에서만 덮는다.
+   - 표: 칸을 찌그러뜨리지 않고 표 안에서 옆으로 스크롤
+   - 폼: 1열
+   - 팝업·모달: 화면 폭 안 */
+.plan-state, .plan-v { display: none; }   /* 발주계획 카드 상태 pill·접힌 카드 글자 — PC 표엔 안 씀 */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 알림 인박스 — PC 는 사이드바 옆(left 232px)에 띄우는데, 폰은 사이드바가 위쪽 띠라
+     오른쪽 220px 가 화면 밖으로 나가 제목·금액·닫기 버튼이 안 보였다 (모든 화면 공통) */
+  .inbox-popup { left: 8px; right: 8px; width: auto; top: 52px; bottom: auto; max-height: calc(100vh - 64px); }
+
+  /* 표 — 한글은 아무 글자 사이에서나 줄이 바뀌어 칸이 한두 글자로 쪼그라들고
+     금액이 '415,95/8,4/00' 처럼 세로로 쪼개졌다. 낱말 단위로만 줄바꿈하고 숫자·머리줄은 한 줄로 두면
+     표가 화면보다 넓어지고, 그 넓이는 표 상자 안에서 옆으로 스크롤한다.
+     카드로 바꾼 표(구매 점검·남은 일)는 제외. */
+  main table:not(.check-table):not(.todo-table):not(.ph-cards):not(#lines) {
+    display: block; overflow-x: auto; table-layout: auto; width: 100%; max-width: 100%;
+  }
+  main table:not(.check-table):not(.todo-table):not(.ph-cards):not(#lines) :is(th, td) { word-break: keep-all; overflow-wrap: normal; }
+  main table:not(.check-table):not(.todo-table):not(.ph-cards):not(#lines) :is(th, .num, .mono) { white-space: nowrap; }
+
+  /* 카드 목록 (구매서·발주서·재고·BOM, 표에 .ph-cards) — 칸이 많아 표로는 상태·잔량이 화면 밖으로 밀렸다.
+     같은 HTML 을 폰에서만 '한 줄 = 카드 하나' 로 바꾼다. 칸 자리는 td 클래스(c-*)로 정해서
+     PC 의 칸 순서 바꾸기와 상관없이 같은 자리에 온다. 카드에 안 쓰는 칸은 .ph-hide.
+     카드 아무 데나 누르면 그 줄 링크(a.row-link)가 열린다 (링크의 ::after 를 카드 전체로 펼침). */
+  .list-table .ph-hide, .ph-cards .ph-hide, .ph-cards .col-num { display: none; }
+  .list-card:has(> table.ph-cards) { border: 0; background: transparent; box-shadow: none; }
+  table.ph-cards { display: block; border: 0; background: transparent; }
+  table.ph-cards thead { display: none; }
+  table.ph-cards tbody { display: flex; flex-direction: column; gap: 8px; }
+  table.ph-cards tbody tr {
+    position: relative; display: grid; gap: 2px 8px; align-items: baseline;
+    padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  }
+  table.ph-cards tbody tr[hidden] { display: none; }
+  /* 줄무늬·hover 배경(.list-table tbody tr:nth-child(even) td 등)이 더 구체적이라 !important */
+  table.ph-cards tbody td {
+    display: block; min-width: 0; width: auto; height: auto; padding: 0; border: 0;
+    text-align: left; white-space: normal; background: transparent !important;
+  }
+  table.ph-cards [data-ph]::before { content: attr(data-ph); color: var(--muted); font-weight: 400; }
+  table.ph-cards .row-link::after { content: ""; position: absolute; inset: 0; }
+  table.ph-cards :is(select, button, input) { position: relative; z-index: 1; }
+  table.ph-cards :is(.c-vendor, .c-item, .c-project, .c-name) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.ph-cards .c-project { grid-area: project; font-size: 12px; color: var(--muted); }
+
+  /* 구매서·발주서: 거래처|상태 / 품목 / 프로젝트|금액 / 번호|지급(납기)일 */
+  table.ph-cards tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "vendor status" "item item" "project amount" "doc due"; }
+  .ph-cards .c-vendor { grid-area: vendor; font-size: 16px; font-weight: 700; }
+  .ph-cards .c-vendor .cell-sub { display: none; }
+  .ph-cards .col-status { grid-area: status; width: auto; justify-self: end; }
+  .ph-cards .col-status .status-select { width: auto; padding: 4px 10px; font-size: 12px; }
+  .ph-cards .c-item { grid-area: item; font-size: 14px; color: var(--text-2); }
+  .ph-cards .c-amount { grid-area: amount; text-align: right; font-size: 15px; font-weight: 700; font-feature-settings: 'tnum' on; }
+  .ph-cards .c-doc { grid-area: doc; font-size: 12px; }
+  .ph-cards .c-doc .row-link { color: var(--muted); }
+  .ph-cards .c-due { grid-area: due; text-align: right; font-size: 12px; color: var(--muted); }
+  .ph-cards .c-due:empty { display: none; }
+
+  /* 위쪽 합계 상자(KPI) — 상자마다 큰 숫자라 3개만 돼도 화면 절반을 먹고 10자리 금액은 상자 밖으로 넘쳤다.
+     폰에선 '이름 …… 값' 한 줄씩 쌓은 한 장으로 */
+  .kpi-row { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .kpi-row .kpi-card { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px;
+    border: 0; border-left: 3px solid var(--navy); border-radius: 0; padding: 8px 12px; }
+  .kpi-row .kpi-card + .kpi-card { border-top: 1px solid var(--border-2); }
+  .kpi-row .kpi-card.kpi-danger  { border-left-color: var(--accent); }
+  .kpi-row .kpi-card.kpi-warn    { border-left-color: var(--warning); }
+  .kpi-row .kpi-card.kpi-success { border-left-color: var(--success); }
+  .kpi-row .kpi-card .kpi-label { font-size: 13px; }
+  .kpi-row .kpi-card .kpi-value { font-size: 17px; white-space: nowrap; }
+  .kpi-row .kpi-card .kpi-sub { display: none; }
+
+  /* BOM: 이름|분류 / 프로젝트|개당 원가 / 부품 수·Rev·수정일 */
+  table.bom-cards tbody tr {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "name name name kind" "project project project cost" "nodes rev date cost";
+  }
+  .bom-cards .c-name { grid-area: name; font-size: 16px; font-weight: 700; }
+  .bom-cards .c-name .row-link { color: inherit; }
+  .bom-cards .c-kind { grid-area: kind; justify-self: end; padding: 2px 10px; border-radius: 999px; background: var(--bg) !important; font-size: 12px; font-weight: 700; }
+  .bom-cards .c-cost { grid-area: cost; align-self: end; text-align: right; font-size: 16px; font-weight: 700; }
+  .bom-cards .c-cost::before { display: block; font-size: 11px; font-family: inherit; }
+  .bom-cards :is(.c-nodes, .c-rev, .c-date) { font-size: 12px; color: var(--muted); }
+  .bom-cards .c-nodes { grid-area: nodes; }
+  .bom-cards .c-rev { grid-area: rev; }
+  .bom-cards .c-date { grid-area: date; }
+
+  /* 재고: 품목명·규격·코드 | 잔량(크게). 줄을 누르면(.open) 입고·불합격·반품·출고 4칸과 [출고] 버튼 */
+  table.stock-cards tbody tr {
+    /* 잔량 칸은 숫자 폭 밑으로 안 줄임 — 1/4 고정이면 300px 폰에서 '102,001' 이 '102,00' 으로 잘렸다 */
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(min-content, 1fr);
+    grid-template-areas: "name name name bal" "spec spec spec bal" "code code code bal"; cursor: pointer;
+  }
+  .stock-cards .c-name { grid-area: name; font-size: 15px; font-weight: 700; }
+  /* 긴 품명이 한 줄 … 이라 앞머리 같은 품목끼리 구분이 안 됐다 → 두 줄까지, 누르면(.open) 전부 */
+  table.stock-cards .c-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: clip; overflow-wrap: anywhere; }
+  table.stock-cards tr.open .c-name { -webkit-line-clamp: unset; }
+  .stock-cards .c-spec { grid-area: spec; font-size: 13px; overflow-wrap: anywhere; }   /* '3280*11280*100' 같은 띄어쓰기 없는 규격 */
+  .stock-cards .c-code { grid-area: code; font-size: 12px; }
+  .stock-cards .c-bal { grid-area: bal; align-self: center; text-align: right; font-size: 20px; font-weight: 700; }
+  table.stock-cards .c-bal::before { content: none; }
+  .stock-cards .c-bal::after { content: attr(data-ph); display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .stock-cards :is(.c-qty, .c-act) { display: none; }
+  .stock-cards tr.open .c-qty {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 10px; padding: 8px 2px;
+    border-radius: 8px; background: var(--bg) !important; font-size: 14px; font-weight: 700;
+  }
+  .stock-cards .c-qty::before { font-size: 11px; }
+  .stock-cards tr.open .c-act { display: block; grid-column: 1 / -1; margin-top: 8px; }
+  /* 재고·BOM 검색창 — 인라인 max-width(320·360px)라 폰에서 안내 문구가 잘렸다. 한 줄 전체로 */
+  .count-tools { gap: 8px 16px; }
+  .count-tools input[type="search"] { flex: 1 1 100%; max-width: none !important; }
+  .stock-cards .c-act a {
+    display: flex; height: 44px; align-items: center; justify-content: center;
+    border-radius: 10px; background: var(--accent); color: var(--on-dark); font-weight: 700;
+  }
+
+  /* 발주계획 품목 (2026-11-07 개편, S23 울트라에서 망가져 보임): 줄마다 입력칸 11개를 다 펼쳐 카드 465px × 46줄 = 26화면.
+     접힌 카드 = 읽기용 요약(번호 | 품명 + 상태 / 규격 / 수량 · 거래처 / 비고), 누르면 .open 으로 펼쳐 고치기. PC 표는 그대로 */
+  /* 입력칸 + 버튼 한 줄 폼: 입력칸의 인라인 고정폭(420·520px)이 실기기 크롬에서 안 줄어 버튼이 카드 밖·화면 옆 넘침 (S23 울트라 /plans, 11/07) */
+  .inline-form > input { flex: 1 1 0; min-width: 0 !important; width: auto !important; }
+  .inline-form > .btn { flex: none; white-space: nowrap; }
+  /* 발주계획 목록: 자동 카드(이름표 줄 5개)가 계획 하나에 245px → 세 줄 */
+  table.plans-cards tbody tr {
+    grid-template-columns: max-content repeat(3, minmax(0, 1fr)); gap: 4px 12px;
+    grid-template-areas: "name name name name" "code code date date" "done arrive doing decide";
+  }
+  .plans-cards .c-name { grid-area: name; font-size: 15px; }
+  table.plans-cards .c-name, table.plans-cards .c-name b { white-space: normal; overflow: visible; text-overflow: clip; }
+  .plans-cards .c-code { grid-area: code; font-size: 12px; color: var(--muted); }
+  .plans-cards .c-date { grid-area: date; font-size: 12px; text-align: right; white-space: nowrap; }
+  .plans-cards .c-done { grid-area: done; } .plans-cards .c-arrive { grid-area: arrive; } .plans-cards .c-doing { grid-area: doing; } .plans-cards .c-decide { grid-area: decide; }
+  table.plans-cards :is(.c-done, .c-arrive, .c-doing, .c-decide) { font-size: 13px; white-space: nowrap; }
+  table.plans-cards [data-ph]::before { margin-right: 4px; font-size: 12px; }
+  table.plans-cards td:empty { visibility: hidden; }  /* 0 인 칸은 이름표도 숨김 */
+  table.plan-cards tbody tr {
+    grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; align-items: start; cursor: pointer;
+    grid-template-areas: "no item item" ". qty vendor" ". note note";
+  }
+  table.plan-cards tbody tr.open {
+    gap: 8px; cursor: default; border-color: var(--accent);
+    grid-template-areas: "no item item" ". qty vendor" ". status price" ". cands cands" ". files files" ". order order" ". note note" ". del del";
+  }
+  table.plan-cards tr.open [data-ph]::before { display: block; margin-bottom: 2px; font-size: 11px; }
+  .plan-cards .c-no { grid-area: no; padding-top: 3px; }
+  .plan-cards .c-item { grid-area: item; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .plan-cards .c-item input[data-f="item_name"] { flex: 1 1 0; min-width: 0; }
+  .plan-cards .c-item input[data-f="spec"] { order: 1; flex-basis: 100%; }
+  .plan-cards .plan-state { display: inline-flex; flex: none; }
+  .plan-cards .c-del { grid-area: del; }
+  .plan-cards .del { padding: 0 14px; }
+  .plan-cards .del::after { content: " 줄 삭제"; }
+  /* 접힌 카드: 입력칸을 글자처럼 (누르면 칸이 아니라 카드가 펼쳐지게 pointer-events 끔). 전역 40px·16px 규칙보다 구체적으로 */
+  table.plan-cards tbody tr:not(.open) input {
+    min-height: 0 !important; height: auto; padding: 0; border: 0; background: transparent; box-shadow: none;
+    font-size: 14px !important; color: var(--text); pointer-events: none; text-align: left !important;
+  }
+  /* 품명·규격·거래처는 입력칸 대신 줄바꿈되는 글자(.plan-v) — 입력칸은 줄바꿈이 안 돼 긴 이름이 잘렸다 */
+  table.plan-cards tr:not(.open) input:is([data-f="item_name"], [data-f="spec"], [data-f="vendor_name"]) { display: none; }
+  table.plan-cards tr:not(.open) .plan-v { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  table.plan-cards tr:not(.open) .plan-v:empty { display: none; }
+  .plan-cards .c-item b.plan-v { flex: 1 1 0; font-size: 15px; }
+  .plan-cards .c-item span.plan-v { order: 1; flex-basis: 100%; font-size: 13px; color: var(--text-2); }
+  .plan-cards .c-vendor .plan-v { font-weight: 400; font-size: 13px; }
+  table.plan-cards tbody tr:not(.open) .c-note input { font-size: 12px !important; color: var(--muted); }
+  table.plan-cards tr:not(.open) :is(.c-qty, .c-vendor) { display: flex; align-items: baseline; gap: 4px; font-size: 12px; }
+  table.plan-cards tr:not(.open) :is(.c-qty, .c-vendor)::before { flex: none; white-space: nowrap; }
+  table.plan-cards tr:not(.open) :is(.c-status, .c-price, .c-cands, .c-files, .c-order, .c-del),
+  table.plan-cards tr:not(.open) .c-note:has(input:placeholder-shown),
+  table.plan-cards tr:not(.open) input[data-f="spec"]:placeholder-shown { display: none; }
+  table.plan-cards tr:not(.open) .c-note::before { content: none; }
+  .plan-cards .c-qty { grid-area: qty; }
+  .plan-cards .c-vendor { grid-area: vendor; }
+  .plan-cards .c-status { grid-area: status; }
+  .plan-cards .c-price { grid-area: price; }
+  .plan-cards .c-cands { grid-area: cands; }
+  .plan-cards .c-files { grid-area: files; }
+  .plan-cards .c-order { grid-area: order; }
+  .plan-cards .c-note { grid-area: note; }
+  /* 내용 없는 칸은 이름표만 남지 않게 뺀다 */
+  .plan-cards :is(.c-cands, .c-files):not(:has(a)), .plan-cards .c-order:not(:has(*)) { display: none; }
+  .plan-cards :is(.c-cands, .c-files, .c-order) a { display: inline-block; padding: 6px 0; }
+
+  /* 재고 실사: 표로는 센 수량 칸이 화면 밖이었다. 품목이 수백 개라 카드를 낮게.
+     품목명·규격 | 센 수량 / 코드 · 잔량 · 차이. 찾기칸은 위에 붙여 둠 (아래 띠의 반영 버튼도 늘 보임) */
+  table.count-cards tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto 96px; gap: 2px 8px;
+    grid-template-areas: "name name count" "spec spec count" "code bal diff";
+    padding: 8px 12px;
+  }
+  table.count-cards [data-ph]::before { margin-right: 4px; font-size: 11px; }
+  table.count-cards .c-name { grid-area: name; font-size: 15px; font-weight: 700; white-space: normal; }
+  .count-cards .c-spec { grid-area: spec; font-size: 12px; }
+  .count-cards .c-code { grid-area: code; font-size: 11px; }
+  .count-cards .c-bal { grid-area: bal; font-size: 13px; }
+  .count-cards .c-count { grid-area: count; }
+  table.count-cards .c-count::before { display: block; }
+  .count-cards .c-count input[type=number] { width: 100%; }
+  .count-cards .count-diff { grid-area: diff; font-size: 13px; font-weight: 700; }
+  table.count-cards tbody tr.is-counted { background: var(--card-2); }
+  /* 카드 입력칸은 z-index:1 이라 위아래 붙박이가 더 위여야 함 */
+  .count-tools:has(#count-q) { position: sticky; top: 53px; z-index: 5; padding: 6px 0; background: var(--bg); }
+  .action-bar { z-index: 5; }
+
+  /* 입력칸·버튼 40px (PC 30px 는 손가락에 빠듯). 글자 16px 미만이면 아이폰이 입력할 때 화면을 확대함.
+     화면별로 더 구체적인 규칙(필터·문서 머리 칸 등)이 많아 !important. 구매서·발주서 카드의 상태 칸은 카드 높이를 안 키우게 제외 */
+  input:not([type=checkbox], [type=radio], [type=hidden]), select:not(.status-select), textarea { min-height: 40px !important; font-size: 16px !important; }
+  .btn, .filter-hint { min-height: 40px !important; }
+
+  /* 본문 옆 스크롤(.main overflow-x)을 없애 위아래 붙박이 띠가 실제로 붙게 됨. 대신 폭을 넘던 것들을 폭 안으로 */
+  .flow-detail { grid-template-columns: minmax(0, 1fr); }
+  .flow-arrival label, .flow-arrival select { min-width: 0; max-width: 100%; }
+  .flow-partial label:has(select) { flex: 1 1 100%; }
+  .flow-partial select { width: 100%; }
+  .attach-uploader input[type="file"] { min-width: 0; }
+  .form-foot-bar { margin-left: -16px; margin-right: -16px; }
+  .action-bar { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  .bom-page { margin: -14px -16px; }
+  .bom-toolbar { flex-wrap: wrap; }
+  .actions { flex-wrap: wrap; }
+  .actions input[type="file"] { min-width: 0; width: 100%; }
+  form[style*="inline-flex"] { flex-wrap: wrap; max-width: 100%; margin-left: 0 !important; }
+
+  /* 발주서·구매서 일괄 작업 띠 — 폰 카드엔 체크박스가 없어 눌러도 '먼저 선택하세요'만 뜬다. 일괄 작업은 PC 에서 */
+  .action-bar:has(#selection-clear) { display: none; }
+
+  /* 품목 입력 표(발주서·구매서·수주) — 표로는 입력칸이 0 에 가깝게 줄거나 옆으로 한참 밀어야 했다.
+     폰에선 줄 하나 = 카드 하나, 칸마다 이름표를 위에 붙인다. 칸 자리는 input name 으로 정해서
+     [+ 품목 줄 추가] 로 JS 가 새로 만든 줄도 같은 모양이 된다. 지불 기록 표(.pay-table)도 .lines-table 이라 id 로 고른다. 합계는 아래 고정 띠(.form-foot-bar)에 있어 표 합계 줄은 숨김.
+     #  품목명            ✕
+     거래처    | 모델명
+     규격      | 비고
+     수량      | 단가
+     금액      | VAT */
+  main table#lines { display: block; border: 0; background: transparent; }
+  #lines thead, #lines tfoot { display: none; }
+  #lines tbody { display: flex; flex-direction: column; gap: 8px; }
+  #lines tbody tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px;
+    grid-template-areas: "no item item del" "vendor vendor model model" "spec spec note note"
+                         "qty qty price price" "amount amount vat vat";
+    padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  }
+  /* 수주처럼 거래처 칸이 없는 줄 — 둘째 줄 왼쪽이 비지 않게 */
+  #lines tbody tr:not(:has(input[name="line_vendor"])) {
+    grid-template-areas: "no item item del" "model model spec spec" "note note note note"
+                         "qty qty price price" "amount amount vat vat";
+  }
+  #lines tbody td { display: block; min-width: 0; padding: 0; border: 0; background: transparent !important; }
+  #lines tbody td::before { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 400; color: var(--muted); text-align: left; }
+  #lines tbody td > :is(input, select), #lines tbody td > .item-cell, #lines tbody td > .item-cell > input {
+    width: 100%; min-width: 0; min-height: 40px; font-size: 16px; /* 16px 미만이면 아이폰이 입력할 때 화면을 확대함 */
+    border-color: var(--border); background: var(--card);
+  }
+  #lines tbody td.col-line-num { grid-area: no; align-self: end; }
+  #lines tbody td:has(input[name="line_item"]) { grid-area: item; }
+  #lines tbody td:has(input[name="line_item"])::before { content: "품목명"; }
+  #lines tbody td:has(.del) { grid-area: del; align-self: end; }
+  #lines tbody .del { width: 40px; height: 40px; }
+  #lines tbody td:has(input[name="line_vendor"]) { grid-area: vendor; }
+  #lines tbody td:has(input[name="line_vendor"])::before { content: "거래처"; }
+  #lines tbody td:has(input[name="line_model"]) { grid-area: model; }
+  #lines tbody td:has(input[name="line_model"])::before { content: "모델명"; }
+  #lines tbody td:has(input[name="line_spec"]) { grid-area: spec; }
+  #lines tbody td:has(input[name="line_spec"])::before { content: "규격"; }
+  #lines tbody td:has(input[name="line_note"]) { grid-area: note; }
+  #lines tbody td:has(input[name="line_note"])::before { content: "비고"; }
+  #lines tbody td:has(input[name="line_qty"]) { grid-area: qty; }
+  #lines tbody td:has(input[name="line_qty"])::before { content: "수량"; }
+  #lines tbody td:has(input[name="line_unit_price"]) { grid-area: price; }
+  #lines tbody td:has(input[name="line_unit_price"])::before { content: "단가"; }
+  #lines tbody td.amount { grid-area: amount; font-size: 16px; font-weight: 700; text-align: right; }
+  #lines tbody td.amount::before { content: "금액"; }
+  #lines tbody td.vat-cell { grid-area: vat; font-size: 14px; text-align: right; }
+  #lines tbody td.vat-cell::before { content: "VAT"; }
+
+  /* 거래처·품목·프로젝트 수정 폼 — 3열(라벨 82px + 입력)이 390px 에 들어가 입력칸이 18px 막대가 됐다 */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+
+  /* 설정 — 왼쪽 메뉴(200px)가 화면 절반을 먹어 본문 제목이 한 글자씩 쪼개졌다. 메뉴는 위로 */
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings-subnav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .settings-subnav > * { flex: none; white-space: nowrap; }
+  .settings-subnav-group { display: none; }
+  /* 설정 줄(출력 양식 등) — 오른쪽 파일 선택·업로드가 폭을 먹어 '발/주/서/양…' 처럼 세로로 쪼개졌다. 조작부는 아래 줄로 */
+  .settings-row { flex-wrap: wrap; gap: 8px; }
+  .settings-row-l { flex: 1 1 100%; }
+  .settings-row .btn { white-space: nowrap; }
+
+  /* 리포트 필터 — 기간 줄(날짜 2칸·조회·프리셋)이 한 줄이라 프리셋·저장이 화면 오른쪽 300px 밖에 있었다 */
+  .card > div:has(> .preset-wrap) { flex-wrap: wrap; }
+  .filter-input-label, .card > div:has(> .preset-wrap) .btn { white-space: nowrap; }
+  .card .preset-wrap { flex: 1 1 100%; margin-left: 0 !important; }
+  .card .preset-wrap .preset-select { flex: 1; min-width: 0; }
+
+  /* 표 머리 톱니(컬럼 표시·순서·폭) — 폰에선 메뉴가 화면보다 길고, 바꾼 값이 서버에 저장돼 PC 표까지 바뀐다. 폰에선 숨김 */
+  .col-settings-gear { display: none; }
+
+  /* 위쪽 메뉴 띠 오른쪽 끝 아이콘(알림·테마·로그아웃) — 21~26px 로 붙어 있어 테마 누르려다 로그아웃되기 쉬웠고,
+     40px 로 키우고 간격을 둠. 이름 머리글자·비밀번호 변경은 폰에서 숨김.
+     띠 오른쪽 고정(sticky)은 폭 144px 를 먹어 풂 (10/27 사용자 요청) */
+  .side-foot { gap: 8px; padding-left: 8px; }
+  .side-foot .avatar, .side-foot a[href="/change-password"] { display: none; }
+  .side-foot :is(.theme-toggle, .logout-btn) { min-width: 40px; min-height: 40px; font-size: 18px; }
+
+  /* 모달(새 BOM 등) — min-width 480px 가 화면 밖으로 나가 저장 버튼이 안 보였다 */
+  dialog.edit-modal, dialog.edit-modal[open] { min-width: 0; width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
+  /* 팝업 안에서 끌 때 뒤 화면이 같이 움직이던 것 (11/21) — 팝업을 스크롤 상자로 만들고 손짓을 가둔다.
+     스크롤할 게 없으면 가두기가 안 먹는 브라우저가 있어 안 보이는 1px 기둥으로 늘 넘치게 (메뉴 서랍과 같은 방법) */
+  dialog.edit-modal[open] { overflow-y: auto; overscroll-behavior: contain; }
+  dialog.edit-modal[open]::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: calc(100% + 1px); pointer-events: none; }
+  dialog.app-msg-dialog { min-width: 0; max-width: calc(100vw - 32px); }
+
+  /* 글자 키운 폰(S23 울트라 실기기 ≈ 300px 폭) 전수 훑기에서 걸린 공통 부품 (2026-11-07, s23/sweep.mjs)
+     - 상세 정보 3열: 날짜·등록번호가 글자 단위로 쪼개지고 3열째가 카드 밖 (세금계산서·발주서·구매서·재고 상세) */
+  .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-grid span { overflow-wrap: anywhere; }
+  /* - 카드 안 인라인 가로 폼(점수·개수 입력 + 갱신): 한 줄 고정이라 버튼이 화면 밖 → 줄바꿈, 버튼 글자는 안 쪼개짐 */
+  .card form[style*="display:flex"] { flex-wrap: wrap; }
+  .card form .btn { white-space: nowrap; }
+  /* - 위치 표시(crumbs): 긴 승인번호에 밀려 '시스/템' 세로 쪼개짐 → 마디 단위 줄바꿈 */
+  .page-head .crumbs { flex-wrap: wrap; }
+  .page-head .crumbs > * { white-space: nowrap; }
+  /* - 발주서·구매서 수정 '프로젝트' 코드+이름 칸: 이름 칸이 36px 로 찌그러짐 → 이름은 다음 줄 */
+  .form-rows .fr:has(> input.pair-code) { flex-wrap: wrap; }
+  .form-rows .fr > input.pair-code + input { flex: 1 1 100%; margin-left: 92px; }
+  /* - 발주서·구매서 상세 합계 상자(고정 320px)·대시보드 거래처 비중 줄(110+막대+50+90px)의 금액이 카드 밖 */
+  .vat-summary { width: auto; margin-left: 0; }
+  .share-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name amt" "bar pct"; gap: 4px 10px; padding: 8px 14px; }
+  .share-name { grid-area: name; } .share-amt { grid-area: amt; } .share-bar { grid-area: bar; align-self: center; } .share-pct { grid-area: pct; }
+
+  /* 수정 화면 아래 합계·저장 띠 — 한 줄에 다 안 들어가면 줄바꿈 (저장 버튼이 화면 밖에 있었다) */
+  .form-foot-bar { flex-wrap: wrap; gap: 8px; }
+  .form-foot-bar .foot-totals { flex-wrap: wrap; gap: 4px 14px; }
+  .foot-total-item, .foot-total-item > span, .form-foot-bar .foot-actions .btn { white-space: nowrap; }
+  .form-foot-bar .foot-actions { flex-wrap: wrap; gap: 6px; margin-left: 0; width: 100%; justify-content: flex-end; }
+
+  /* BOM 구성 — 12칸 트리 표 대신 한 단계씩 들어가는 목록(#bom-phone, bom-edit.js renderPhone).
+     표와 표 위 도구줄(단계 펼치기·검색·집계 등)은 숨긴다 */
+  /* 도구줄 div 는 인라인 style 에 display:flex 가 있어 !important */
+  .bom-edit-page .tree-scroll, .bom-edit-page .section-head:has(.fold-group) > :not(h2) { display: none !important; }
+  dialog#bom-node-dialog { height: auto; }
+  /* 부품 수정 창 — 한 줄에 하나, 왼쪽에 칸 이름·오른쪽에 적는 칸 (11/21 사용자) */
+  /* BOM 화면 맨 위 기본 정보(#bom-header-grid)도 같은 모양 */
+  #bom-node-form .grid-compact, #bom-header-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  #bom-node-form .grid-compact > label, #bom-header-grid > label {
+    display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px;
+    margin: 0; text-align: left; white-space: nowrap;
+  }
+  #bom-node-form .grid-compact > label > :is(input, select),
+  #bom-header-grid > label > :is(input, select) { width: 100%; min-width: 0; margin: 0; }
+  .bom-phone { display: flex; flex-direction: column; gap: 10px; }
+  .bp-crumbs { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: 13px; }
+  .bp-crumbs button { padding: 8px 0; border: 0; background: none; color: var(--blue); font: inherit; }
+  .bp-crumbs span { color: var(--mutest); }
+  .bp-sum { display: flex; gap: 8px; align-items: stretch; }
+  .bp-sum > div { flex: 1; display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+  .bp-sum span { font-size: 11px; color: var(--muted); }
+  .bp-sum b { font-size: 16px; }
+  .bp-sum small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .bp-sum .btn { flex: none; }
+  .bp-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+  .bp-list li { border-bottom: 1px solid var(--border); }
+  .bp-row {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 4px;
+    border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .bp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .bp-name { font-size: 15px; font-weight: 700; }
+  .bp-name .pill { font-size: 11px; vertical-align: 2px; }
+  .bp-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bp-calc { font-size: 13px; color: var(--text-2); }
+  .bp-right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .bp-right b { font-size: 15px; }
+  .bp-more { font-size: 12px; color: var(--blue); }
+  .bp-add { height: 44px; border-style: dashed; }
+}
+
+/* 자동 카드 (table.ph-cards.ph-auto + 20-phone-cards.js) — 2026-11-07 폰 UX 재조사에서 "아직 표인 화면"
+   (정산·지급 대기·미지급·손익·세금계산서·거래명세서·입출고·품목·활동 로그·사용자·사업자·발주계획 목록·발주서/구매서 상세 품목)
+   을 한 번에 카드로. 표마다 그리드를 짜지 않고 '제목 칸(.c-head) + 이름표:값 줄' 로 통일한다.
+   JS 가 머리줄 글자를 data-ph 로 복사하고 빈 칸은 .ph-empty 로 뺀다. 금액은 <b> 가 있는 칸이 알아서 굵다. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  table.ph-auto tbody tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; gap: 4px; }
+  /* !important: 옛 카드 자리(table.ph-cards .c-project { grid-area: project } 등)가 더 구체적이라
+     없는 자리 이름이 남으면 칸이 새로 생겨 카드가 3칸으로 쪼개지고 글자가 세로로 섬(지급 대기·정산). */
+  table.ph-auto tbody tr > * { grid-area: auto !important; }
+  table.ph-auto tbody td { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; }
+  table.ph-auto tbody td[data-ph]::before { flex: 0 0 84px; font-size: 12px; }
+  table.ph-auto tbody td[data-ph=""]::before { content: none; }
+  table.ph-auto tbody td.c-head { display: block; margin-bottom: 4px; font-size: 16px; font-weight: 700; }
+  table.ph-auto tbody td.c-head::before { content: none; }
+  table.ph-auto tbody td.c-head .cell-sub { display: block; font-size: 12px; font-weight: 400; }
+  table.ph-auto tbody td.ph-empty { display: none; }
+  table.ph-auto tbody td .cell-sub { font-size: 12px; }
+  table.ph-auto tfoot { display: none; }
+  table.ph-auto .mini-mark { display: none; }
+  /* 줄 끝 버튼·링크 칸(이력·수정·삭제·지급 기록·상세) — 22x15 글자 링크를 손가락 크기 버튼으로 */
+  table.ph-auto tbody td.col-actions, table.ph-auto tbody td.c-act { gap: 8px; margin-top: 6px; }
+  table.ph-auto tbody td.col-actions form { display: contents; }
+  table.ph-auto tbody :is(td.col-actions, td.c-act) :is(.action-link, .btn) {
+    flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 40px !important;
+    margin: 0 !important; padding: 0 12px !important; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card); font-size: 14px !important; text-decoration: none;
+  }
+  /* 세금계산서·거래명세서 대조표의 '매칭' 칸처럼 안에 줄이 여럿인 칸은 이름표를 위에 */
+  table.ph-auto tbody td:has(> div) { display: block; }
+  table.ph-auto tbody td:has(> div)::before { display: block; margin-bottom: 2px; }
+}
+
+/* 기간 프리셋(세금계산서 등 .seg-control) — 8개가 한 줄에 눌려 '이/번/달' 세로로 쪼개졌다. 줄바꿈 + 40px */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .seg-control { flex-wrap: wrap; }
+  /* 탭 줄 — 넘치면(.has-more, 20-phone-cards.js) 오른쪽 끝을 흐리게, 탭은 40px */
+  :is(.status-tabs, .settings-subnav).has-more { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  .status-tabs .tab, .settings-subnav-item { min-height: 40px; display: inline-flex; align-items: center; }
+  /* 마지막 카드·저장 버튼이 제스처 바에 붙지 않게 */
+  main { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .seg-control a { display: inline-flex; align-items: center; min-height: 40px; white-space: nowrap; }
+  /* .list-table .col-actions 의 width:96px 가 카드 안에서도 이겨 버튼이 세로로 쌓였다 */
+  table.ph-auto tbody td.col-actions { width: auto; white-space: normal; text-align: left; }
+
+  /* 2026-11-17 폰 점검 — 라벨 옆에 설명(.cell-sub)이 붙은 칸(프로젝트 수주금액·수주업체)은 입력칸이 82px 칸으로 밀려 '예: 50,00' 으로 잘렸다 */
+  .grid > label { grid-template-columns: 82px minmax(0, 1fr); }
+  .grid > label > .cell-sub ~ input { grid-column: 1 / -1; }
+  /* 날짜 칸은 기본 폭 밑으로 안 줄어 글자 크게 쓰는 폰에서 카드 밖으로 4px 나갔다 */
+  .grid > label > input[type="date"], .form-rows .fr > input[type="date"] { min-width: 0; }
+  /* 설정 › 데이터 — 파일 선택 칸이 카드 오른쪽에서 잘렸다 */
+  .settings-form input[type="file"] { min-width: 0; max-width: 100%; }
+  /* 프로젝트 수정의 '발주서 9'·'구매서 2' 탭 글자가 두 줄로 쪼개졌다 */
+  .prj-rel-tabs { overflow-x: auto; scrollbar-width: none; }
+  .prj-rel-tab { white-space: nowrap; flex: none; }
+  /* 제목 아래 안내 문장을 알약(pill)으로 쓴 곳 — 한 줄 고정이라 화면이 옆으로 336px 넘쳤다 (수주 이카운트 전송, 11/21 마구 눌러 보기) */
+  .page-head .card-sub > .pill { white-space: normal; height: auto; border-radius: 10px; }
+}

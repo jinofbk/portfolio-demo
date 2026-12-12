@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}발주서 · buyflow{% endblock %}
+{% block content %}
+{# effective_status → 한글 라벨 + pill 변종 매핑. 옛 active/done 호환을 위해
+   awaiting 와 진행중·승인대기를 둘 다 키로 둠. #}
+{# DB 의 status 값은 '승인대기/승인완료' 그대로(코드 호환), 화면 라벨만 결재 톤. #}
+{% set es_label = order_status_label %}
+{% set es_pill = order_status_pill %}
+
+<div class="list-page">
+
+{% set bulk_send_msg = request.query_params.get('bulk_send_msg') %}
+{% if bulk_send_msg %}
+<p class="msg-ok">✓ 일괄 메일 발송 · {{ bulk_send_msg }}</p>
+{% endif %}
+
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">발주 · 구매<span class="crumb-sep">›</span><span>발주서</span></div>
+    <h1>발주서</h1>
+  </div>
+  {# 시안: 우상단은 '새로 만들기·내보내기', 하단 바는 '선택한 것 처리' 로 역할을 나눈다. #}
+  <div class="page-actions">
+    {% if can(user, 'audit') %}
+    <a href="/audit-log" class="btn ghost modal-link">활동 로그</a>
+    {% endif %}
+    <a href="/orders/export.xlsx?status={{ status }}" class="btn ghost"
+       title="현재 탭의 발주서를 Excel(.xlsx)로 내려받기"><span class="i i-excel"></span> Excel 내려받기</a>
+    <a href="/orders/new" class="btn modal-link">+ 새 발주서 <span class="kbd">F2</span></a>
+  </div>
+</div>
+
+{# BOMtree 에서 보낸 임시 발주 데이터가 localStorage 에 있으면 카드로 안내. #}
+<div id="bom-pending-card" class="card bom-pending" hidden style="margin-bottom:12px">
+  <div class="bom-pending-head">
+    <span><b>BOM 에서 받은 발주 데이터</b> <span id="bom-pending-count" class="tag-count">0</span></span>
+    <button type="button" id="bom-pending-clear" class="btn ghost sm">버리기</button>
+  </div>
+  <div id="bom-pending-body" class="bom-pending-body"></div>
+</div>
+<script src="/static/js/pages/orders-bom-pending.js?v={{ static_version() }}"></script>
+
+{# 좌상단 상태 탭 — effective_status 기준 5종 + 전체. 좌측에 통합검색 토글도 같이. #}
+<div class="status-tabs">
+  <a href="/?status=all"      class="tab {% if status == 'all' %}is-active{% endif %}">전체 <span class="tab-count">{{ counts.all }}</span></a>
+  <a href="/?status=awaiting" class="tab {% if status in ('awaiting','active') %}is-active{% endif %}">결재대기 <span class="tab-count">{{ counts.awaiting }}</span></a>
+  <a href="/?status=approved" class="tab {% if status in ('approved','done') %}is-active{% endif %}">결재완료 <span class="tab-count">{{ counts.approved }}</span></a>
+  <a href="/?status=ready"    class="tab {% if status == 'ready' %}is-active{% endif %}">발주준비 <span class="tab-count">{{ counts.ready }}</span></a>
+  <a href="/?status=ordered"  class="tab {% if status == 'ordered' %}is-active{% endif %}">발주완료 <span class="tab-count">{{ counts.ordered }}</span></a>
+  <a href="/?status=partial"  class="tab {% if status == 'partial' %}is-active{% endif %}">부분입고 <span class="tab-count">{{ counts.partial }}</span></a>
+  <a href="/?status=received" class="tab {% if status == 'received' %}is-active{% endif %}">구매서 작성 <span class="tab-count">{{ counts.received }}</span></a>
+  <button type="button" class="filter-hint"><span class="i i-search"></span> 검색 <span class="kbd">F3</span></button>
+</div>
+
+<div class="filter-row">
+  <div class="filter-input-cell">
+    <span class="filter-input-label">거래처</span>
+    <span class="chip-stack" data-target="vendor"></span>
+    <input type="text" list="dl-vendor-filter" data-filter-input="vendor" enterkeyhint="search"
+           placeholder="입력 후 Enter">
+  </div>
+  <datalist id="dl-vendor-filter">
+    {% for v in filter_choices.vendors %}<option value="{{ v }}">{% endfor %}
+  </datalist>
+
+  <div class="filter-input-cell">
+    <span class="filter-input-label">프로젝트</span>
+    <span class="chip-stack" data-target="project"></span>
+    <input type="text" list="dl-project-filter" data-filter-input="project" enterkeyhint="search"
+           placeholder="입력 후 Enter">
+  </div>
+  <datalist id="dl-project-filter">
+    {% for p in filter_choices.projects %}<option value="{{ p.project_name }}">{% endfor %}
+  </datalist>
+
+  <div class="filter-input-cell">
+    <span class="filter-input-label">담당자</span>
+    <span class="chip-stack" data-target="manager"></span>
+    <input type="text" list="dl-manager-filter" data-filter-input="manager" enterkeyhint="search"
+           placeholder="입력 후 Enter">
+  </div>
+  <datalist id="dl-manager-filter">
+    {% for m in filter_choices.managers %}<option value="{{ m }}">{% endfor %}
+  </datalist>
+
+  <div class="filter-input-cell">
+    <span class="filter-input-label">품목명</span>
+    <span class="chip-stack" data-target="item"></span>
+    <input type="text" list="dl-item-filter" data-filter-input="item" enterkeyhint="search"
+           placeholder="입력 후 Enter">
+  </div>
+  <datalist id="dl-item-filter">
+    {% for i in filter_choices.item_names %}<option value="{{ i }}">{% endfor %}
+  </datalist>
+
+  <div class="chip-date" data-filter="date">
+    <input type="date" class="date-from">
+    <span class="chip-date-sep">~</span>
+    <input type="date" class="date-to">
+  </div>
+
+  <span class="sort-info" style="margin-left:auto">정렬
+    <select class="sort-select">
+      <option value="date-desc">발주번호 ↓</option>
+      <option value="date-asc">발주번호 ↑</option>
+      <option value="amount-desc">합계금액 ↓</option>
+      <option value="amount-asc">합계금액 ↑</option>
+      <option value="vendor-asc">거래처 가나다</option>
+    </select>
+  </span>
+</div>
+
+{% if orders %}
+{# 목록 검색·필터는 받은 줄 안에서만 돌아서, 일부만 받았으면 못 찾을 수 있다고 알려야 한다. #}
+{% if orders_total is defined and orders | length < orders_total %}
+<p class="card-sub">최근 {{ orders | length }}건만 표시 · 검색도 이 안에서만 됨 · <a data-full-list href="/?status={{ status }}&full=1">전체 {{ orders_total }}건 불러오기</a></p>
+{% endif %}
+<div class="list-card">
+<table class="list-table orders-table ph-cards one-line" data-cols-key="orders-list">
+  <thead>
+    <tr>
+      {# 헤더 폭 기본값 — 드래그로 변경 시 localStorage(`colWidths:orders-list`)
+         에 저장되며 그 값이 다음 접속부터 우선 적용된다. localStorage 가
+         없으면 여기 inline width 가 default. #}
+      <th class="col-num" style="width: 50px">
+        <label class="check-num" title="전체 선택">
+          <input type="checkbox" class="check-all">
+          <span class="box">✓</span>
+        </label>
+      </th>
+      <th style="width: 129px">발주번호</th>
+      <th class="ph-hide" style="width: 96px">사업자</th>
+      <th style="width: 13%">거래처</th>
+      <th>프로젝트</th>
+      <th>품목</th>
+      <th class="num col-count ph-hide" style="width: 56px">품목 수</th>
+      <th class="num" style="width: 110px">금액</th>
+      <th class="ph-hide" style="width: 96px">납기일</th>
+      <th style="width: 108px">상태</th>
+      <th class="ph-hide" style="width: 73px">담당</th>
+      <th class="col-actions-mini ph-hide" style="width: 110px" title="발송 / 기안 / 인쇄">액션</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% set approval_of = approval_viewer() %}
+    {% for o in orders %}
+    {% set es = o.effective_status %}
+    <tr data-vendor="{{ o.vendors or '' }}"
+        data-project="{{ o.project_name or '' }}"
+        data-manager="{{ o.manager_name or '' }}"
+        data-item="{{ o.items_concat or '' }}"
+        data-date="{{ o.order_date or '' }}"
+        data-amount="{{ o.grand_total or o.total_amount or 0 }}">
+      <td class="col-num">
+        <label class="check-num">
+          <input type="checkbox" class="row-check"
+                 value="{{ o.id }}" data-amount="{{ o.grand_total or o.total_amount or 0 }}">
+          <span class="box">{{ loop.index }}</span>
+        </label>
+      </td>
+      <td class="c-doc">
+        <a href="/orders/{{ o.id }}/edit" class="row-link mono">{{ o.doc_no }}</a>
+        {% if o.revision_count and o.revision_count > 0 %}
+        <span class="rev-badge" title="수정 {{ o.revision_count }}회">v{{ o.revision_count }}</span>
+        {% endif %}
+      </td>
+      <td class="ph-hide">{{ o.issuer or '' }}</td>
+      <td class="c-vendor">
+        {{ o.first_vendor or o.vendors or '' }}
+        {% if o.first_vendor_code or o.first_vendor_category %}
+        <span class="cell-sub">·
+          {% if o.first_vendor_code %}<span class="mono">{{ o.first_vendor_code }}</span>{% endif %}
+          {% if o.first_vendor_code and o.first_vendor_category %} · {% endif %}
+          {% if o.first_vendor_category %}{{ o.first_vendor_category }}{% endif %}
+        </span>
+        {% endif %}
+      </td>
+      <td class="c-project">
+        {{ o.project_name or '' }}
+        {% if o.project_code %}<span class="cell-sub mono">· {{ o.project_code }}</span>{% endif %}
+      </td>
+      <td class="c-item">
+        {{ o.first_item or '' }}{% if o.first_spec %} <span class="muted">[{{ o.first_spec }}]</span>{% endif %}
+      </td>
+      <td class="num ph-hide">{{ (o.ordered_qty or 0) | comma }}</td>
+      <td class="num c-amount">
+        {{ (o.grand_total or o.total_amount) | comma }}
+      </td>
+      <td class="inline-editable c-due" data-ph="납기 " data-field="due_date" data-order-id="{{ o.id }}"
+          title="더블클릭으로 편집"><span class="mono">{{ o.due_date or '—' }}</span></td>
+      <td class="col-status">
+        <span class="pill {{ es_pill.get(es, 'pill-neutral') }}">{{ es_label.get(es, es) }}</span>
+        {% set ap = approval_of(o) if es == 'awaiting' else none %}
+        {% if ap and ap.next %}<div class="cell-sub" title="설정 › 결재선">{{ ap.done + 1 }}/{{ ap.of }} {{ ap.next_name }}</div>{% endif %}
+      </td>
+      <td class="ph-hide">{{ o.manager_name or '' }}</td>
+      <td class="col-actions-mini ph-hide">
+        {# 발송 · 기안 · 인쇄 3 아이콘 가로 배치. 각자 클릭 토글·이동. #}
+        <div class="actions-mini">
+          <a href="/orders/{{ o.id }}/send"
+             class="act-icon modal-link {% if o.sent_at %}is-on{% endif %}"
+             title="{% if o.sent_at %}마지막 발송: {{ o.sent_at[:16] | replace('T', ' ') }}{% else %}메일 발송 안 됨{% endif %}"><span class="i i-doc-upload"></span></a>
+          <button type="button"
+                  class="act-icon draft-toggle {% if o.drafted %}is-on{% endif %}"
+                  data-id="{{ o.id }}" data-kind="orders"
+                  title="{% if o.drafted %}기안 ✓ {{ o.drafted_by or '(미인증)' }} · {{ (o.drafted_at or '')[:16] | replace('T', ' ') }}{% else %}그룹웨어 기안 표시{% endif %}">
+            {% if o.drafted %}✓{% else %}○{% endif %}
+          </button>
+          {# 인쇄 미리보기(HTML) 를 모달로 — 이카운트식 인쇄 프로세스.
+             실제 인쇄 이력은 미리보기의 [인쇄] 버튼을 눌러야 기록됨. #}
+          <a href="/orders/{{ o.id }}/print-view"
+             class="act-icon print-link modal-link {% if o.printed_at %}is-on{% endif %}"
+             title="{% if o.printed_at %}인쇄됨 · {{ o.printed_by or '(미인증)' }} · {{ (o.printed_at or '')[:16] | replace('T', ' ') }}{% else %}인쇄 미리보기{% endif %}"><span class="i i-print"></span></a>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="action-bar">
+  <div class="action-bar-l">
+    <span class="kbd">⌘</span>
+    <span><b id="selected-count">0</b>건 선택됨 · 합계 <b id="selected-sum">0</b></span>
+    <div class="selection-dep" style="display:inline-flex; gap:6px; margin-left:10px">
+      <button type="button" class="btn ghost" id="selection-clear">선택해제</button>
+      <button type="button" class="btn" id="bulk-approve">✓ 일괄 결재</button>
+      <button type="button" class="btn ghost" id="bulk-unapprove"
+              title="잘못 결재한 발주서를 결재대기로 되돌림 — 이미 메일을 보낸 것은 안 바뀜">결재 취소</button>
+      <button type="button" class="btn ghost" id="bulk-drafted"
+              data-url="/orders/bulk-drafted"
+              title="선택한 발주서들의 그룹웨어 기안 일괄 표시">✓ 기안 표시</button>
+      <button type="button" class="btn" id="bulk-send"
+              title="선택한 발주서들을 거래처별로 묶어 한 거래처당 한 메일로 발송">메일 일괄 발송</button>
+      <button type="button" class="btn" id="bulk-to-purchase"
+              title="선택한 발주서들을 합쳐 구매서 신규 폼으로 이동">→ 구매서로</button>
+      <button type="button" class="btn ghost" id="bulk-edit"
+              title="선택한 발주서들의 담당자·프로젝트·거래처 등을 한 번에 변경">일괄 수정</button>
+      <button type="button" class="btn ghost" id="bulk-delete" data-kind="orders">선택 삭제</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/pages/orders-list.js?v={{ static_version() }}"></script>
+{% else %}
+<div class="empty-state">
+  <span class="empty-icon i i-doc-check"></span>
+  <h3>{% if status == 'all' %}아직 발주서가 없습니다{% else %}이 상태의 발주서가 없습니다{% endif %}</h3>
+  <p>
+    {% if status == 'all' %}
+      새 발주서를 입력하거나, 엑셀을 가져와서 시작하세요.
+    {% else %}
+      <a href="/?status=all">전체 탭</a>에서 다른 상태의 발주서를 볼 수 있습니다.
+    {% endif %}
+  </p>
+  {% if status == 'all' %}
+  <div class="empty-actions">
+    <a href="/orders/new" class="btn modal-link">+ 첫 발주서 입력 <span class="kbd">F2</span></a>
+    <a href="/settings#data" class="btn ghost">엑셀 가져오기</a>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+</div>{# /.list-page #}
+{% endblock %}

@@ -1,0 +1,118 @@
+/* 24-charts.css — 재고 부족 리스트·미니 막대 차트·share 막대
+   style.css 분할본 (원본 3563-3676행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- Low stock list (재고 부족 등 작은 표 형태) ---------- */
+.low-list { padding: 6px 0; }
+.low {
+  display: flex; align-items: center; gap: 14px;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--border-2);
+}
+.low:last-child { border-bottom: 0; }
+.low-l { flex: 1; min-width: 0; }
+.low-sku { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+.low-name { font-size: 12.5px; margin-top: 1px; color: var(--text); }
+.low-r { width: 110px; }
+.low-num { font-size: 11.5px; color: var(--muted); text-align: right; margin-bottom: 5px; }
+.low-num b { color: var(--accent); font-weight: 600; }
+.low-bar { height: 4px; background: var(--border-2); border-radius: 2px; overflow: hidden; }
+.low-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+
+/* ---------- 미니 막대 차트 (예: 월별 발주액 등) ---------- */
+.chart {
+  display: flex;
+  padding: 18px;
+  gap: 12px;
+  height: 220px;
+  overflow: hidden;  /* 눈금선(right:-1000px)이 밖으로 나가 폰에서 빈 공간이 가로 스크롤됨 */
+}
+.chart-grid {
+  display: flex; flex-direction: column; justify-content: space-between;
+  width: 36px; padding: 4px 0;
+}
+.chart-gridrow {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; flex: 1; position: relative;
+}
+.chart-gridrow span { font-size: 10px; color: var(--muted); width: 24px; text-align: right; }
+.chart-gridline {
+  position: absolute; left: 32px; right: -1000px;
+  height: 1px; background: var(--border-2); top: 0;
+}
+.chart-gridrow:last-child .chart-gridline { display: none; }
+.chart-bars {
+  display: flex; flex: 1;
+  align-items: stretch; gap: 8px;
+  padding-bottom: 22px; position: relative;
+}
+.chart-col {
+  display: flex; flex-direction: column; flex: 1;
+  gap: 4px; min-width: 0;
+  position: relative;
+}
+.chart-bar-wrap { flex: 1; display: flex; align-items: flex-end; }
+.chart-bar {
+  width: 100%;
+  /* 지난 달은 옅은 네이비, 이번 달만 진한 네이비 — 금액 그래프에 빨강 안 씀 (2026-12-11) */
+  background: color-mix(in oklch, var(--navy) 35%, var(--card));
+  border-radius: 3px 3px 0 0;
+  min-height: 4px;
+  position: relative;
+}
+.chart-val {
+  position: absolute; bottom: 100%; left: 50%;
+  transform: translate(-50%, -4px);
+  font-size: 10px; color: var(--muted); opacity: 0.6;
+}
+.chart-col.is-current .chart-bar {
+  background: var(--navy);
+}
+.chart-col.is-current .chart-val { color: var(--text); opacity: 1; font-weight: 600; }
+.chart-lbl {
+  font-size: 10.5px; color: var(--muted);
+  text-align: center;
+  position: absolute; bottom: 0; left: 0; right: 0;
+}
+
+/* ---------- 거래처 비중 share 가로 막대(대시보드 위젯) ---------- */
+.share-list { padding: 4px 0; }
+.share-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 50px 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border-2);
+}
+.share-row:last-child { border-bottom: 0; }
+.share-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.share-bar {
+  height: 8px;
+  background: var(--card-2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.share-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--navy), color-mix(in oklch, var(--navy), transparent 35%));
+  border-radius: 4px;
+}
+.share-fill-other { background: var(--mutest); }
+.share-pct {
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.share-amt {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 500;
+}

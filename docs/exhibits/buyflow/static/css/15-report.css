@@ -1,0 +1,132 @@
+/* 15-report.css — 현황 총합계 행·문서형 보고표
+   style.css 분할본 (원본 2429-2557행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 현황 — 총합계 행 ---------- */
+.list-table tfoot tr.grand-total-row td {
+  /* 합계·소계 줄은 데이터라 네이비 옅은 톤 — 빨강은 동작에만 (2026-12-11) */
+  background: color-mix(in oklch, var(--navy) 7%, var(--card));
+  border-top: 2px solid color-mix(in oklch, var(--navy) 40%, var(--card));
+}
+.list-table tfoot tr.grand-total-row td b { color: var(--text); }
+
+/* ---------- 현황 — 문서형 보고표 (시안 기준) ---------- */
+.rpt { margin-top: 18px; }
+
+/* 발주서/구매서 조회 화면 — 와이드 모니터에서 표가 끝까지 늘어나면 시선
+   분산이 큼. 페이지 단위로 가운데 가둠 — 다른 페이지엔 영향 없음. */
+.list-page {
+  max-width: 1990px;
+  margin-inline: auto;
+}
+.rpt-doc {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 22px 24px 18px;
+  max-width: 1440px;
+  margin-inline: auto;
+}
+.rpt-title {
+  text-align: center;
+  font-size: 19px; font-weight: 700; letter-spacing: 0.04em;
+  margin-bottom: 14px;
+}
+.rpt-meta {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 12px; color: var(--text-2);
+  margin-bottom: 10px;
+}
+.rpt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  table-layout: fixed;
+}
+.rpt-table th, .rpt-table td {
+  border: 1px solid var(--border);
+  padding: 4px 6px;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rpt-table thead th {
+  background: var(--card-2);
+  color: var(--text-2);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.rpt-table td.num, .rpt-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* 컬럼별 폭 — table-layout: fixed 에서 thead th 의 width 가 그대로 적용된다.
+   품목명만 폭을 안 잡아 남는 공간을 다 차지하게 함. */
+.rpt-c-grp    { width: 88px; }
+.rpt-c-detail { width: 130px; }
+.rpt-c-no     { width: 110px; }
+.rpt-c-send   { width: 82px; }
+.rpt-c-qty    { width: 52px; }
+.rpt-c-price  { width: 70px; }
+.rpt-c-money  { width: 86px; }
+.rpt-c-mgr    { width: 68px; }
+.rpt-c-item   { /* 남은 공간 자동 차지 */ }
+.rpt-nowrap { white-space: nowrap; }
+.rpt-center { text-align: center; }
+.rpt-group {
+  vertical-align: middle;
+  font-weight: 600;
+  /* 좌측 그룹 키 셀 — card-2 보다 진한 톤으로 눈에 띄게. */
+  background: color-mix(in oklch, var(--navy) 7%, var(--card));
+  color: var(--text);
+}
+.rpt-item {
+  font-weight: 500;
+  white-space: normal;
+  word-break: break-word;
+}
+.rpt-spec { color: var(--muted); font-weight: 400; margin-left: 5px; font-size: 12px; }
+.rpt-sent { color: var(--text-2); }
+.rpt-unsent { color: var(--danger); font-weight: 600; }
+/* 소계 행 — 모든 셀이 같은 톤으로 통일 (좌측 그룹키 셀이 따로 튀지 않게). */
+.rpt-sub td {
+  background: color-mix(in oklch, var(--navy) 7%, var(--card));
+  font-weight: 600;
+}
+.rpt-sublabel { text-align: right; letter-spacing: 0.1em; }
+.rpt-sublabel-center { text-align: center; letter-spacing: 0; }
+.rpt-sublabel-center b { font-weight: 700; }
+.rpt-grand td {
+  background: color-mix(in oklch, var(--navy), transparent 92%);
+  color: var(--text);
+  font-weight: 700;
+}
+.rpt-grand .rpt-sublabel { color: var(--text-2); }
+.rpt-foot {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--muted);
+  margin-top: 12px;
+}
+
+/* 구분/묶음 segmented control */
+.seg-control {
+  display: inline-flex;
+  background: var(--card-2);
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  gap: 0;
+}
+.seg-control a {
+  border: 0; background: transparent;
+  font-size: 12px; color: var(--text-2);
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.seg-control a.is-active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}

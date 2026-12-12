@@ -1,0 +1,73 @@
+/* 20-list-actions.css — 목록 액션 셀·기안 체크 토글
+   style.css 분할본 (원본 3272-3342행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 액션 셀(발송·기안·인쇄 통합) ---------- */
+/* 발주서/구매서 목록의 '액션' 컬럼에 작은 아이콘 가로 배치.
+   각자 클릭 토글 동작은 기존과 같음. */
+.list-table .col-actions-mini,
+.list-table th.col-actions-mini,
+.list-table td.col-actions-mini {
+  width: 120px;
+  text-align: center;
+}
+.actions-mini {
+  display: inline-flex; gap: 4px; align-items: center;
+  justify-content: center;
+}
+.act-icon {
+  display: inline-grid; place-items: center;
+  width: 22px; height: 22px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px; line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all .12s;
+}
+.act-icon:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-2);
+}
+.act-icon.is-on {
+  border-color: var(--success);
+  color: var(--on-dark);
+  background: var(--success);
+  font-weight: 700;
+}
+.act-icon.is-on:hover {
+  background: color-mix(in oklch, var(--success), black 12%);
+}
+.act-icon:disabled { opacity: 0.6; cursor: wait; }
+
+/* ---------- 기안 체크 토글 (구버전 — 다른 페이지 호환용) ---------- */
+/* 그룹웨어(KT 비즈오피스 등) 기안 여부 — API 없는 외부 시스템이라 사람이 클릭. */
+.col-drafted { text-align: center; width: 56px; }
+.draft-toggle {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 14px; line-height: 1;
+  cursor: pointer;
+  transition: all .12s;
+}
+.draft-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-2);
+}
+.draft-toggle.is-on {
+  border-color: var(--success);
+  color: var(--on-dark);
+  background: var(--success);
+  font-weight: 700;
+}
+.draft-toggle.is-on:hover {
+  background: color-mix(in oklch, var(--success), black 12%);
+}
+.draft-toggle:disabled { opacity: 0.6; cursor: wait; }

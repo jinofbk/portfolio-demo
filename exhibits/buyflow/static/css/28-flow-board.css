@@ -1,0 +1,77 @@
+/* 28-flow-board.css — 흐름 보드 (/flow). 색은 토큰만. */
+.flow-page { max-width: 1180px; margin: 0 auto; }
+.flow-search { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.flow-search input[type=text] { width: 200px; max-width: 100%; }
+.flow-legend { display: flex; gap: 6px; align-items: center; justify-content: flex-end; font-size: 11.5px; color: var(--muted); margin: -4px 0 10px; }
+.flow-group { margin-bottom: 14px; }
+.flow-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border-2); }
+.flow-row { border-bottom: 1px solid var(--border-2); }
+.flow-row:last-child { border-bottom: 0; }
+.flow-row > summary {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) 96px 120px minmax(150px, 1fr) 70px minmax(110px, 1fr);
+  grid-template-areas: "what dots doc meta amt tags";
+  gap: 10px; align-items: center;
+  padding: 8px 16px; cursor: pointer; list-style: none; font-size: 13px;
+}
+.flow-row > summary::-webkit-details-marker { display: none; }
+.flow-row > summary:hover { background: var(--card-2); }
+.flow-row.is-late > summary { box-shadow: inset 3px 0 0 var(--danger); }
+.flow-what { grid-area: what; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.flow-item { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-vendor { color: var(--text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-steps { grid-area: dots; display: inline-flex; gap: 4px; }
+.flow-dot {
+  display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+  border: 1.5px solid var(--mutest); background: transparent;
+}
+.flow-dot.done { background: var(--success); border-color: var(--success); }
+.flow-dot.partial { background: linear-gradient(90deg, var(--warning) 50%, transparent 50%); border-color: var(--warning); }
+.flow-legend .flow-dot { width: 9px; height: 9px; }
+.flow-doc { grid-area: doc; color: var(--text-2); font-size: 12px; }
+.flow-meta { grid-area: meta; color: var(--text-2); font-size: 12px; }
+.flow-amt { grid-area: amt; text-align: right; color: var(--navy); font-size: 12px; }
+.flow-tags { grid-area: tags; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.flow-late { color: var(--danger); font-weight: 600; }
+.flow-quiet { color: var(--warning); font-size: 11.5px; font-weight: 600; }
+.flow-detail { padding: 4px 16px 14px 16px; display: grid; gap: 10px; }
+.flow-stage-list { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.flow-stage { display: inline-flex; gap: 5px; align-items: center; }
+.flow-stage.done { color: var(--success); font-weight: 600; }
+.flow-stage.partial { color: var(--warning); }
+.flow-lines td { vertical-align: top; }
+.flow-lines .num { text-align: right; white-space: nowrap; }
+.flow-spec { color: var(--muted); font-size: 11.5px; }
+.flow-open { justify-self: start; }
+.flow-more { text-align: right; margin: 4px 0 16px; }
+.flow-eta { color: var(--muted); }
+.flow-in { color: var(--success); font-size: 11.5px; font-weight: 600; }
+.flow-arrival { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.flow-arrival label { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.flow-partial { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border, #ddd); }
+.flow-partial select { max-width: min(100%, 360px); }
+.flow-partial input[type="number"] { width: 110px; }
+.flow-plan { border-bottom: 1px solid var(--border-2); background: var(--card-2); font-size: 13px; }
+.flow-plan > summary { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: baseline; padding: 8px 16px; cursor: pointer; list-style: none; }
+.flow-plan > summary::-webkit-details-marker { display: none; }
+.flow-plan-edit { margin-left: auto; }
+.flow-plan-form { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; padding: 0 16px 12px; }
+.flow-task { padding-bottom: 8px; }
+.flow-task-text { flex: 1 1 260px; min-width: 0; color: var(--text); }
+.flow-task select { max-width: 100%; min-width: 0; flex: 0 1 320px; }
+.flow-plan-form label { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--text-2); }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 폰(B안): 1줄 품목·금액 / 2줄 거래처·날짜·단계 점 / 3줄 업무·소식. 번호는 펼치면 */
+  .flow-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .flow-row > summary {
+    grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 14px;
+    grid-template-areas: "what amt" "meta dots" "tags tags";
+  }
+  .flow-item { font-size: 14.5px; white-space: normal; }
+  .flow-amt { font-size: 13.5px; font-weight: 600; align-self: start; }
+  .flow-doc { display: none; }
+  .flow-steps { align-self: center; }
+  .flow-dot { width: 10px; height: 10px; }
+  .flow-tags:empty { display: none; }
+  .flow-open { justify-self: stretch; text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+}

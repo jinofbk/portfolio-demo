@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+{% block title %}대시보드 · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">홈<span class="crumb-sep">›</span><span>대시보드</span></div>
+    <h1>대시보드</h1>
+  </div>
+  <span class="note">{{ today }} 기준</span>
+</div>
+
+{# 위쪽: KPI 카드 4개 한 줄 — 한눈에 챙길 숫자 #}
+<div class="kpi-row">
+  <a href="/?status=awaiting" class="kpi-card kpi-warn">
+    <div class="kpi-label">결재 대기</div>
+    <div class="kpi-value">{{ pending_approvals | length }}<span class="kpi-unit">건</span></div>
+    <div class="kpi-sub">발주서</div>
+  </a>
+  <a href="/purchases?status=입고대기" class="kpi-card">
+    <div class="kpi-label">입고 대기</div>
+    <div class="kpi-value">{{ pending_inbound_purchases | length }}<span class="kpi-unit">건</span></div>
+    <div class="kpi-sub">구매서</div>
+  </a>
+  <a href="#settlements" class="kpi-card {% if upcoming_settlements %}kpi-warn{% endif %}">
+    <div class="kpi-label">정산 임박</div>
+    <div class="kpi-value">{{ upcoming_settlements | length }}<span class="kpi-unit">건</span></div>
+    <div class="kpi-sub">지급예정일 7일 내</div>
+  </a>
+  <a href="#overdue" class="kpi-card kpi-danger">
+    <div class="kpi-label">납기 지남 · 미입고</div>
+    <div class="kpi-value">{{ overdue | length }}<span class="kpi-unit">건</span></div>
+    <div class="kpi-sub">발주서</div>
+  </a>
+  <a href="#missing-drafts" class="kpi-card {% if missing_drafts %}kpi-warn{% endif %}">
+    <div class="kpi-label">기안 누락</div>
+    <div class="kpi-value">{{ missing_drafts | length }}<span class="kpi-unit">건</span></div>
+    <div class="kpi-sub">결재완료·입고 중 미기안</div>
+  </a>
+</div>
+
+{# 새 위젯: 결재 대기 / 정산 임박 / 발주 vs 정산 흐름 #}
+<div class="dash-grid">
+  <section class="card dash-card" id="approvals">
+    <h2>결재 대기 발주서</h2>
+    {% if pending_approvals %}
+    <table class="dash-mini-table">
+      <thead><tr><th>발주번호</th><th>프로젝트</th><th>담당</th><th class="num">금액</th></tr></thead>
+      <tbody>
+        {% for o in pending_approvals %}
+        <tr>
+          <td><a href="/orders/{{ o.id }}/edit" class="modal-link mono">{{ o.doc_no }}</a></td>
+          <td>{{ o.project_name or '' }}</td>
+          <td>{{ o.manager_name or '' }}</td>
+          <td class="num">₩{{ o.total_amount | comma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">결재 대기 중인 발주서가 없습니다.</p>
+    {% endif %}
+  </section>
+
+  <section class="card dash-card" id="missing-drafts">
+    <h2>기안 누락</h2>
+    <p class="card-sub">결재완료 발주서·입고 진행 중 구매서 중 그룹웨어 기안 미표시</p>
+    {% if missing_drafts %}
+    <table class="dash-mini-table">
+      <thead><tr><th>구분</th><th>문서번호</th><th>담당</th><th class="num">금액</th></tr></thead>
+      <tbody>
+        {% for d in missing_drafts %}
+        <tr>
+          <td>
+            {% if d.kind == 'order' %}
+            <span class="pill pill-neutral">발주</span>
+            {% else %}
+            <span class="pill pill-info">구매</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if d.kind == 'order' %}
+            <a href="/orders/{{ d.id }}/edit" class="modal-link mono">{{ d.doc_no }}</a>
+            {% else %}
+            <a href="/purchases/{{ d.id }}/edit" class="modal-link mono">{{ d.doc_no }}</a>
+            {% endif %}
+            {{ d.doc_date | date_note(d.doc_no) }}
+          </td>
+          <td>{{ d.manager_name or '' }}</td>
+          <td class="num">₩{{ d.total_amount | comma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">✓ 결재완료·입고 진행 건 모두 기안 표시가 되어 있습니다</p>
+    {% endif %}
+  </section>
+
+  <section class="card dash-card" id="price-drifts">
+    <h2>단가 변동 경고</h2>
+    <p class="card-sub">직전 거래 단가 대비 ±20% 이상 차이 — 발주 실수·시세 변동 확인</p>
+    {% if price_drifts %}
+    <table class="dash-mini-table">
+      <thead><tr><th>거래처 · 번호</th><th>품목 · 단가</th><th class="num">변동</th></tr></thead>
+      <tbody>
+        {% for d in price_drifts %}
+        <tr>
+          <td>{{ d.vendor }}
+            <div>{% if d.kind == 'order' %}<a href="/orders/{{ d.header_id }}/edit" class="modal-link cell-sub mono">{{ d.doc_no }}</a>
+            {%- else %}<a href="/purchases/{{ d.header_id }}/edit" class="modal-link cell-sub mono">{{ d.doc_no }}</a>{% endif %}
+            {{- d.d | date_note(d.doc_no) }}</div>
+          </td>
+          <td>{{ d.item }}
+            <div class="mono"><b>{{ d.price | comma }}</b> <span class="cell-sub">직전 {{ d.prev_price | comma }}</span></div>
+          </td>
+          <td class="num">
+            {% if d.direction == 'up' %}
+            <span class="tone-danger">▲ {{ d.pct }}%</span>
+            {% else %}
+            <span class="tone-success">▼ {{ -d.pct }}%</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">최근 발주·구매 중 큰 단가 변동이 없습니다.</p>
+    {% endif %}
+  </section>
+
+  <section class="card dash-card" id="settlements">
+    <h2>정산 임박 구매서</h2>
+    {% if upcoming_settlements %}
+    <table class="dash-mini-table">
+      <thead><tr><th>구매번호</th><th>지급예정</th><th>상태</th><th class="num">금액</th></tr></thead>
+      <tbody>
+        {% for p in upcoming_settlements %}
+        <tr>
+          <td><a href="/purchases/{{ p.id }}/edit" class="modal-link mono">{{ p.doc_no }}</a></td>
+          <td>
+            <span class="mono">{{ p.pay_due }}</span>
+            {% if p.days_left is not none %}
+              {% if p.days_left < 0 %}
+              <span class="cell-sub tone-danger">{{ -p.days_left }}일 지남</span>
+              {% elif p.days_left == 0 %}
+              <span class="cell-sub tone-warning">오늘</span>
+              {% else %}
+              <span class="cell-sub">D-{{ p.days_left }}</span>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td><span class="pill pill-neutral">{{ p.status }}</span></td>
+          <td class="num">₩{{ p.total_amount | comma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">7일 내 지급예정 구매서가 없습니다.</p>
+    {% endif %}
+  </section>
+</div>
+
+{# 발주 vs 정산 — 월별 막대 비교 #}
+<section class="card">
+  <h2>월별 발주 vs 정산</h2>
+  <p class="card-sub">최근 6개월 · 단위 백만원 — 발주(네이비) vs 정산 완료된 구매(레드)</p>
+  <div class="flow-chart">
+    {% for m in flow %}
+    {% set order_pct = (m.order_total * 100 / flow_max) if flow_max else 0 %}
+    {% set settle_pct = (m.settle_total * 100 / flow_max) if flow_max else 0 %}
+    <div class="flow-month">
+      <div class="flow-bars">
+        <div class="flow-bar flow-bar-order"   style="height:{{ order_pct }}%"
+             title="발주 ₩{{ m.order_total | comma }}"></div>
+        <div class="flow-bar flow-bar-settle"  style="height:{{ settle_pct }}%"
+             title="정산 ₩{{ m.settle_total | comma }}"></div>
+      </div>
+      <div class="flow-label">{{ m.ym[5:] }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="flow-legend">
+    <span class="flow-legend-item"><span class="flow-legend-swatch flow-bar-order"></span> 발주</span>
+    <span class="flow-legend-item"><span class="flow-legend-swatch flow-bar-settle"></span> 정산</span>
+  </div>
+</section>
+
+{# 2단 그리드: 좌측 발주액 추이 / 우측 재고 부족 top 5 #}
+<div class="dash-split" style="grid-template-columns: 1.7fr 1fr;">
+  <section class="card card-flush">
+    <div class="card-head">
+      <div>
+        <div class="card-title">최근 6개월 발주액 추이</div>
+        <div class="card-sub">월 단위 발주 합계(부가세 별도). 마지막 막대가 이번 달.</div>
+      </div>
+      <span class="pill pill-neutral">진한 막대 = 이번 달</span>
+    </div>
+    <div class="chart">
+      <div class="chart-grid">
+        <div class="chart-gridrow"><span>{{ (chart_max / 1000000) | round(0, 'floor') | int }}M</span><div class="chart-gridline"></div></div>
+        <div class="chart-gridrow"><span>{{ (chart_max * 0.75 / 1000000) | round(0, 'floor') | int }}M</span><div class="chart-gridline"></div></div>
+        <div class="chart-gridrow"><span>{{ (chart_max * 0.5 / 1000000) | round(0, 'floor') | int }}M</span><div class="chart-gridline"></div></div>
+        <div class="chart-gridrow"><span>{{ (chart_max * 0.25 / 1000000) | round(0, 'floor') | int }}M</span><div class="chart-gridline"></div></div>
+        <div class="chart-gridrow"><span>0</span><div class="chart-gridline"></div></div>
+      </div>
+      <div class="chart-bars">
+        {% for m in chart %}
+        <div class="chart-col {% if m.is_current %}is-current{% endif %}">
+          <div class="chart-bar-wrap">
+            <div class="chart-bar" style="height: {{ ((m.total / chart_max) * 100) if chart_max else 0 }}%;">
+              <div class="chart-val">{{ (m.total / 1000000) | round(1) }}M</div>
+            </div>
+          </div>
+          <div class="chart-lbl">{{ m.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-flush">
+    <div class="card-head">
+      <div>
+        <div class="card-title">재고 부족 품목</div>
+        <div class="card-sub">잔량 적은 순 top 5</div>
+      </div>
+      <a href="/stock" class="link">전체 →</a>
+    </div>
+    {% if low_stock %}
+    <div class="low-list">
+      {% for s in low_stock %}
+      <div class="low">
+        <div class="low-l">
+          <div class="low-sku">{{ s.item_name }}</div>
+          <div class="low-name">입고 {{ s.in_qty | comma }} · 출고 {{ s.out_qty | comma }}</div>
+        </div>
+        <div class="low-r">
+          <div class="low-num">잔량 <b>{{ s.balance | comma }}</b></div>
+          <div class="low-bar">
+            <div class="low-bar-fill" style="width: {{ 100 if s.balance <= 0 else ((100 - (s.balance / s.in_qty * 100)) if s.in_qty else 0) }}%;"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty" style="padding:16px 18px">입출고 기록이 없습니다.</p>
+    {% endif %}
+  </section>
+</div>
+
+{# 거래처 비중 + 재고 회전율 — 한 줄 2단 #}
+<div class="dash-split">
+  <section class="card card-flush">
+    <div class="card-head">
+      <div>
+        <div class="card-title">거래처별 발주 비중</div>
+        <div class="card-sub">최근 6개월 합계 기준 top 5 + 기타</div>
+      </div>
+    </div>
+    {% if top_vendors %}
+    <div class="share-list">
+      {% for v in top_vendors %}
+      <div class="share-row">
+        <div class="share-name">{{ v.vendor }}</div>
+        <div class="share-bar">
+          <div class="share-fill {% if v.is_other %}share-fill-other{% endif %}"
+               style="width: {{ v.share }}%"></div>
+        </div>
+        <div class="share-pct">{{ v.share | round(1) }}%</div>
+        <div class="share-amt">{{ v.total | comma }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty" style="padding:16px 18px">최근 6개월 발주 데이터가 없습니다.</p>
+    {% endif %}
+  </section>
+
+  <section class="card card-flush dash-table">
+    <div class="card-head">
+      <div>
+        <div class="card-title">재고 회전율 top 5</div>
+        <div class="card-sub">최근 3개월 출고 ÷ 현재 잔량(추정)</div>
+      </div>
+    </div>
+    {% if turnover %}
+    <table>
+      <thead>
+        <tr>
+          <th>품목명</th>
+          <th class="num">최근 출고</th>
+          <th class="num">현재 잔량</th>
+          <th class="num">회전율</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in turnover %}
+        <tr>
+          <td>{{ t.item_name }}</td>
+          <td class="num">{{ t.recent_out | comma }}</td>
+          <td class="num">{{ t.balance | comma }}</td>
+          <td class="num"><b>{{ t.turnover }}</b></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty" style="padding:16px 18px">최근 3개월 출고 데이터가 없습니다.</p>
+    {% endif %}
+  </section>
+</div>
+
+{# 가장 급한 것부터: 납기 지남 → 임박 → 미지정 → 미발송
+   폰은 표마다 앞 20건 (미지정 693건이면 화면 55장이라 그 아래가 안 보임). ?full=1 이면 전부. #}
+{% set lim = 20 if 'Mobi' in request.headers.get('user-agent', '') and not request.query_params.get('full') else none %}
+{% macro more_link(rows, anchor, lim) %}
+{% if lim and rows | length > lim %}<p class="card-sub"><a href="/dashboard?full=1#{{ anchor }}">앞 {{ lim }}건만 표시 · 전체 {{ rows | length }}건 보기</a></p>{% endif %}
+{% endmacro %}
+{% macro order_row(o, show_days=True) %}
+<tr>
+  <td class="dash-stack"><a href="/orders/{{ o.id }}/edit" class="modal-link">{{ o.doc_no }}</a>{{ o.order_date | date_note(o.doc_no) }}{% if o.due_date %}<span>납기 {{ o.due_date }}</span>{% endif %}{% if o.manager_name %}<span>{{ o.manager_name }}</span>{% endif %}</td>
+  <td>{{ o.project_name or '' }}
+    <div class="cell-sub">{{ o.first_item or '' }}{% if o.remaining_lines > 1 %} 외 {{ o.remaining_lines - 1 }}건{% endif %}</div></td>
+  <td class="num">
+    {%- if show_days and o.days_left is defined %}
+      {%- if o.days_left < 0 %}<span class="neg">{{ -o.days_left }}일 지남</span>
+      {%- elif o.days_left == 0 %}<b>오늘</b>
+      {%- else %}D-{{ o.days_left }}{% endif %}
+    {%- endif %}
+    <div class="cell-sub">입고 대기 {{ o.remaining_qty | comma }}개</div></td>
+</tr>
+{% endmacro %}
+
+<section class="card dash-table" id="overdue">
+  <h2>납기 지남 · 미입고 ({{ overdue | length }}건)</h2>
+  {% if overdue %}
+  <table>
+    <thead>
+      <tr>
+        <th>발주번호 · 납기 · 담당</th><th>프로젝트 · 품목</th><th class="num">경과 · 입고 대기</th>
+      </tr>
+    </thead>
+    <tbody>{% for o in overdue[:lim] %}{{ order_row(o) }}{% endfor %}</tbody>
+  </table>
+  {{ more_link(overdue, 'overdue', lim) }}
+  {% else %}
+  <p class="empty">납기 지난 미입고 발주서가 없습니다.</p>
+  {% endif %}
+</section>
+
+<section class="card dash-table" id="upcoming">
+  <h2>⏰ 납기 임박 (7일 이내) ({{ upcoming | length }}건)</h2>
+  {% if upcoming %}
+  <table>
+    <thead>
+      <tr>
+        <th>발주번호 · 납기 · 담당</th><th>프로젝트 · 품목</th><th class="num">D-day · 입고 대기</th>
+      </tr>
+    </thead>
+    <tbody>{% for o in upcoming[:lim] %}{{ order_row(o) }}{% endfor %}</tbody>
+  </table>
+  {{ more_link(upcoming, 'upcoming', lim) }}
+  {% else %}
+  <p class="empty">7일 이내 납기 발주서가 없습니다.</p>
+  {% endif %}
+</section>
+
+<section class="card dash-table" id="no_due">
+  <h2>납기 미지정 · 미입고 ({{ no_due | length }}건)</h2>
+  {% if no_due %}
+  <table>
+    <thead>
+      <tr>
+        <th>발주번호 · 납기 · 담당</th><th>프로젝트 · 품목</th><th class="num">입고 대기</th>
+
+      </tr>
+    </thead>
+    <tbody>{% for o in no_due[:lim] %}{{ order_row(o, show_days=False) }}{% endfor %}</tbody>
+  </table>
+  {{ more_link(no_due, 'no_due', lim) }}
+  {% else %}
+  <p class="empty">납기 없는 미입고 발주서가 없습니다.</p>
+  {% endif %}
+</section>
+
+<section class="card dash-table" id="unsent">
+  <h2>미발송 발주서 ({{ unsent | length }}건)</h2>
+  {% if unsent %}
+  <table>
+    <thead>
+      <tr>
+        <th>발주번호 · 납기</th>
+        <th>프로젝트</th><th>담당</th><th>보내기</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in unsent %}
+      <tr>
+        <td class="dash-stack"><a href="/orders/{{ o.id }}/edit" class="modal-link">{{ o.doc_no }}</a>{{ o.order_date | date_note(o.doc_no) }}{% if o.due_date %}<span>납기 {{ o.due_date }}</span>{% endif %}</td>
+        <td>{{ o.project_name or '' }}</td>
+        <td>{{ o.manager_name or '' }}</td>
+        <td><a href="/orders/{{ o.id }}/send" class="modal-link">보내기</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">모든 진행중 발주서가 발송되었습니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}품목 수정{% else %}품목 등록{% endif %} · buyflow{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% if item %}품목 수정{% else %}품목 등록{% endif %}</h1>
+</div>
+
+<form method="post" action="{% if item %}/items/{{ item.id }}{% else %}/items{% endif %}{% if embed %}?embed=1{% endif %}">
+  <section class="card">
+    {% if item %}
+    <p class="note">코드: <b>{{ item.code or '(미발급)' }}</b> — 시스템이 자동 발급한 품목코드입니다.</p>
+    {% else %}
+    <p class="note">품목코드는 저장 시 자동으로 발급됩니다(예: <code>MT000001</code>).</p>
+    {% endif %}
+    <div class="grid">
+      <label>품명 *
+        <input type="text" name="name" required
+               placeholder="예: LED 모듈"
+               value="{% if item %}{{ item.name or '' }}{% endif %}">
+      </label>
+      <label>모델명
+        <input type="text" name="model"
+               placeholder="제조사 모델/품번 (예: P10-Outdoor)"
+               value="{% if item %}{{ item.model or '' }}{% endif %}">
+      </label>
+      <label>규격
+        <input type="text" name="spec"
+               placeholder="치수·정격 등 (예: 320x160mm)"
+               value="{% if item %}{{ item.spec or '' }}{% endif %}">
+      </label>
+      <label>단위
+        <input type="text" name="unit" placeholder="EA, BOX, m 등"
+               value="{% if item %}{{ item.unit or '' }}{% endif %}">
+      </label>
+      <label>단가(원)
+        <input type="number" name="unit_price" step="any" min="0"
+               placeholder="비워두면 자동 — 발주·구매 입력 시 최신값으로 갱신됩니다"
+               value="{% if item %}{{ item.unit_price or '' }}{% endif %}">
+      </label>
+      <label>분류
+        <input type="text" name="category" list="dl-item-category"
+               placeholder="예: 프레임, 휠셋, 구동계"
+               value="{% if item %}{{ item.category or '' }}{% endif %}">
+      </label>
+      <datalist id="dl-item-category">
+        {% for c in categories %}{% if c.category %}<option value="{{ c.category }}">{% endif %}{% endfor %}
+      </datalist>
+      <label>공급사
+        <input type="text" name="supplier" list="dl-item-supplier"
+               placeholder="예: 케이스튜브"
+               value="{% if item %}{{ item.supplier or '' }}{% endif %}">
+      </label>
+      <datalist id="dl-item-supplier">
+        {% for v in vendors %}<option value="{{ v.name }}">{% endfor %}
+      </datalist>
+      <label>상태
+        {% set cur_st = item.status if item else '활성' %}
+        <select name="status">
+          {% for s in ['활성', '신규', '단종 예정', '단종'] %}
+          <option value="{{ s }}" {% if s == cur_st %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <label class="full">비고
+      <input type="text" name="note"
+             value="{% if item %}{{ item.note or '' }}{% endif %}">
+    </label>
+  </section>
+  <div class="actions">
+    <button type="submit" class="btn">저장</button>
+    <a href="/items" class="btn ghost">취소</a>
+  </div>
+</form>
+{% endblock %}

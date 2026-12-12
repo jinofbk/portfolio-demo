@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}buyflow{% endblock %}</title>
+  {# favicon — 바플 흐름 마크(SVG 우선), 기존 PNG/ICO 호환용. ICO 는 16/32/48/64, PNG-32 는 모던 브라우저
+     대응, PNG-180 은 iOS 홈 화면 add-to-home 용. #}
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/static/buyflow-mark.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/favicon-180.png">
+  {# CSS 는 static/css/ 의 번호순 모듈로 나뉘어 있다 (원래 style.css 한 덩어리).
+     번호 = 로드 순서 = cascade 우선순위. 순서를 바꾸면 스타일이 깨진다. #}
+  {% for f in css_files() %}
+  <link rel="stylesheet" href="/static/css/{{ f }}?v={{ static_version() }}">
+  {%- endfor %}
+  <script>
+    // 페이지가 그려지기 전에 저장된 컬럼 너비/테마를 먼저 적용해 깜빡임을 줄인다.
+    (function () {
+      try {
+        const w = JSON.parse(localStorage.getItem('column-widths') || '{}');
+        for (const [col, val] of Object.entries(w)) {
+          document.documentElement.style.setProperty('--col-' + col + '-width', val + 'px');
+        }
+      } catch (e) {}
+      try {
+        const theme = localStorage.getItem('buyflow-theme');
+        if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+      // 모달 길이 진단 — URL 에 ?modaldebug 또는 localStorage.modalDebug=1 이면
+      // applyHeight() 가 콘솔에 측정값 출력. (정상 운영 시 노이즈 없음.)
+      try {
+        if (location.search.includes('modaldebug')
+            || localStorage.getItem('modalDebug') === '1') {
+          window.__modalDebug = true;
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+{# 현재 경로 기준으로 활성 메뉴를 결정한다 — 판정은 routes/_shared.py 의 nav_active.
+   prefix 는 문자열 또는 리스트 — `/inbound`, `/outbound` 같은 호환 URL 도 한 메뉴에서 켜기 위함.
+   하위 경로가 따로 메뉴면(/plans/todo) 그 메뉴만 켜진다 — 메뉴를 추가할 때 따로 할 일 없음. #}
+{% macro nav_item(href, label, icon, prefix=none) %}
+  <a href="{{ href }}" class="nav-item {% if nav_active(request.url.path, href, prefix) %}is-active{% endif %}">
+    {{ icon | safe }}
+    <span>{{ label }}</span>
+  </a>
+{% endmacro %}
+
+{# 접히는 메뉴 묶음. name 이 같아 한 번에 하나만 펼쳐진다 (브라우저 기본 동작). #}
+{% macro nav_group(label) %}
+{% set body = caller() %}
+<details class="nav-group" name="nav-group"{% if 'is-active' in body %} open{% endif %}>
+  <summary class="nav-section">{{ label }}</summary>
+  <div class="nav">{{ body }}</div>
+</details>
+{% endmacro %}
+
+{# 기능별 SVG 실루엣. CSS mask가 현재 테마와 선택 색상을 상속한다. #}
+{% macro nav_symbol(slug) -%}
+<span class="nav-symbol" style="--nav-symbol: url('/static/icons/nav/{{ slug }}.svg')" aria-hidden="true"></span>
+{%- endmacro %}
+
+{# 모달 iframe 은 주소에 ?embed=1 을 붙여 연다(11-modal.js). 라우트가 embed 를 안 넘겨도 주소를 직접 본다 —
+   라우트마다 인자를 빠뜨려 모달 안에 상단 띠가 한 번 더 그려졌다(품목 수정·입고 상세, 거래처·프로젝트 등록·입고 입력, 2026-11-07) #}
+{% set embed = embed or (request is defined and request.query_params.get('embed') in ('1', 'true')) %}
+<body{% if embed %} class="embed"{% endif %}>
+  <div class="shell">
+    {% if not embed %}
+    {# 사이드바 전체에서 user 변수를 참조할 수 있도록 가장 위에서 set. #}
+    {% set user = request.state.user if request is defined and request.state and request.state.user is defined else none %}
+    <aside class="side">
+      <button type="button" class="nav-burger" popovertarget="nav-panel" aria-label="메뉴">≡</button>
+      <a href="/" class="brand">
+        <img class="brand-mark" src="/static/buyflow-mark.svg" alt="바플">
+        <div class="brand-text">
+          <div class="brand-name">buyflow</div>
+          <div class="brand-sub">울림음향</div>
+        </div>
+      </a>
+
+      {# 통합 검색 — Ctrl/Cmd+K 로 focus. 발주/구매/거래처/품목/프로젝트 한 번에. #}
+      <div class="global-search">
+        <span class="i i-search global-search-icon"></span>
+        <input type="text" id="global-search-input" placeholder="통합 검색…" autocomplete="off">
+        <span class="kbd global-search-kbd">⌘K</span>
+        <div id="global-search-popup" class="global-search-popup" hidden></div>
+      </div>
+
+      {# 늘 보이는 메뉴는 매일 쓰는 것만 (서버 접속 로그 10/20~11/04 기준). 나머지는 접힌 묶음 — 지금 화면이 든 묶음만 펼침.
+         nav-panel: PC 는 그대로 펼침, 폰은 ≡ 로 여는 서랍. popover 라 바깥 누르면 닫히는 건 브라우저가 처리. #}
+      <div id="nav-panel" class="nav-panel" popover>
+      <button type="button" class="nav-close" popovertarget="nav-panel" popovertargetaction="hide" aria-label="메뉴 닫기">×</button>
+      <div class="nav">
+        {{ nav_item('/flow', '흐름', nav_symbol('flow')) }}
+        {% if user and user.tasks_ok %}{{ nav_item('/tasks', '할 일', nav_symbol('tasks')) }}{% endif %}
+        {{ nav_item('/plans/todo', '남은 일', nav_symbol('todo')) }}
+        {# 로그인 없이 열리는 보기 전용 화면 — 새 창으로 열어 주소를 계정 없는 동료에게 넘길 수 있다 #}
+        <a href="{{ share_path() }}" class="nav-item" target="_blank" rel="noopener" title="계정 없는 동료에게 이 주소를 넘기면 됩니다 (금액은 안 보임)">{{ nav_symbol('delivery') | safe }}<span>입고 현황</span></a>
+        {{ nav_item('/projects', '프로젝트', nav_symbol('project')) }}
+        {{ nav_item('/sales', '수주', nav_symbol('sales')) }}
+        {{ nav_item('/plans', '발주계획', nav_symbol('plan')) }}
+        {{ nav_item('/', '발주서', nav_symbol('order'), prefix='/orders') }}
+        {{ nav_item('/purchases', '구매서', nav_symbol('purchase')) }}
+        {{ nav_item('/stock-moves', '입출고', nav_symbol('moves'), prefix=['/stock-moves', '/inbound', '/outbound']) }}
+      </div>
+
+      {% call nav_group('자금·서류') %}
+        {{ nav_item('/purchase-check', '구매 점검', nav_symbol('check')) }}
+        {{ nav_item('/month-close', '월 마감 대조', nav_symbol('check')) }}
+        {{ nav_item('/settlement', '정산 현황', nav_symbol('settlement')) }}
+        {{ nav_item('/payment-queue', '지급 대기', nav_symbol('queue')) }}
+        {{ nav_item('/payables', '미지급 관리', nav_symbol('payables')) }}
+        {{ nav_item('/profit', '프로젝트 손익', nav_symbol('profit')) }}
+        {{ nav_item('/quote-ref', '견적 참고', nav_symbol('profit')) }}
+        {{ nav_item('/tax-invoices', '세금계산서', nav_symbol('tax')) }}
+        {{ nav_item('/delivery-notes', '거래명세서', nav_symbol('delivery')) }}
+      {% endcall %}
+
+      {% call nav_group('현황·재고') %}
+        {{ nav_item('/dashboard', '대시보드', nav_symbol('dashboard')) }}
+        {{ nav_item('/reports', '현황', nav_symbol('reports')) }}
+        {{ nav_item('/stock', '재고 현황', nav_symbol('stock')) }}
+      {% endcall %}
+
+      {% call nav_group('기준 정보') %}
+        {{ nav_item('/vendors', '거래처', nav_symbol('vendor')) }}
+        {{ nav_item('/items', '품목', nav_symbol('item')) }}
+        {{ nav_item('/bom', 'BOM', nav_symbol('bom')) }}
+        {{ nav_item('/bom-legacy', 'BOM (legacy)', nav_symbol('legacy')) }}
+        {# 담당자는 '사용자 관리'에 통합됨. /managers 라우트는 호환을 위해 살려두지만 메뉴에선 숨김. #}
+        {{ nav_item('/locations', '장소', nav_symbol('location')) }}
+        {{ nav_item('/issuers', '보내는 사업자', nav_symbol('issuer')) }}
+        {% if can(user, 'users') %}
+        {{ nav_item('/users', '사용자 관리', nav_symbol('users')) }}
+        {% endif %}
+        {% if can(user, 'audit') %}
+        {{ nav_item('/audit-log', '활동 로그', nav_symbol('audit')) }}
+        {{ nav_item('/trash', '지운 전표', nav_symbol('audit')) }}
+        {% endif %}
+        {{ nav_item('/settings', '설정', nav_symbol('settings')) }}
+      {% endcall %}
+      </div>
+
+      <div class="side-foot">
+        <div class="avatar">{{ (user.name or user.username) | mark if user else '?' }}</div>
+        <div class="side-foot-text">
+          <div class="side-foot-name">{{ user.name or user.username if user else '게스트' }}</div>
+          <div class="side-foot-sub">
+            {% if user %}
+              {{ user.role_label or user.role }}
+            {% endif %}
+          </div>
+        </div>
+        {# 인박스(알림 센터) — 결재대기·납기임박·매칭누락 통합. #}
+        <button type="button" id="inbox-toggle" class="theme-toggle"
+                title="알림 인박스" style="margin-left:auto; position:relative">
+          <span class="i i-bell"></span>
+          <span id="inbox-badge" class="inbox-badge" hidden>0</span>
+        </button>
+        <button type="button" id="theme-toggle" class="theme-toggle"
+                title="다크/라이트 모드 전환">◐</button>
+        {% if user %}
+        <a href="/change-password" title="비밀번호 변경" class="theme-toggle"><span class="i i-security"></span></a>
+        {# 폰은 테마 버튼 옆이라 잘못 누르기 쉬워 한 번 묻는다. PC 는 그대로. #}
+        <form method="post" action="/logout" style="margin:0"
+              onsubmit="if (this.__ok || !matchMedia('(max-width: 760px), ((pointer: coarse) and (max-height: 500px))').matches) return true; appConfirm('로그아웃할까요?').then((ok) => { if (ok) { this.__ok = true; this.requestSubmit(); } }); return false;">
+          <button type="submit" title="로그아웃" class="logout-btn">⎋</button>
+        </form>
+        {% endif %}
+      </div>
+    </aside>
+    {% endif %}
+
+    <div class="main">
+      <main>
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {% if not embed %}
+  <dialog id="edit-modal" class="edit-modal">
+    <header class="modal-header">
+      <span class="modal-title">수정</span>
+      <button type="button" class="modal-close" aria-label="닫기" title="닫기 (ESC)">×</button>
+    </header>
+    <iframe id="edit-frame"></iframe>
+  </dialog>
+  {% endif %}
+  {# 토스트 컨테이너 — 부모 페이지에만 둠. iframe 내부에선 window.top.toast() 호출. #}
+  {% if not embed %}
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+  <div id="inbox-popup" class="inbox-popup" hidden>
+    <header class="inbox-head">
+      <span>알림 인박스</span>
+      <div class="inbox-head-actions">
+        <button type="button" id="inbox-refresh" class="btn ghost" title="새로고침">↻</button>
+        <button type="button" id="inbox-close" class="inbox-close" aria-label="닫기" title="닫기 (Esc)">×</button>
+      </div>
+    </header>
+    <div id="inbox-body" class="inbox-body">
+      <div class="inbox-loading">불러오는 중…</div>
+    </div>
+  </div>
+  {% endif %}
+  {# JS 는 embed 모드(모달 iframe 안 폼)에서도 실행돼야 자동완성·엔터 차단이 동작한다.
+     edit-modal 변수 참조는 null 가드를 둔다. #}
+  {% for f in js_files() %}
+  <script src="/static/js/core/{{ f }}?v={{ static_version() }}"></script>
+  {%- endfor %}
+</body>
+</html>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} · buyflow{% endblock %}
+{% block content %}
+<div style="display:grid; place-items:center; min-height:50vh; text-align:center">
+  <section class="card" style="width:480px; max-width:90vw; padding:32px">
+    <div class="err-code">
+      {{ code }}
+    </div>
+    <h1 style="margin:8px 0 6px; font-size:18px">{{ title }}</h1>
+    <p class="muted err-msg">
+      {{ message }}
+    </p>
+    <div class="actions" style="justify-content:center">
+      <a href="/" class="btn">발주서 목록으로</a>
+      <a href="javascript:history.back()" class="btn ghost">이전 페이지</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

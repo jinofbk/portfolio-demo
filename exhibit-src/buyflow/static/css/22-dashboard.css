@@ -1,0 +1,97 @@
+/* 22-dashboard.css — 대시보드 위젯
+   style.css 분할본 (원본 3447-3524행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 대시보드 위젯 ---------- */
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+/* 2단(차트 | 목록). 폰에선 한 줄로 쌓음 — 안 하면 카드가 화면 밖으로 밀려 가로 스크롤 */
+.dash-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.dash-split > * { min-width: 0; }
+/* 한 칸에 두 줄 (일자 위, 거래처·담당·납기 아래) — 좁은 열에서 글자가 세로로 서던 것 대신 */
+.dash-stack > * { display: block; }
+.dash-mini-table td > div > .cell-sub:first-child { margin-left: 0; }  /* 둘째 줄 첫머리는 들여쓰지 않음 */
+.dash-stack > span:not(:first-child) { font-size: 11px; color: var(--muted); }
+/* 문서번호·날짜·경과는 줄바꿈 금지 (2026/10/12- / 3 처럼 애매하게 쪼개짐) */
+.dash-stack > span:first-child, .dash-mini-table .mono, :is(.dash-card, .dash-table) td > a.modal-link,
+.dash-table td.num, .dash-table td.nw { white-space: nowrap; }
+.dash-table td { overflow-wrap: anywhere; }  /* 띄어쓰기 없는 긴 모델명이 칸을 밀지 않게 */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .dash-split { grid-template-columns: minmax(0, 1fr) !important; }
+  .dash-card, .dash-table { overflow-x: auto; }  /* 넓은 표는 카드 안에서만 옆으로 */
+}
+.dash-card h2 {
+  margin: 0 0 10px;
+  font-size: 13.5px; font-weight: 700;
+  letter-spacing: -0.005em;
+}
+.dash-mini-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 12.5px;
+}
+.dash-mini-table th {
+  text-align: left; padding: 4px 6px;
+  color: var(--muted); font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+}
+.dash-mini-table td {
+  padding: 5px 6px; border-bottom: 1px solid var(--border-2);
+  vertical-align: middle;
+}
+.dash-mini-table tr:last-child td { border-bottom: 0; }
+.dash-mini-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.dash-mini-table .cell-sub {
+  display: inline-block; margin-left: 4px;
+  font-size: 10.5px; color: var(--muted);
+}
+
+/* 월별 발주 vs 정산 — 같은 폭에 2개의 가는 막대 */
+.flow-chart {
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  height: 150px;
+  align-items: end;
+  padding: 12px 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.flow-month { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.flow-bars  { display: flex; gap: 4px; height: 100%; width: 100%; justify-content: center; align-items: flex-end; }
+.flow-bar {
+  width: 38%; min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.3s;
+}
+/* 데이터 막대는 네이비(중립), 브랜드 레드는 강조에만 — 시안의 대시보드 규칙. */
+.flow-bar-order  { background: var(--navy); }
+.flow-bar-settle { background: color-mix(in oklch, var(--navy) 40%, var(--card)); }  /* 데이터 둘째 계열 — 빨강 대신 옅은 네이비 */
+.flow-label { font-size: 11px; color: var(--muted); }
+.flow-legend {
+  display: flex; gap: 14px; justify-content: center;
+  font-size: 11.5px; color: var(--text-2);
+  margin-top: 6px;
+}
+.flow-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.flow-legend-swatch {
+  width: 10px; height: 10px; border-radius: 2px;
+  display: inline-block;
+}
+
+/* 발주번호 옆 수정 회차 배지 — v3 같은 작은 칩. 호버 시 'N회 수정' 툴팁. */
+.orders-table .rev-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--text-2);
+  vertical-align: middle;
+  cursor: help;
+}
+.orders-table td.num b { font-weight: 600; }
+.pill-neutral::before { background: var(--muted); }

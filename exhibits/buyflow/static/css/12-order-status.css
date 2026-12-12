@@ -1,0 +1,127 @@
+/* 12-order-status.css — 발주 picker 모달·상태 탭·상태 셀
+   style.css 분할본 (원본 1995-2117행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 발주 picker 모달 ---------- */
+.pick-order { padding: 4px 2px 8px; }
+.pick-order-head { margin-bottom: 12px; }
+.pick-order-head .crumbs { font-size: 11px; color: var(--muted); }
+.pick-order-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.pick-order-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.pick-order-toolbar .search-box {
+  flex: 1;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.pick-order-toolbar .search-box input {
+  border: 0; background: transparent; outline: none; flex: 1;
+  font-size: 13px;
+}
+.pick-only-open {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pick-order-table tbody tr.pick-row { cursor: pointer; }
+.pick-order-table .pick-btn {
+  padding: 2px 10px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  min-width: 0;
+}
+.pick-order-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-2);
+  font-size: 12px;
+}
+.pick-order-foot .muted { color: var(--muted); }
+
+/* ---------- 발주 목록 상태 탭 ---------- */
+.status-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+/* 시안은 밑줄 탭이 아니라 세그먼트 — 활성 탭이 네이비로 채워진다. */
+.status-tabs .tab {
+  padding: 7px 10px;
+  color: var(--text-2);
+  text-decoration: none;
+  border-radius: 6px 6px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: -1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-tabs .tab:hover { background: var(--card-2); color: var(--text); }
+.status-tabs .filter-hint { margin-left: auto; }
+.status-tabs .tab.is-active {   /* 다크에선 --navy 가 밝게 뒤집혀 밝은 칸이 됨 — 의도(--ab 로 하면 바탕과 구분 안 됨, DESIGN.md 2-5 탭) */
+  background: var(--navy);
+  color: var(--card);
+  font-weight: 600;
+}
+.status-tabs .tab-count {
+  background: var(--card-2);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.status-tabs .tab.is-active .tab-count {
+  background: color-mix(in oklch, var(--card), transparent 82%);
+  color: var(--card);
+}
+
+/* ---------- 발주서 목록 상태 셀 (pill 스타일) ---------- */
+.list-table .col-status { width: 100px; text-align: center; }
+.status-select {
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 4px;   /* .pill 과 같은 네모 (DESIGN.md 3부 14번) */
+  font-size: 11px;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+  text-align: center;
+  -webkit-appearance: none; appearance: none;
+}
+/* 구매서 상태 셀 — 입고대기/입고/출하/정산 */
+.status-select.status-입고대기 {
+  background: var(--card-2);
+  color: var(--text-2);
+}
+.status-select.status-입고 {
+  background: color-mix(in oklch, var(--success), transparent 88%);
+  color: var(--success);
+}
+.status-select.status-출하 {
+  background: var(--orange-2);
+  color: var(--orange);
+}
+.status-select.status-정산 {
+  background: color-mix(in oklch, var(--navy), transparent 88%);
+  color: var(--navy);
+}

@@ -1,0 +1,49 @@
+/* 11-print.css — @media print·embed(모달 iframe) 모드
+   style.css 분할본 (원본 1948-1994행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- @media print — 브라우저 인쇄 시 UI chrome 제거 ---------- */
+@media print {
+  body { background: white; color: black; }
+  .side, .action-bar, .filter-row, .status-tabs,
+  .theme-toggle, .logout-btn, .modal-close, .modal-header,
+  #bulk-delete, .ac-popup, dialog.edit-modal {
+    display: none !important;
+  }
+  .shell { display: block; }
+  .main, main { padding: 0; }
+  .card { border: 1px solid #888; box-shadow: none; page-break-inside: avoid; }
+  .page-head .btn { display: none; }
+}
+
+/* embed 모드 — iframe 안에서 폼만 보여줄 때.
+   ▼ min-height 관련: `.shell` 의 min-height: 100vh 가 페이지 자체를 viewport 높이로
+   강제로 늘려, iframe scrollHeight 측정값이 항상 100vh 이상으로 잡혔다.
+   그 결과 모달이 콘텐츠 길이와 무관하게 max-height(90vh) 까지 늘어났음.
+   embed 에선 height 제약 풀어 콘텐츠 만큼만 높이를 갖도록.
+   ▼ 추가: `.main` 의 `display: flex` + `<main>` 의 `flex: 1` 조합이 부모의
+   free space 만큼 main 을 grow 시켜 페이지가 콘텐츠보다 커지는 케이스가
+   있었다(콘솔 측정 mainH 830 > 실제 콘텐츠 ~550). embed 에선 `.main` 의
+   flex 동작 자체를 풀어 block 으로 두고, `<main>` 의 flex:1 도 무효화. */
+body.embed {
+  background: var(--card);
+  min-height: 0;
+}
+body.embed .shell { grid-template-columns: 1fr; min-height: 0; }
+body.embed .side { display: none; }
+body.embed .main {
+  min-height: 0;
+  display: block;
+}
+body.embed main {
+  max-width: none;
+  margin: 0;
+  padding: 10px 14px;
+  flex: none;
+}
+/* 모달 헤더가 이미 페이지 타이틀을 보여주므로, embed 모드에선
+   form-head(큰 H1 + 수정중 칩) 중복 숨김. 모달 수직 길이 단축 효과. */
+body.embed .form-head { display: none; }
+/* 카드 외곽선·라운드는 유지하되 패딩과 카드 간 간격을 줄여 모달 안에서 컴팩트. */
+body.embed .card { padding: 12px 14px; margin-bottom: 10px; }
+body.embed .section-head { margin-bottom: 8px; }
+body.embed .form-foot-bar { margin-top: 10px; padding: 8px 14px; }

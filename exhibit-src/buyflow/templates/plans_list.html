@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}발주계획 · buyflow{% endblock %}
+{% block content %}
+<div class="list-page">
+
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">발주 · 구매<span class="crumb-sep">›</span><span>발주계획</span></div>
+    <h1>발주계획
+      <span class="info-tip" title="사업 시작 때 무엇을 어디서 살지 정리하는 목록. 품목마다 예전 거래처·단가, 견적 요청/받음, 받은 견적서 파일, 이미 나간 발주를 한 줄에 보여 줍니다.">?</span>
+    </h1>
+  </div>
+</div>
+
+<section class="card">
+  <div class="section-head"><h2>계획 시작 / 열기</h2></div>
+  <form onsubmit="event.preventDefault(); const c=this.code.value.split(' ')[0]; if (c) location.href='/plans/'+encodeURIComponent(c);"
+        class="inline-form" style="display:flex; gap:8px; align-items:center">
+    <input type="text" name="code" list="dl-proj" placeholder="프로젝트 코드 또는 이름" autocomplete="off" style="width:420px">
+    <button type="submit" class="btn">열기</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="section-head"><h2>{{ '전체 계획' if show_done else '진행 중인 계획' }} {{ rows | length }}건</h2>
+    {% if show_done %}<a href="/plans" class="btn">완료된 사업 숨기기</a>
+    {% elif hidden_done %}<a href="/plans?done=1" class="btn">완료된 사업 {{ hidden_done }}건 보기</a>{% endif %}
+  </div>
+  {% if rows %}
+  {# 폰: 사업명 / 코드 · 최근 수정 / 끝남 · 입고 대기 · 진행 · 정할 것 세 줄 카드 (29-phone.css) #}
+  <table class="list-table no-resize ph-cards plans-cards">
+    <thead><tr>
+      <th>코드</th><th style="text-align:left">사업</th>
+      <th class="num" style="width:96px" title="입고·재고 사용으로 끝난 줄 / 전체 물량 줄">끝남</th>
+      <th class="num" style="width:96px" title="발주는 나갔고 물건을 기다리는 줄">입고 대기</th>
+      <th class="num" style="width:96px" title="견적 요청·견적 받음·구두발주처럼 진행 중인 줄">견적·발주 중</th>
+      <th class="num" style="width:96px" title="업체가 안 정해졌거나 내가 확인·결정할 줄">정할 것</th><th>최근 수정</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-href="/plans/{{ r.code }}" onclick="location.href=this.dataset.href" style="cursor:pointer">
+        <td class="mono c-code">{{ r.code }}</td>
+        <td class="c-name" style="text-align:left"><b>{{ (r.name or '') | replace('2026년 ', '') }}</b>{% if r.client %} <span class="cell-sub">{{ r.client }}</span>{% endif %}</td>
+        <td class="num mono c-done" data-ph="끝남">{% if r.done == r.total %}<span class="pill pill-success">{{ r.done }}/{{ r.total }}</span>{% else %}{{ r.done }}/{{ r.total }}{% endif %}</td>
+        <td class="num mono c-arrive" data-ph="대기">{{ r.arrive or '' }}</td>
+        <td class="num mono c-doing" data-ph="진행">{{ r.doing or '' }}</td>
+        <td class="num mono c-decide" data-ph="정할 것">{% if r.decide %}<span class="pill pill-danger">{{ r.decide }}</span>{% endif %}</td>
+        <td class="cell-sub c-date">{{ (r.updated_at or '')[:10] }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon i i-box"></span>
+    <h3>아직 계획이 없습니다</h3>
+    <p>위에서 프로젝트를 골라 열고, 내역서 붙여넣기나 과거 사업 복사로 품목을 넣으세요.</p>
+  </div>
+  {% endif %}
+</section>
+
+</div>
+<datalist id="dl-proj">
+  {% for p in projects %}<option value="{{ p.code }} {{ p.name or '' }}"></option>{% endfor %}
+</datalist>
+{% endblock %}

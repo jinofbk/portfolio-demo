@@ -1,0 +1,111 @@
+/* 21-settings.css — 설정 페이지
+   style.css 분할본 (원본 3343-3446행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 설정 페이지 (시안 톤) ---------- */
+/* 좌측 sub-nav + 우측 패널 — 시안 그대로. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 24px;
+  margin-top: 6px;
+}
+.settings-subnav {
+  display: flex; flex-direction: column;
+  gap: 2px;
+}
+.settings-subnav-group {
+  font-size: 11px; font-weight: 600;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  padding: 14px 10px 4px;
+}
+.settings-subnav-group:first-child { padding-top: 0; }
+.settings-subnav-item {
+  display: block;
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.1s;
+}
+.settings-subnav-item:hover { background: var(--card-2); }
+.settings-subnav-item.is-active {
+  background: var(--accent-2);
+  color: var(--accent);
+  font-weight: 600;
+}
+.settings-subnav-item.is-disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.settings-subnav-item.is-disabled:hover { background: transparent; }
+.settings-panels {
+  min-width: 0;
+  max-width: 760px;     /* 설정 카드만 시안처럼 좁게 — 좌측 정렬 유지 */
+}
+/* 발주/구매 탭은 발주서(A4 폭 210mm ≈ 794px + 세로 스크롤 막대)가 안 잘리게 넓힘 */
+.settings-panels:has(.settings-panel[data-panel="orders"]:not([hidden])) { max-width: 860px; }
+.settings-panel-h {
+  margin: 0 0 4px;
+  font-size: 20px; font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.settings-panel-sub {
+  font-size: 12px; color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.settings-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.settings-section-h {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-2);
+  font-weight: 600; font-size: 14px;
+}
+.settings-section-ico { font-size: 16px; }
+.settings-section-t { letter-spacing: -0.005em; }
+.settings-row {
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-2);
+}
+.settings-row:last-child { border-bottom: 0; }
+.settings-row-l { flex: 1; min-width: 0; }
+.settings-row-t { font-size: 13.5px; font-weight: 500; }
+.settings-row-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.settings-row code {
+  font-size: 11px; padding: 1px 5px;
+  background: var(--card-2); border-radius: 3px;
+}
+.toggle-stub {
+  font-size: 12px; color: var(--text-2);
+  padding: 4px 10px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.settings-form {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 12px 18px 16px;
+  border-bottom: 0;
+}
+/* 묶음 안에 바로 놓인 안내 글·입력 폼(발주서 서식·출력 공통 문구) — 줄(.settings-row)과 같은 안쪽 여백 (2026-11-23, 전엔 테두리에 붙었음) */
+.settings-section > .note { margin: 14px 18px 12px; }
+.settings-section > .phrases-form { padding: 0 18px 18px; gap: 12px; }
+.danger-zone {
+  border-color: color-mix(in oklch, var(--danger), transparent 70%);
+  background: color-mix(in oklch, var(--danger), transparent 96%);
+}
+.danger-zone .settings-section-h {
+  border-bottom-color: color-mix(in oklch, var(--danger), transparent 70%);
+}

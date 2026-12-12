@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}발주계획 {{ project.code }} · buyflow{% endblock %}
+{% block content %}
+<div class="list-page">
+
+<div class="page-head">
+  <div class="title-block">
+    <div class="crumbs">발주 · 구매<span class="crumb-sep">›</span><a href="/plans">발주계획</a><span class="crumb-sep">›</span><span>{{ project.code }}</span></div>
+    <h1>{{ project.name or project.code }} <span class="cell-sub mono">{{ project.code }}</span></h1>
+    <div class="card-sub">품목 {{ lines | length }}줄 ·
+      견적 요청 {{ lines | selectattr('state', 'equalto', '견적요청') | list | length }} ·
+      받음 {{ lines | selectattr('state', 'in', ['견적받음', '확정']) | list | length }} ·
+      발주 {{ lines | selectattr('state', 'equalto', '발주') | list | length }} ·
+      입고 {{ lines | selectattr('state', 'equalto', '입고') | list | length }} ·
+      남은 것 {{ lines | rejectattr('state', 'in', ['발주', '입고', '재고 사용']) | list | length }}</div>
+    <div class="plan-meta">
+      <span class="plan-chip"><span class="k">견적서 폴더</span><span class="v" title="{{ folder }}">{% if folder %}{{ folder }}{% else %}없음{% endif %}</span><a href="#" id="folder-edit">{{ '바꾸기' if folder_saved else '고르기' }}</a></span>
+      {% if not folder_saved %}<span class="cell-sub">{% if folder %}이름으로 추정 — 맞으면 저장{% else %}못 찾음 — 골라서 저장{% endif %}</span>{% endif %}
+      {% if files %}<details class="plan-files"><summary>견적서 {{ files | length }}개</summary>
+        <ul>{% for f in files %}<li><a href="/plans/file?rel={{ f.rel | urlencode }}" target="_blank">{{ f.name }}</a></li>{% endfor %}</ul></details>{% endif %}
+      {% if photo_count %}<a class="cell-sub" href="/plans/{{ project.code }}/photos">사진 {{ photo_count }}장 보기</a>{% endif %}
+    </div>
+    <form method="post" action="/plans/{{ project.code }}/folder" class="plan-folder" {% if folder_saved %}hidden{% endif %}>
+      <span class="plan-zprefix">사업 폴더</span>
+      <input type="text" name="folder" list="dl-zf" value="{{ folder }}" autocomplete="off">
+      <button type="submit" class="btn ghost">저장</button>
+    </form>
+  </div>
+  <div class="page-actions">
+    <a class="btn ghost" href="/plans/{{ project.code }}/rfq">견적요청 메일 초안</a>
+    <form method="post" action="/plans/{{ project.code }}/orders"
+          data-confirm="견적 확정 줄을 거래처별 발주서(승인대기)로 만듭니다. 이미 발주된 수량은 뺍니다.">
+      <button type="submit" class="btn">확정 줄로 발주서 만들기</button>
+    </form>
+  </div>
+</div>
+{% if msg %}<p class="card-sub" style="margin:0 0 12px">{{ msg }}{% if msg.startswith('발주서') %} — <a href="/">발주서 목록</a>에서 확인{% endif %}</p>{% endif %}
+
+{# 시안 1c (Claude Design '발주계획 상세', 2026-12-11): 표 중심 — 넣는 방법은 표 위 도구 막대, 누른 것만 표 바로 위에 펼침.
+   앞 시안(라벨-좌측 4줄)은 "칸도 제각각이고 모양 자체가 안 맞다"로 버림 #}
+<section class="card">
+  <div class="plan-tb">
+    <div class="plan-tb-l">
+      <h2>품목 {{ lines | length }}줄</h2>
+      {% if lines %}
+      {% set n_left = lines | rejectattr('state', 'in', ['발주', '입고', '재고 사용']) | list | length %}
+      <div class="seg-control plan-filter">
+        <a href="#" data-pf="" class="is-active">전체 {{ lines | length }}</a><a href="#" data-pf="left">남은 것 {{ n_left }}</a><a href="#" data-pf="발주">발주 {{ lines | selectattr('state', 'equalto', '발주') | list | length }}</a><a href="#" data-pf="입고">입고 {{ lines | selectattr('state', 'equalto', '입고') | list | length }}</a>
+      </div>
+      {% endif %}
+      <span class="cell-sub" id="save-status">{% if lines %}칸을 고치면 바로 저장됩니다{% endif %}</span>
+    </div>
+    {# 엑셀 붙여넣기는 사람이 잘 안 씀(Claude·진봇은 plans.add_lines 로 직접 넣음) — 인계 뒤 손으로 넣을 길이라 남기되 맨 뒤 #}
+    <div class="plan-tb-r">
+      <span class="cell-sub">품목 넣기</span>
+      <button type="button" class="btn ghost" data-panel="one">한 줄 추가</button>
+      <button type="button" class="btn ghost" data-panel="copy">과거 사업 복사</button>
+      <button type="button" class="btn ghost" data-panel="req">소요량</button>
+      <button type="button" class="btn ghost" data-panel="spec">시방서 읽히기</button>
+      <button type="button" class="btn ghost" data-panel="paste">엑셀 붙여넣기</button>
+    </div>
+  </div>
+
+  <form method="post" action="/plans/{{ project.code }}/line" class="plan-panel" data-panel="one" hidden>
+    <div class="pp-row">
+      <input type="text" name="item_name" list="dl-item" autocomplete="off" placeholder="품명 — 글자를 치면 지금까지 쓴 이름이 뜹니다" required class="pp-grow">
+      <input type="text" name="spec" placeholder="규격" class="pp-spec">
+      <input type="text" name="qty" placeholder="수량" inputmode="decimal" class="pp-qty mono">
+      <input type="text" name="unit" placeholder="단위" class="pp-unit">
+      <select name="status" class="pp-status">{% for s in statuses %}{% if s %}<option {% if s == '미발주' %}selected{% endif %}>{{ s }}</option>{% endif %}{% endfor %}</select>
+      <button type="button" class="btn ghost pp-close">닫기</button>
+      <button type="submit" class="btn">추가</button>
+    </div>
+    <div class="cell-sub">품명은 뜨는 이름 중에서 고르면 지난 발주 단가·발주서 연결 후보가 붙습니다. 업체 이름은 품명에 넣지 말고 표의 거래처 칸에. 넣고 나면 이 칸이 그대로 열려 이어서 넣을 수 있습니다.</div>
+  </form>
+  <form method="post" action="/plans/{{ project.code }}/copy" class="plan-panel" data-panel="copy" hidden
+        onsubmit="this.src.value = this.src.value.split(' ')[0]">
+    <div class="pp-row">
+      <input type="text" name="src" list="dl-proj" placeholder="과거 프로젝트 코드 또는 이름" autocomplete="off" class="pp-grow">
+      <button type="button" class="btn ghost pp-close">닫기</button>
+      <button type="submit" class="btn">복사해 오기</button>
+    </div>
+    <div class="cell-sub">비슷한 과거 사업의 발주 품목을 수량·거래처까지 그대로 복사합니다. 복사한 뒤 고쳐 쓰세요.</div>
+  </form>
+  <form method="post" action="/plans/{{ project.code }}/requirement" class="plan-panel" data-panel="req" hidden>
+    <div class="pp-row">
+      <span class="pp-grow">이 프로젝트 수주 × 표준 BOM 소요량을 줄로 넣습니다 (수주 화면 '소요량'과 같은 계산).</span>
+      <button type="button" class="btn ghost pp-close">닫기</button>
+      <button type="submit" class="btn">소요량에서 가져오기</button>
+    </div>
+  </form>
+  <form method="post" action="/plans/{{ project.code }}/spec" enctype="multipart/form-data" class="plan-panel" data-panel="spec" hidden>
+    <div class="pp-row">
+      <input type="file" name="file" accept=".pdf,.hwp,.hwpx,.xlsx,.xls,.docx,.png,.jpg,.jpeg" required class="pp-file">
+      <input type="text" name="note" placeholder="메모 (예: 3장 자재표만)" class="pp-grow">
+      <button type="button" class="btn ghost pp-close">닫기</button>
+      <button type="submit" class="btn">AI에게 읽히기</button>
+    </div>
+    <div class="cell-sub">시방서·설계내역서를 AI가 읽고 품목을 '확인 필요' 줄로 넣습니다.</div>
+  </form>
+  <form method="post" action="/plans/{{ project.code }}/paste" class="plan-panel" data-panel="paste" hidden>
+    <div class="pp-cols"><span>품명</span><span>규격</span><span>수량</span><span>단위</span></div>
+    <textarea name="text" rows="4" class="pp-paste" placeholder="엑셀에서 위 순서대로 칸을 복사해 붙여넣기 (규격 이후는 없어도 됨)"></textarea>
+    <div class="pp-row pp-end">
+      <span class="cell-sub">출처</span>
+      <select name="source"><option>내역서</option><option>시방서</option><option>직접</option></select>
+      <button type="button" class="btn ghost pp-close">닫기</button>
+      <button type="submit" class="btn">줄 추가</button>
+    </div>
+  </form>
+
+  {% if lines %}
+  {# 폰은 ph-cards 로 줄 하나 = 카드 하나 (표로는 수량·비고 칸이 20px). 자리는 29-phone.css #}
+  <table class="list-table no-resize ph-cards plan-cards" id="plan-table">
+    <thead><tr>
+      <th style="width:32px">#</th>
+      <th style="text-align:left">품명 / 규격</th>
+      <th class="num" style="width:70px">수량</th>
+      <th style="width:150px">거래처</th>
+      <th style="text-align:left">예전에 산 곳 (최근 단가)</th>
+      <th style="width:108px">견적</th>
+      <th class="num" style="width:110px">견적 단가</th>
+      <th style="text-align:left">견적서</th>
+      <th style="text-align:left">발주</th>
+      <th style="width:140px">비고</th>
+      <th style="width:32px"></th>
+    </tr></thead>
+    <tbody>
+    {% for ln in lines %}
+      <tr data-id="{{ ln.id }}" data-state="{{ ln.state or '' }}">
+        <td class="mono cell-sub c-no" title="{{ ln.source or '' }}">{{ loop.index }}</td>
+        <td class="c-item" style="text-align:left">
+          <b class="plan-v" data-v="item_name">{{ ln.item_name }}</b>
+          <input data-f="item_name" value="{{ ln.item_name }}" style="width:100%; font-weight:600">
+          <span class="plan-v cell-sub" data-v="spec">{{ ln.spec or '' }}</span>
+          <input data-f="spec" value="{{ ln.spec or '' }}" placeholder="규격" class="cell-sub" style="width:100%">
+          <span class="pill plan-state {{ {'입고': 'pill-success', '발주': 'pill-info', '재고 사용': 'pill-neutral'}.get(ln.state, 'pill-warning') }}">{{ ln.state or '미정' }}</span>
+        </td>
+        <td class="c-qty" data-ph="수량"><input data-f="qty" value="{{ '%g' | format(ln.qty) if ln.qty is not none else '' }}" class="mono" style="width:100%; text-align:right"></td>
+        <td class="c-vendor" data-ph="거래처"><span class="plan-v" data-v="vendor_name">{{ ln.vendor_name or '' }}</span><input data-f="vendor_name" value="{{ ln.vendor_name or '' }}" list="dl-vendor" autocomplete="off" style="width:100%"></td>
+        <td style="text-align:left" class="cell-sub c-cands" data-ph="예전에 산 곳 (최근 단가)">
+          {% for c in ln.cands %}
+            <a href="#" class="pick" data-v="{{ c.vendor }}" title="{{ c.spec }} · {{ c.count }}회">{{ c.vendor }}</a>
+            {% if c.price %}{{ c.price | comma }}{% endif %} <span class="mono">{{ (c.date or '')[2:10] }}</span>{% if not loop.last %}<br>{% endif %}
+          {% else %}—{% endfor %}
+        </td>
+        <td class="c-status" data-ph="견적">
+          <select data-f="status" style="width:100%">
+            {% for s in statuses %}<option value="{{ s }}" {% if (ln.status or '') == s %}selected{% endif %}>{{ s or '—' }}</option>{% endfor %}
+          </select>
+        </td>
+        <td class="c-price" data-ph="견적 단가"><input data-f="quote_price" value="{{ (ln.quote_price | comma) if ln.quote_price else '' }}" class="mono" style="width:100%; text-align:right"></td>
+        <td style="text-align:left" class="cell-sub c-files" data-ph="견적서">
+          {% for f in ln.files %}<a href="/plans/file?rel={{ f.rel | urlencode }}" target="_blank" title="{{ f.name }}">견적서 {{ f.name[5:10] }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}
+        </td>
+        <td style="text-align:left" class="cell-sub c-order" data-ph="발주">
+          {% if ln.linked %}
+            <span class="pill {{ 'pill-success' if ln.state == '입고' else 'pill-info' }}">{{ ln.state }}</span>
+            {% if ln.linked_qty is not none %}{{ '%g' | format(ln.linked_qty) }}{% endif %}{% if ln.short %} <b>부족 {{ '%g' | format(ln.short) }}</b>{% endif %}
+            {% if ln.received and ln.state != '입고' %}<br>입고 {{ '{:,.0f}'.format(ln.received) }}/{{ '{:,.0f}'.format(ln.linked_qty) }}{% endif %}
+            {% for lk in ln.links %}<br><a href="/orders/{{ lk.order_id }}" class="mono">{{ lk.doc_no }}</a>{% if lk.arrived %} 입고{% endif %}
+              <a href="#" class="unlink" data-o="{{ lk.order_id }}" title="이 발주서와 연결 끊기">끊기</a>{% endfor %}
+            <br><a href="/plans/tally/{{ ln.id }}" title="입고·조립·출고·빌려줌·실사 기록과 남은 수량">수지</a>
+          {% else %}
+            {% for c in ln.order_cands %}
+              <a href="#" class="link-o" data-o="{{ c.order_id }}" data-k="{{ c.item_name }}"
+                 title="이 물량 줄에 연결: {{ c.item_name }} {{ c.spec or '' }} × {{ '%g' | format(c.qty or 0) }}">연결</a>
+              <span class="mono">{{ c.doc_no }}</span> {{ c.vendor_name or '' }} {{ '%g' | format(c.qty or 0) }}{% if not loop.last %}<br>{% endif %}
+            {% else %}
+              {% if ln.ordered %}<span class="pill pill-neutral" title="품명이 같은 발주가 있지만 이 줄과 연결은 안 됨">이름 같은 발주</span> {{ '%g' | format(ln.ordered.qty) }} · {{ ln.ordered.vendor or '' }}{% endif %}
+            {% endfor %}
+          {% endif %}
+        </td>
+        <td class="c-note" data-ph="비고"><input data-f="note" value="{{ ln.note or '' }}" placeholder="비고" style="width:100%"></td>
+        <td class="c-del"><button type="button" class="btn ghost del" title="줄 삭제">×</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="cell-sub" style="margin-top:8px">
+    '예전에 산 곳'은 같은 품명의 지난 발주 이력입니다. 이름을 누르면 거래처 칸에 들어갑니다.
+    견적서 칸은 위 폴더에서 이름에 '견적'과 거래처명이 같이 든 파일입니다 (메일로 받은 첨부는 이 폴더에 자동 저장).
+  </p>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon i i-box"></span>
+    <h3>품목이 없습니다</h3>
+    <p>바로 위 오른쪽 버튼(과거 사업 복사 · 소요량 · 시방서 읽히기 · 엑셀 붙여넣기) 중 하나로 넣습니다.</p>
+  </div>
+  {% endif %}
+</section>
+
+</div>
+
+<datalist id="dl-zf">{% for f in z_folders %}<option value="{{ f }}"></option>{% endfor %}</datalist>
+<datalist id="dl-proj">{% for p in projects %}<option value="{{ p.code }} {{ p.name or '' }}"></option>{% endfor %}</datalist>
+<datalist id="dl-item">{% for n in item_hints %}<option value="{{ n }}"></option>{% endfor %}</datalist>
+<datalist id="dl-vendor">{% for ln in lines %}{% for c in ln.cands %}<option value="{{ c.vendor }}"></option>{% endfor %}{% endfor %}</datalist>
+
+<script>
+(() => {
+  const PHONE = '(max-width: 760px), ((pointer: coarse) and (max-height: 500px))';
+  // 품목 넣기: 누른 방법만 표 위에 펼침, 같은 걸 다시 누르면 닫음
+  const panels = document.querySelectorAll('.plan-panel');
+  const pbtns = document.querySelectorAll('[data-panel]:not(.plan-panel)');
+  function openPanel(k) {
+    panels.forEach((f) => { f.hidden = f.dataset.panel !== k; });
+    pbtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.panel === k)));
+    document.querySelector('.plan-panel:not([hidden]) :is(input:not([type=file]), textarea)')?.focus();
+  }
+  pbtns.forEach((b) => b.addEventListener('click', () => openPanel(b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.panel)));
+  document.querySelectorAll('.pp-close').forEach((b) => b.addEventListener('click', () => openPanel('')));
+  if (new URLSearchParams(location.search).get('add') === '1') openPanel('one');   // 한 줄 추가 뒤 이어 넣기
+  document.getElementById('folder-edit')?.addEventListener('click', (e) => {
+    e.preventDefault(); const f = document.querySelector('.plan-folder'); f.hidden = !f.hidden;
+    if (!f.hidden) f.querySelector('input').focus();
+  });
+  // 상태 칩 — 남은 것 = 머리글 '남은 것' 과 같은 정의
+  const bar = document.querySelector('.plan-filter');
+  bar?.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-pf]'); if (!a) return; e.preventDefault();
+    bar.querySelectorAll('a').forEach((x) => x.classList.toggle('is-active', x === a));
+    const k = a.dataset.pf;
+    document.querySelectorAll('#plan-table tbody tr').forEach((r) => { const s = r.dataset.state;
+      r.hidden = k === 'left' ? ['발주', '입고', '재고 사용'].includes(s) : k ? s !== k : false; });
+  });
+  const st = document.getElementById('save-status');
+  async function save(tr, field, value, reload) {
+    st.textContent = '저장 중…';
+    const r = await fetch('/plans/lines/' + tr.dataset.id, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({[field]: value})}).catch(() => ({ok: false}));
+    st.textContent = r.ok ? '저장됨' : '저장 실패 (숫자 칸에 글자가 들어갔는지 확인)';
+    // 머리글의 상태는 폰에서 10화면 위라 안 보인다 — 칸 테두리 + 실패면 토스트 (2026-11-07)
+    const cell = tr.querySelector('[data-f="' + field + '"]');
+    if (cell) { cell.style.outline = r.ok ? '' : '2px solid var(--danger)'; if (r.ok) { cell.style.transition = 'background .6s'; cell.style.background = 'color-mix(in oklch, var(--success), transparent 80%)'; setTimeout(() => { cell.style.background = ''; }, 700); } }
+    if (!r.ok && window.toast) toast({msg: '저장 실패 — 다시 입력해 주세요', kind: 'error'});
+    if (r.ok) tr.querySelectorAll('.plan-v[data-v="' + field + '"]').forEach((s) => { s.textContent = value; });   // 접힌 카드 글자
+    if (r.ok && reload) reloadKeepScroll();   // 거래처가 바뀌면 견적서 파일 칸을 다시 찾음
+  }
+  const table = document.getElementById('plan-table');
+  if (!table) return;
+  table.addEventListener('change', (e) => {
+    const f = e.target.dataset.f;
+    if (f) save(e.target.closest('tr'), f, e.target.value.replace(f === 'quote_price' ? /,/g : /$^/, ''), f === 'vendor_name');
+  });
+  table.addEventListener('click', async (e) => {
+    const tr = e.target.closest('tr');
+    if (e.target.classList.contains('link-o') || e.target.classList.contains('unlink')) {
+      e.preventDefault();
+      const kind = e.target.classList.contains('unlink') ? 'unlink' : 'link';
+      const r = await fetch('/plans/lines/' + tr.dataset.id + '/' + kind, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({order_id: Number(e.target.dataset.o), item: e.target.dataset.k || ''})});
+      if (r.ok) reloadKeepScroll(); else st.textContent = '연결 실패';
+    } else if (e.target.classList.contains('pick')) {
+      e.preventDefault();
+      save(tr, 'vendor_name', e.target.dataset.v, true);
+    } else if (e.target.classList.contains('del') && await appConfirm('이 줄을 삭제할까요?', { danger: true, okLabel: '삭제' })) {
+      await fetch('/plans/lines/' + tr.dataset.id + '/delete', {method: 'POST'});
+      tr.remove();
+    } else if (tr && !e.target.closest('input, select, textarea, a, button') && matchMedia(PHONE).matches) {
+      tr.classList.toggle('open');   // 폰: 접힌 요약 카드 ↔ 고치는 카드
+    }
+  });
+})();
+</script>
+{% endblock %}

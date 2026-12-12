@@ -1,0 +1,273 @@
+/* 25-entity-cards.css — 입출고 라벨·프로젝트 태그·거래처/프로젝트 카드
+   style.css 분할본 (원본 3677-3891행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 입출고 라벨 (방향성) ---------- */
+.move {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 4px;
+  font-size: 11px; font-weight: 600; line-height: 1.5;
+}
+.move-in  { color: var(--success); background: color-mix(in oklch, var(--success), transparent 88%); }
+.move-out { color: var(--warning); background: color-mix(in oklch, var(--warning), transparent 86%); }
+.num-in  { color: var(--success); font-variant-numeric: tabular-nums; }
+.num-out { color: var(--warning); font-variant-numeric: tabular-nums; }
+
+/* ---------- 프로젝트 태그 ---------- */
+.proj-tag {
+  display: inline-block;
+  font-size: 11px; padding: 2px 8px; border-radius: 4px;
+  background: var(--blue-2); color: var(--blue);
+  white-space: nowrap; font-weight: 500;
+}
+
+/* ---------- 거래처 카드 그리드 ---------- */
+.sup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 0;
+}
+.sup-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.12s;
+}
+.sup-card:hover { border-color: var(--accent); }
+.sup-card-h { display: flex; align-items: center; gap: 10px; }
+.sup-mark {
+  width: 36px; height: 36px; border-radius: 9px; flex: 0 0 auto;
+  background: var(--navy); color: var(--card);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 15px;
+}
+/* 작은 버전 — 목록 표 첫 셀에서 행마다 이름 첫 글자를 보여줄 때.
+   sup-mark 와 같은 톤이지만 26px 로 줄여 표 한 줄 높이를 안 키운다. */
+.mini-mark {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 7px;
+  background: var(--navy); color: var(--card);
+  font-weight: 700; font-size: 12px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+/* 변종 — 담당자 행에 쓰기 좋은 옅은 회색 톤. */
+.mini-mark.mini-mark-neutral {
+  background: var(--card-2); color: var(--text-2);
+}
+/* 목록 표의 액션 셀(수정·삭제 같은 작은 링크 묶음). */
+.list-table .col-actions {
+  width: 96px;
+  white-space: nowrap;
+  text-align: right;
+}
+.sup-id { flex: 1; min-width: 0; }
+.sup-name { font-weight: 600; font-size: 14px; color: var(--text); }
+.sup-code { font-size: 11px; color: var(--muted); margin-top: 1px; font-family: 'JetBrains Mono', monospace; }
+.sup-cat-chip {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--text-2);
+  white-space: nowrap;
+  font-weight: 500;
+  flex: 0 0 auto;
+}
+.sup-loc {
+  font-size: 12px; color: var(--text-2);
+  display: flex; align-items: center; gap: 4px;
+  margin-top: -3px;
+}
+.sup-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+.sup-meta-row { display: flex; flex-direction: column; gap: 4px; }
+/* SRM 평가지표 칩 — 카드 하단, .sup-stats 와 .sup-actions 사이. */
+.sup-srm {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: -2px;
+}
+.srm-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--text-2);
+  cursor: help;
+  white-space: nowrap;
+}
+.srm-chip.srm-good {
+  background: color-mix(in oklch, var(--success), transparent 86%);
+  color: var(--success);
+}
+.srm-chip.srm-warn {
+  background: color-mix(in oklch, var(--warning), transparent 86%);
+  color: var(--warning);
+}
+.srm-chip.srm-bad {
+  background: color-mix(in oklch, var(--danger), transparent 86%);
+  color: var(--danger);
+}
+.srm-chip.srm-neutral {
+  background: var(--card-2);
+  color: var(--text-2);
+}
+.sup-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1px; background: var(--border-2);
+  border: 1px solid var(--border-2); border-radius: 8px; overflow: hidden;
+}
+.sup-stats > div { background: var(--card); padding: 10px 12px; }
+.sup-stat-lbl { font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
+.sup-stat-val { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.sup-actions {
+  display: flex; gap: 8px; margin-top: auto; padding-top: 6px;
+  border-top: 1px solid var(--border-2);
+  align-items: center;
+}
+.sup-actions a { font-size: 11.5px; color: var(--blue); text-decoration: none; }
+.sup-actions a:hover { text-decoration: underline; }
+.sup-actions a.danger { color: var(--danger); margin-left: auto; }
+.sup-action-hint {
+  font-size: 11.5px;
+  color: var(--blue);
+  font-weight: 500;
+}
+/* sup-card 가 <a> 인 경우(전체 클릭 가능) — 텍스트 색 상속 + 호버 시 살짝 그림자 */
+a.sup-card {
+  cursor: pointer;
+  box-shadow: 0 1px 0 transparent;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+a.sup-card:hover { box-shadow: 0 2px 8px rgba(11, 37, 69, 0.10); }
+
+/* ---------- 프로젝트 카드 그리드 ---------- */
+.prj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.prj-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  text-decoration: none; color: inherit;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.prj-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(11, 37, 69, 0.10);
+}
+.prj-card-h { display: flex; align-items: flex-start; gap: 10px; }
+.prj-mark {
+  width: 36px; height: 36px; border-radius: 9px; flex: 0 0 auto;
+  background: var(--navy); color: var(--card);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 15px;
+}
+.prj-id { flex: 1; min-width: 0; }
+.prj-name { font-weight: 600; font-size: 14px; color: var(--text); }
+.prj-sub  { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.prj-meta-row {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  font-size: 12px; color: var(--text-2);
+}
+.prj-meta { display: inline-flex; align-items: center; gap: 4px; }
+
+.prj-budget { display: flex; flex-direction: column; gap: 6px; }
+.prj-budget-h {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 11.5px; color: var(--muted);
+}
+.prj-budget-val { font-size: 12.5px; }
+.prj-budget-val b { color: var(--text); font-weight: 600; }
+.prj-pct { color: var(--accent); font-weight: 600; margin-left: 6px; }
+.prj-bar {
+  height: 6px; background: var(--card-2); border-radius: 999px; overflow: hidden;
+}
+.prj-bar-fill {
+  height: 100%; background: var(--navy); border-radius: 999px;
+}
+
+.prj-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1px; background: var(--border-2);
+  border: 1px solid var(--border-2); border-radius: 8px; overflow: hidden;
+}
+.prj-stats .prj-stat { background: var(--card); padding: 9px 10px; }
+.prj-stat-lbl { font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
+.prj-stat-val { font-size: 12.5px; color: var(--text-2); }
+.prj-stat-val b { font-size: 14px; color: var(--text); font-weight: 700; }
+.prj-stat-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
+
+.prj-foot {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 11px; color: var(--muted);
+  border-top: 1px solid var(--border-2); padding-top: 8px;
+  margin-top: auto;
+}
+
+/* ---------- 사업 한 화면 (/projects/{code}) ---------- */
+.pv-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border-2); }
+.pv-row[hidden] { display: none; }  /* 상태 칩 필터 — display:flex 가 hidden 을 이겼다 */
+.pv-row:first-child { border-top: 0; }
+.pv-main { min-width: 0; flex: 1; }
+.pv-nums { flex: none; text-align: right; }
+.pv-left { font-weight: 700; color: var(--orange); }
+.pv-receipts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: 12px; white-space: normal; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .pv-row { flex-direction: column; gap: 4px; }
+  .pv-nums { text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  /* 폰 공통 규칙이 ghost 버튼을 숨기는데, 여기 버튼은 이 화면에서 나가는 길이라 보여 준다 */
+  .project-view .page-head .btn.ghost { display: inline-flex; }
+}
+/* 프로젝트 상세 물량 표 — 시안 3a (2026-12-11). 위 .pv-row flex 규칙은 옛 카드 배치용이라 표 줄에선 되돌림 */
+.pv-table tr.pv-row { display: table-row; }
+.pv-table tr.pv-row[hidden] { display: none; }
+.pv-table td { vertical-align: top; }
+.pv-table td.num, .pv-table th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pv-table .c { text-align: center; }
+.pv-table .pv-gu { color: var(--muted); font-size: 12px; }
+.pv-table .pv-zero { color: var(--mutest); }
+.pv-table .pv-doc { font-size: 12px; white-space: nowrap; }
+.pv-table td .pv-left { font-size: 12px; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 폰 카드: 숫자 넷(필요·발주·입고·남음)은 한 줄 4칸, 나머지 칸은 한 줄 통째로 */
+  .pv-table tr.pv-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .pv-table tr.pv-row[hidden] { display: none; }
+  .pv-table tr.pv-row > td:not(.pv-n) { grid-column: 1 / -1 !important; }  /* 29-phone 의 grid-area:auto !important 를 이기려고 */
+  .pv-table tr.pv-row > td.pv-n { display: block; text-align: left; }
+  .pv-table tr.pv-row > td.pv-n::before { display: block; font-size: 11px; }
+  .pv-table tr.pv-row > td.pv-gu:empty { display: none; }
+}
+.pv-unit-ph { display: none; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) { .pv-unit-ph { display: inline; font-size: 12px; color: var(--muted); } }
+/* 프로젝트 목록 줄 표 (2026-12-11) — 입고 완료 막대는 네이비(데이터 색) */
+.prj-done { display: flex; align-items: center; gap: 8px; }
+.prj-done-bar { flex: 1; height: 6px; min-width: 40px; background: var(--border-2); border-radius: 3px; overflow: hidden; }
+.prj-done-bar i { display: block; height: 100%; background: var(--navy); }
+.prj-done .mono { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 폰도 카드 대신 두 줄 목록: 이름·상태 / 발주처·입고 완료 */
+  .list-card:has(> table.prj-table) { border: 1px solid var(--border); background: var(--card); }
+  table.prj-table.ph-cards tbody { gap: 0; }
+  table.prj-table.ph-cards tbody tr {  /* .ph-cards 를 붙여야 뒤에 읽히는 29-phone 의 카드 자리 규칙을 이김 */
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name st" "client done";
+    gap: 2px 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--border-2); border-radius: 0;
+  }
+  table.prj-table.ph-cards .p-name { grid-area: name; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.prj-table.ph-cards .p-name .row-link { color: var(--text); }
+  table.prj-table.ph-cards .p-name .cell-sub { display: none; }
+  table.prj-table.ph-cards .p-st { grid-area: st; justify-self: end; }
+  table.prj-table.ph-cards .p-client { grid-area: client; font-size: 12px; color: var(--muted); }
+  table.prj-table.ph-cards .p-done { grid-area: done; width: 120px; }
+}

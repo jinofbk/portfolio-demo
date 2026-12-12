@@ -1,0 +1,45 @@
+/* 17-bulk-send.css — 메일 일괄 발송 모달
+   style.css 분할본 (원본 2900-2942행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 메일 일괄 발송 모달 (이카운트 톤) ---------- */
+.bs-h {
+  font-size: 12.5px; font-weight: 700;
+  color: var(--text-2);
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-2);
+}
+.bs-settings .bs-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-2);
+}
+.bs-settings .bs-row:last-child { border-bottom: 0; }
+.bs-label {
+  font-size: 13px; color: var(--text-2);
+  font-weight: 500;
+}
+.bs-input input[type="text"],
+.bs-input input[type="email"],
+.bs-input textarea {
+  width: 100%;
+}
+.bs-hint {
+  font-size: 11px; color: var(--muted);
+  margin-top: 4px;
+}
+.bs-hint code {
+  background: var(--card-2);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.bs-recipients { margin-top: 14px; }
+.bs-recipients .list-table input[type="email"] {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}

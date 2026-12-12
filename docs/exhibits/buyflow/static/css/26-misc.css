@@ -1,0 +1,281 @@
+/* 26-misc.css — 카드 헤더·메인 헤더·카드 내부 표·지불 기록 카드
+   style.css 분할본 (원본 3892-3963행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 카드 헤더 (제목+서브 + 우측 액션) ---------- */
+.card-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-2);
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 14px;
+}
+.card-head h2 { margin: 0; }
+.card-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.005em; }
+.card-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.link {
+  font-size: 12px; color: var(--blue); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.link:hover { text-decoration: underline; }
+.card-flush { padding: 0; }
+.card-flush > .card-body { padding: 18px; }
+
+/* ---------- 메인 헤더 (페이지마다 다른 액션 영역) ---------- */
+.page-head .crumbs {
+  font-size: 11.5px; color: var(--muted);
+  display: flex; align-items: center; gap: 4px;
+  line-height: 1;
+}
+.page-head .crumb-sep { color: var(--mutest); }
+.page-head .title-block { display: flex; flex-direction: column; gap: 2px; }
+/* 시안: 제목 오른쪽에 '새로 만들기·내보내기'. 선택한 행을 처리하는 동작은
+   하단 액션 바가 맡아 역할이 갈린다. */
+.page-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- 더 부드러운 표(섹션 안 카드 내부의 표) ---------- */
+.card.card-flush table {
+  border: 0;
+  border-radius: 0;
+}
+
+/* ---------- 잔량/카운트 작은 배지 ---------- */
+.tag-count {
+  display: inline-block;
+  background: var(--card-2);
+  color: var(--text-2);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  margin-left: 6px;
+}
+
+/* ─ 지불 기록 카드 (구매서 폼) + 자금 화면 공통 ─ */
+.payments-card { margin-top: 12px; }
+.pay-summary {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pay-summary .pay-sum-item b { color: var(--text); }
+.pay-summary .pay-sum-strong b { color: var(--warning); }
+.pay-table td.empty { text-align: center; color: var(--muted); padding: 10px 0; }
+.pay-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.pay-form input[type="date"] { width: 130px; }
+.pay-form #pay-amount { width: 130px; text-align: right; }
+
+/* 경고 텍스트 — 미지급 경과·계산서 금액 차이 등 */
+.txt-warn { color: var(--warning); font-weight: 600; }
+
+.todo-table .no-vendor { color: var(--warning); }
+/* 남은 일 묶음 제목 pill — 제목 글씨에 맞게 키움. 남색 = 견적서 오면 입력할 것 (아티팩트 표와 같은 색) */
+.pill.todo-group { font-size: 13px; padding: 3px 9px; vertical-align: 1px; }
+.pill-navy { color: var(--navy); background: color-mix(in oklch, var(--navy), transparent 88%); }
+.pill-navy::before { background: var(--navy); }
+/* 사업 머리 줄 — 누르면 그 사업 tbody 접힘 */
+.todo-table tbody tr.todo-proj-head td {
+  background: var(--blue-2); color: var(--navy); font-weight: 700; font-size: 14px;
+  border-top: 2px solid var(--blue); cursor: pointer; user-select: none; padding: 9px 14px;
+}
+.todo-table .fold-mark { display: inline-block; transition: transform .15s; }
+.todo-table .proj-link { float: right; font-weight: 400; }
+.todo-table tbody.folded tr.todo-row { display: none; }
+.todo-table tbody.folded .fold-mark { transform: rotate(-90deg); }
+
+/* 남은 일 PC: 단위는 따로 칸(12/11), 수량 칸 안의 단위는 폰 전용 */
+.todo-table .todo-unit-ph { display: none; }
+.todo-table td.td-unit { color: var(--text-2); }  /* 파랑은 링크 색이라 단위엔 안 씀 */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) { .todo-table .todo-unit-ph { display: inline; } }
+/* 남은 일(/plans/todo) 폰: 표 칸이 찌그러져 품목이 세로로 한 글자씩 → 줄마다 카드 (10/21)
+   1줄 품목(크게)·수량 / 2줄 업체·지난 날(작게) / 3줄 최근 메모(흐리게) */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .page-head .btn.ghost.todo-foldall { display: inline-flex; }  /* 폰에서 숨기는 ghost 버튼 중 전부 펼치기/접기만 살림 (10/23) */
+  .todo-table, .todo-table tbody, .todo-table tr.todo-proj-head, .todo-table tr.todo-proj-head td { display: block; width: 100%; }
+  .todo-table thead { display: none; }
+  .todo-table tr.todo-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px;
+    grid-template-areas: "item qty" "vendor days" "note note";
+    padding: 12px 14px; border-bottom: 1px solid var(--border-2); width: 100%; box-sizing: border-box;
+  }
+  .todo-table tbody.folded tr.todo-row { display: none; }
+  .todo-table tbody tr.todo-row td, .todo-table tbody tr.todo-row:nth-child(even) td, .todo-table tbody tr.todo-row:hover td {
+    display: block; padding: 0; border: 0; background: none; text-align: left !important; min-width: 0;
+  }
+  /* flow-root: block 칸은 float(사업 화면 ›)을 못 감싸 다음 머리 줄 테두리에 걸침 (10/21) */
+  .todo-table tbody tr.todo-proj-head td { display: flow-root; min-height: 44px; padding: 11px 14px; }
+  .todo-table .td-item { grid-area: item; font-size: 16px; line-height: 1.35; color: var(--text); }
+  .todo-table .td-item .cell-sub { font-size: 13px; color: var(--text-2); }
+  .todo-table .td-qty { grid-area: qty; text-align: right !important; white-space: nowrap; font-size: 15px; font-weight: 600; }
+  .todo-table .td-vendor { grid-area: vendor; font-size: 13px; color: var(--text-2); }
+  .todo-table .td-days { grid-area: days; text-align: right !important; font-size: 12px; color: var(--muted); }
+  .todo-table tbody tr.todo-row td.td-unit { display: none; }  /* 폰은 수량 칸 안 단위(.todo-unit-ph)로 */
+  .todo-table .td-note { grid-area: note; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+  .todo-table .td-note:empty { display: none; }
+}
+
+/* 할 일(/tasks): 한 줄 = 글(2줄까지)·작은 줄(#번호·사업·마감) + 오른쪽 작은 [완료].
+   글을 누르면(.task-open) 전체 글과 [정리]·마감 칸 (10/23 폰에서 한 건이 화면 1/3 이라 줄임) */
+.task-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center;
+  padding: 8px 2px; border-top: 1px solid var(--border-2); }
+.task-main { cursor: pointer; min-width: 0; }
+.task-text { font-size: 13.5px; line-height: 1.45; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.task-meta { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.task-due { color: var(--warning); font-weight: 600; }
+.task-due.is-over { color: var(--danger); }
+.task-done { min-height: 28px; padding: 0 10px; }
+.task-more { grid-column: 1 / -1; display: none; gap: 8px; align-items: center; padding-top: 6px; }
+.task-open .task-more { display: flex; }
+.task-open .task-text { -webkit-line-clamp: unset; }
+.task-date { height: 28px; font-size: 12px; padding: 0 4px; margin-left: 4px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); color: var(--text-2); }
+.task-row.task-closed .task-main { opacity: .45; }
+.task-row.task-closed .task-text { text-decoration: line-through; }
+.task-group { margin: 10px 2px 0; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.task-daily { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; line-height: 1.6; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); resize: vertical; }
+.task-daily-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+#daily-box > summary { list-style: none; margin: 0; }
+#daily-box > summary h2 { margin: 0; }
+
+/* 재고 현황·실사 입력 — 찾기 칸 + 체크박스 줄 */
+.count-tools { display: flex; gap: 16px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.count-check { display: flex; flex-direction: row; gap: 6px; align-items: center; font-size: 12.5px; margin: 0; }
+.count-check input { width: auto; }
+.count-table input[type=number] { width: 90px; }
+.count-table tr.is-counted td { background: var(--card-2); }
+.count-diff { font-weight: 600; }
+.count-diff.up { color: var(--success); }
+.count-diff.down { color: var(--danger); }
+#bal-table th { white-space: nowrap; }
+
+/* 구매 점검(/purchase-check) — 처리 버튼 줄, 폰에서는 줄마다 카드 (10/26 폰 화면에서 표가 잘려 버튼이 안 보임)
+   1줄 거래처·금액 / 2줄 내용(또는 구분·구매·계산서) / 3줄 전표 번호 / 4줄 처리 버튼 */
+.check-src { margin-left: auto; }
+.check-table .td-act form { display: inline; }
+.check-table .td-doc details summary { cursor: pointer; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .check-src { margin-left: 0; flex-basis: 100%; }
+  .check-table, .check-table tbody { display: block; width: 100%; }
+  .check-table thead { display: none; }
+  .check-table tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px;
+    grid-template-areas: "vendor amt" "text text" "doc doc" "act act";
+    padding: 12px 14px; border-bottom: 1px solid var(--border-2);
+  }
+  .check-inv tbody tr { grid-template-areas: "vendor amt" "kind kind" "buy inv" "doc doc" "act act"; }
+  .check-table tbody tr td, .check-table tbody tr:nth-child(even) td, .check-table tbody tr:hover td {
+    display: block; padding: 0; border: 0; background: none; text-align: left !important; min-width: 0;
+  }
+  .check-table .td-vendor { grid-area: vendor; font-size: 15px; font-weight: 600; color: var(--text); }
+  .check-table .td-vendor .cell-sub { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+  .check-table .td-amt { grid-area: amt; text-align: right !important; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .check-table .td-text { grid-area: text; font-size: 13px; color: var(--text-2); line-height: 1.45; }
+  .check-table .td-kind { grid-area: kind; }
+  .check-table .td-buy { grid-area: buy; font-size: 13px; }
+  .check-table .td-inv { grid-area: inv; font-size: 13px; text-align: right !important; }
+  .check-table td[data-l]::before { content: attr(data-l) " "; color: var(--muted); font-family: Pretendard, -apple-system, sans-serif; letter-spacing: 0; }
+  .check-table .td-amt[data-l]::before { content: ""; }
+  .check-table .td-doc { grid-area: doc; font-size: 12.5px; display: flex !important; flex-wrap: wrap; gap: 2px 10px; }
+  .check-table .td-doc details { flex-basis: 100%; }
+  .check-table .td-act { grid-area: act; display: flex !important; flex-wrap: wrap; gap: 6px; align-items: center; white-space: normal !important; margin-top: 4px; }
+  .check-table .td-act .btn { min-height: 40px; padding: 0 14px !important; }
+}
+
+/* 발주계획 상세 — 시안 1c (Claude Design '발주계획 상세', 2026-12-11).
+   폴더는 제목 밑 한 줄, 품목 넣기는 표 위 도구 막대 + 누른 것만 펼치는 패널. 칸·버튼 높이는 32px 로 통일. */
+.plan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; font-size: 12px; }
+/* 긴 폴더 이름이 폰에서 화면 옆으로 넘치던 것 — 제목 칸이 내용만큼 늘지 않게 */
+.title-block:has(.plan-meta) { min-width: 0; }
+.plan-chip { min-width: 0; }
+.plan-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; max-width: 100%;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.plan-chip .k { color: var(--muted); flex: none; }
+.plan-chip .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-chip a { flex: none; }
+.plan-files summary { cursor: pointer; color: var(--blue); }
+.plan-files ul { margin: 6px 0 0 18px; padding: 0; }
+.plan-folder { display: flex; height: 32px; margin-top: 8px; width: min(620px, 100%); }
+.plan-folder[hidden] { display: none; }
+.plan-folder .plan-zprefix { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; color: var(--muted);
+  background: var(--card-2); border: 1px solid var(--border); border-right: 0; border-radius: 6px 0 0 6px; }
+.plan-folder input { flex: 1; min-width: 0; height: 32px; border-radius: 0; }
+.plan-folder .btn { height: 32px; border-radius: 0 6px 6px 0; border-left: 0; }
+
+.plan-tb { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.plan-tb-l, .plan-tb-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-tb h2 { margin: 0; }
+.plan-tb .btn { min-height: 32px; }
+.plan-tb .btn[aria-pressed="true"] { border-color: var(--navy); color: var(--text); box-shadow: inset 0 -2px 0 var(--navy); }
+.plan-panel { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 12px;
+  border: 1px dashed var(--mutest); border-radius: 8px; background: var(--card-2); }
+.plan-panel[hidden] { display: none; }
+.pp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pp-row.pp-end { justify-content: flex-end; }
+.pp-row > :is(input, select, .btn) { height: 32px; min-height: 32px; }
+.pp-grow { flex: 1 1 280px; min-width: 0; }
+.pp-spec { flex: 0 1 200px; min-width: 0; }
+.pp-qty { flex: 0 0 80px; text-align: right; }
+.pp-unit { flex: 0 0 64px; }
+.pp-status { flex: 0 0 110px; }
+.pp-row > :is(.pp-qty, .pp-unit, .pp-status) { min-width: 0; }   /* 입력칸 기본 최소폭(약 180px)이 flex 폭을 이기던 것 */
+.pp-file { flex: 0 1 260px; min-width: 0; padding: 3px 6px; background: var(--card); }
+.pp-cols { display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-bottom: 0; border-radius: 6px 6px 0 0; overflow: hidden; }
+.pp-cols span { background: var(--card); padding: 5px 10px; font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.pp-paste { width: 100%; margin-top: -8px; border-radius: 0 0 6px 6px; resize: vertical; box-sizing: border-box; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .plan-tb-r .cell-sub { flex-basis: 100%; }
+  .plan-tb-r .btn { flex: 1 1 calc(50% - 4px); justify-content: center; min-height: 40px; }
+  .pp-row > .pp-grow, .pp-row > .pp-file { flex-basis: 100%; }
+  .pp-row > .pp-spec { flex: 1 1 100px; }   /* 폰: 규격·수량·단위 한 줄 */
+}
+
+/* ---------- 발주서·구매서 상세 — 시안 2a (2026-12-11) ----------
+   빨강은 '수정' 하나(.btn 기본), 삭제는 흰 바탕 빨간 글씨로 오른쪽 끝에 떨어뜨림.
+   정보는 이카운트식 라벨 칸 + 값 칸 2열 표, 총합계는 네이비(금액에 빨강 금지). */
+/* 지우기 단추(외곽선형) — 브랜드 레드(--accent) 아니라 --danger (DESIGN.md 1부 색 역할: 삭제 = --danger) */
+.btn.danger-ghost { background: var(--card); border-color: color-mix(in oklch, var(--danger) 40%, var(--border)); color: var(--danger); }
+.btn.danger-ghost:hover { background: color-mix(in oklch, var(--danger) 10%, var(--card)); }
+.page-head .actions .act-far { margin-left: 16px; }
+.kv-table {
+  display: grid; grid-template-columns: 110px minmax(0, 1fr) 110px minmax(0, 1fr);
+  border-top: 1px solid var(--border); border-left: 1px solid var(--border);
+}
+.kv-table > div { padding: 8px 12px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-height: 38px; font-size: 13px; overflow-wrap: anywhere; }
+.kv-table > .k { background: var(--card-2); color: var(--text-2); }
+.kv-table > .v.wide { grid-column: 2 / -1; white-space: pre-wrap; }
+tr.doc-grand-row td { border-top: 1px solid var(--border); font-weight: 700; }
+.doc-grand { color: var(--navy); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.doc-grand-ph { display: none; }
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  .kv-table { grid-template-columns: 92px minmax(0, 1fr); }
+  .kv-table > .v.wide { grid-column: 2; }
+  .kv-table > .k:empty, .kv-table > .k:empty + .v { display: none; }
+  .page-head .actions .act-far { margin-left: 0; }
+  .page-head .btn.ghost.ph-keep { display: inline-flex; }  /* 02-shell 이 폰에서 흰 버튼을 숨기는데 인쇄는 남김 */
+  .doc-grand-ph { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); font-size: 12px; color: var(--text-2); }
+  .doc-grand-ph span { font-size: 13px; color: var(--text); }
+}
+
+/* 색 든 인라인 style 을 옮긴 도우미 (DESIGN.md 3부 21번, 2026-12-12) */
+.fs-11 { font-size: 11px; }
+.fw-600 { font-weight: 600; }
+.role-dot-accent { background: var(--accent); }
+.status-tabs .ab-divider { background: var(--border); }
+.err-code { font-size: 48px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+.err-msg { font-size: 13px; margin: 0 0 18px; }
+.bg-info-soft { background: color-mix(in oklch, var(--info), transparent 90%); }
+.bg-success-soft { background: color-mix(in oklch, var(--success), transparent 90%); }
+tr.row-current > td { background: color-mix(in oklch, var(--success), transparent 92%); }
+input[type=checkbox].chk-lg { width: 18px; height: 18px; min-height: 0; flex: none; accent-color: var(--accent); }
+.settings-section-hint { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-2); }

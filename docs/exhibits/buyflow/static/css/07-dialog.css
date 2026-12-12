@@ -1,0 +1,23 @@
+/* 07-dialog.css — 앱 다이얼로그 (native alert/confirm/prompt 대체)
+   style.css 분할본 (원본 794-814행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 앱 스타일 다이얼로그 (native alert/confirm/prompt 대체) ---------- */
+dialog.app-msg-dialog {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  padding: 20px 22px 16px;
+  min-width: 320px;
+  max-width: 460px;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.25);
+}
+dialog.app-msg-dialog::backdrop { background: rgba(20,21,28,0.45); }
+.app-msg-dialog .amd-msg {
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-line;   /* 메시지의 \n 줄바꿈 유지 */
+  margin-bottom: 14px;
+}
+.app-msg-dialog .amd-input { width: 100%; margin-bottom: 14px; }
+.app-msg-dialog .amd-actions { display: flex; gap: 8px; justify-content: flex-end; }

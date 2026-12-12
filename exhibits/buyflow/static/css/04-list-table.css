@@ -1,0 +1,137 @@
+/* 04-list-table.css — 목록표 — 고정폭·sticky thead·zebra·행 선택
+   style.css 분할본 (원본 588-696행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 발주/구매서 목록표 — 컬럼 너비 고정 + sticky thead ---------- */
+.list-table {
+  table-layout: fixed;
+  /* overflow 를 visible 로 두어야 thead 의 position: sticky 가 뷰포트 기준으로
+     동작한다. 감싸는 .list-card 에도 같은 이유로 overflow 를 걸지 않는다. */
+  overflow: visible;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+}
+.list-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.list-card > .list-table { border: 0; margin: 0; }
+.list-card > .list-table thead th:first-child { border-top-left-radius: 8px; }
+.list-card > .list-table thead th:last-child  { border-top-right-radius: 8px; }
+.list-card > .list-table tbody tr:last-child td:first-child { border-bottom-left-radius: 8px; }
+.list-card > .list-table tbody tr:last-child td:last-child  { border-bottom-right-radius: 8px; }
+/* 발주/구매 목록 셀 — 수직 컴팩트 (~15% 감소). 텍스트가 wrap 되면 줄
+   수만큼 자동으로 늘어남(line-height 1.3 + padding 으로만 제어, 고정
+   height 없음). */
+.list-table th,
+.list-table td {
+  padding: 5px 8px;
+  line-height: 1.3;
+}
+/* 컬럼 폭 명시가 없는 마스터 목록 등에 쓰는 변종.
+   table-layout 을 auto 로 바꾸고 표 자체 폭도 콘텐츠에 맞춰 줄임.
+   결과: 빈 공간은 표 우측에 남고, 각 셀은 내용 길이만큼만 차지.
+   sticky thead·hover·is-selected 같은 .list-table 의 다른 스타일은 그대로 살아있다. */
+.list-table.list-auto {
+  table-layout: auto;
+  width: auto;
+  min-width: 50%;
+  max-width: 100%;
+}
+.list-table.list-auto th,
+.list-table.list-auto td {
+  padding: 7px 11px;
+}
+.list-table .col-num     { width: var(--col-num-width); text-align: center; white-space: nowrap; }
+.list-table .col-num .count {
+  color: var(--muted); font-size: 11px; font-weight: normal;
+  margin-left: 6px; vertical-align: middle;
+}
+.list-table .col-doc-no  { width: var(--col-doc-no-width); }
+.list-table .col-date    { width: var(--col-date-width); }
+.list-table .col-manager { width: var(--col-manager-width); }
+.list-table .col-due     { width: var(--col-due-width); }
+.list-table .col-count   { width: var(--col-count-width); }
+.list-table .col-amount  { width: var(--col-amount-width); }
+.list-table .col-print   {
+  width: var(--col-print-width);
+  white-space: nowrap;
+  text-align: center;
+}
+.list-table td { overflow-wrap: anywhere; word-break: break-word; }
+.list-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--card-2);
+  /* 헤더 각 셀을 구분하는 옅은 수직선. 마지막 th 는 :last-child 로 제거. */
+  border-right: 1px solid var(--border-2);
+  /* 머리줄은 아래 내용과 같은 쪽으로 — 글자 칸은 왼쪽, 숫자(.num)는 오른쪽, 좁은 표시 칸은 가운데.
+     (예전엔 전부 가운데라 왼쪽 정렬 글자·오른쪽 정렬 금액과 머리줄 위치가 어긋났다, 2026-12-11) */
+  text-align: left;
+  padding: 7px 8px;
+}
+.list-table thead th.num { text-align: right; }
+.list-table thead th:is(.c, .col-num, .col-print, .col-actions, .col-actions-mini) { text-align: center; }
+.list-table thead th:last-child { border-right: 0; }
+/* Zebra striping — 짝수 행에 옅은 회색. 데이터가 많을 때 행 추적이 쉬워짐. */
+.list-table tbody tr:nth-child(even) td {
+  background: color-mix(in oklch, var(--card-2), transparent 50%);
+}
+.list-table tbody tr:hover td {
+  background: color-mix(in oklch, var(--accent-2), transparent 60%);
+}
+/* 선택된 행 — V1 패턴(인디고 톤). hover 시 좀 더 진하게. */
+.list-table tbody tr.is-selected {
+  background: color-mix(in oklch, var(--accent-2), transparent 30%);
+}
+.list-table tbody tr.is-selected:hover {
+  background: var(--accent-2);
+}
+.list-table tbody tr.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* 행 선택 체크박스 — 큰 박스 안에 숫자/체크 표시 */
+.check-num {
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.check-num input {
+  position: absolute;
+  opacity: 0;
+  width: 1px; height: 1px;
+  pointer-events: none;
+}
+.check-num .box {
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px; font-weight: 600;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.check-num:hover .box { border-color: var(--mutest); background: var(--card-2); }
+.check-num input:checked + .box {
+  background: var(--accent); color: var(--on-dark); border-color: var(--accent);
+}
+.check-num input:focus-visible + .box {
+  outline: 2px solid color-mix(in oklch, var(--accent), transparent 60%);
+  outline-offset: 1px;
+}
+
+/* 목록 화면(발주서·구매서·수주·BOM)의 긴 글 칸은 한 줄로 자르고 '…' — 1080p 에서 프로젝트명·품목이 두 줄로 꺾여
+   줄 높이가 들쭉날쭉하던 것 (2026-11-26). 전체 글은 마우스를 올리면 툴팁(js/core/21-cell-title.js). 폰 카드 모양은 29-phone.css. */
+table.one-line td:is(.c-doc, .c-vendor, .c-project, .c-item) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; }
+/* 내용 폭 표(list-auto)는 td 의 overflow-wrap:anywhere 때문에 칸이 글자 하나 폭까지 줄어
+   품목코드·단가가 숫자 중간에서 끊겼다(품목 목록). 숫자·코드·머리줄은 한 줄로 둔다. */
+.list-table.list-auto :is(td.num, .mono, thead th) { white-space: nowrap; }
+/* 표 안 버튼은 줄바꿈 금지 — 지운 전표 '되살리/기' 처럼 두 줄로 쪼개졌다. */
+.list-table :is(button, .btn) { white-space: nowrap; }

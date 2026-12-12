@@ -1,0 +1,179 @@
+/* 14-doc-form.css — 검수배지·라인 체크박스·자동완성 팝업·품목셀·VAT
+   style.css 분할본 (원본 2252-2428행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 입고 검수 배지 + 단가 hint + 라인 hint ---------- */
+.inspect-select {
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+}
+.inspect-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.inspect-pass   { background: color-mix(in oklch, var(--success), transparent 88%); color: var(--success); }
+.inspect-fail   { background: color-mix(in oklch, var(--danger), transparent 88%);  color: var(--danger); }
+.inspect-return { background: color-mix(in oklch, var(--warning), transparent 86%); color: var(--warning); }
+
+.line-hint, .price-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.price-hint { color: var(--muted); }
+/* 단가 변동 경고 — 최근 단가 대비 ±20% 이상 벗어났을 때. */
+.price-hint.drift-warn {
+  color: var(--warning);
+  background: color-mix(in oklch, var(--warning), transparent 86%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+/* ---------- 발주/구매 폼 — 라인 표 체크박스 + 일괄 적용 ---------- */
+.lines-table .col-line-num {
+  width: 48px;
+  text-align: center;
+  vertical-align: middle;
+  padding: 4px;
+}
+.lines-table .col-line-num .check-num .box {
+  width: 26px; height: 26px;
+  font-size: 11px;
+  border-width: 1.5px;
+}
+/* 평소엔 숨김 — 행을 2개 이상 체크하면 JS 가 is-active 를 붙여 나타남. */
+.bulk-apply {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--card-2);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+.bulk-apply.is-active { display: flex; }
+.bulk-apply .bulk-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.bulk-apply input { flex: 1; min-width: 90px; font-size: 12.5px; padding: 4px 8px; }
+.bulk-apply input.num { max-width: 110px; }
+.bulk-apply .btn { padding: 5px 12px; font-size: 12px; }
+
+/* ---------- 구매서 — 발주서에서 가져오기 ---------- */
+.from-order-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.from-order-row select { flex: 1; min-width: 0; }
+
+/* ---------- 자동완성 팝업(custom autocomplete) ----------
+   `list="dl-..."` 가 붙은 input 에 대해 base.html 의 JS 가 활성화한다.
+   브라우저 기본 datalist UI 대신 우리 팝업이 뜨고, 부분 일치 후보를
+   화살표로 고르고 엔터·Tab 으로 채운다. */
+.ac-popup {
+  position: absolute;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(20,21,28,0.12);
+  z-index: 200;
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: none;
+  font-size: 13px;
+  min-width: 180px;
+}
+.ac-popup.is-open { display: block; }
+.ac-item {
+  padding: 7px 12px;
+  cursor: pointer;
+  display: flex; justify-content: space-between; gap: 12px; align-items: center;
+  white-space: nowrap;
+  color: var(--text);
+}
+.ac-item > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ac-item:hover { background: var(--card-2); }
+.ac-item.is-active {
+  background: var(--accent-2);
+  color: var(--accent);
+}
+.ac-item .ac-sub {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.ac-item.is-active .ac-sub { color: var(--accent); opacity: 0.75; }
+.ac-item mark {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  padding: 0;
+}
+.ac-empty {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* ---------- 발주/구매 폼 — 품목 셀(인풋 + 상세 보기 링크) ---------- */
+.item-cell {
+  display: flex; align-items: center; gap: 6px;
+  min-width: 0;
+}
+.item-cell input { flex: 1; min-width: 0; }
+.item-detail-link {
+  flex: 0 0 auto;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--accent);
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+.item-detail-link:hover { background: var(--accent-2); }
+
+/* ---------- 발주/구매 폼 — VAT 합계 카드 ---------- */
+.vat-summary {
+  margin-top: 14px;
+  margin-left: auto;
+  width: 320px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+}
+.vat-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 4px 0;
+  color: var(--text-2);
+}
+.vat-row b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.vat-row.vat-grand {
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 9px;
+  font-size: 14px;
+}
+.vat-row.vat-grand b {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--accent);
+}

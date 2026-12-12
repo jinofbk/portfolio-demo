@@ -1,0 +1,286 @@
+/* 02-shell.css — 사이드바·네비 아이콘·메인 셸
+   style.css 분할본 (원본 94-317행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 사이드바 + 메인 셸 ---------- */
+.shell {
+  display: grid;
+  grid-template-columns: 224px 1fr;
+  min-height: 100vh;
+}
+.side {
+  background: var(--side);
+  border-right: 1px solid var(--border);
+  padding: 12px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 6px 14px;
+  border-bottom: 1px solid var(--border-2);
+  margin-bottom: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+.brand-mark {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+  color: var(--on-dark);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 14px;
+  letter-spacing: -0.02em;
+}
+.brand-text { line-height: 1.2; }
+.brand-name { font-weight: 600; font-size: 13px; letter-spacing: -0.01em; }
+.brand-sub { font-size: 11px; color: var(--muted); }
+
+.nav-section {
+  font-size: 10.5px;
+  color: var(--muted);
+  padding: 10px 8px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+.nav { display: flex; flex-direction: column; gap: 1px; }
+/* PC: 메뉴를 늘 펼침 (popover 의 기본 숨김을 덮어씀). 폰에서만 ≡ 로 여는 서랍. */
+.nav-burger { display: none; }
+.nav-panel { display: contents; }
+.nav-close { display: none; }  /* 폰 서랍에서만 (아래 폰 절) */
+.nav-group > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; border-radius: 5px; }
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-group > summary::after { content: "›"; font-size: 14px; line-height: 1; }
+.nav-group[open] > summary::after { transform: rotate(90deg); }
+.nav-group > summary:hover { color: var(--text); }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  color: var(--text-2);
+  font-size: 14px;
+  text-decoration: none;
+}
+.nav-item:hover { background: var(--card-2); color: var(--text); }
+.nav-item.is-active {
+  background: var(--accent-2);
+  color: var(--accent);
+  font-weight: 500;
+}
+/* 인라인 아이콘 — 버튼/링크 안에서 텍스트 옆에 넣는 작은 아이콘.
+   사용: <span class="i i-search"></span>. light/dark 자동 토글. */
+.i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex: 0 0 auto;
+  opacity: 0.9;
+}
+.i-lg { width: 18px; height: 18px; vertical-align: -4px; }
+.i-search    { background-image: url(/static/icons/light/search.png); }
+.i-print     { background-image: url(/static/icons/light/print.png); }
+.i-excel     { background-image: url(/static/icons/light/doc-download.png); }
+.i-cart      { background-image: url(/static/icons/light/cart.png); }
+.i-doc-check { background-image: url(/static/icons/light/doc-check.png); }
+.i-doc-list  { background-image: url(/static/icons/light/doc-list.png); }
+.i-doc-add   { background-image: url(/static/icons/light/doc-add.png); }
+.i-doc-edit  { background-image: url(/static/icons/light/doc-edit.png); }
+.i-doc-approve { background-image: url(/static/icons/light/doc-approve.png); }
+.i-doc-warn  { background-image: url(/static/icons/light/doc-warn.png); }
+.i-doc-history { background-image: url(/static/icons/light/doc-history.png); }
+.i-doc-link  { background-image: url(/static/icons/light/doc-link.png); }
+.i-doc-upload { background-image: url(/static/icons/light/doc-upload.png); }
+.i-add       { background-image: url(/static/icons/light/add.png); }
+.i-delete    { background-image: url(/static/icons/light/delete.png); }
+.i-refresh   { background-image: url(/static/icons/light/refresh.png); }
+.i-attach    { background-image: url(/static/icons/light/attach.png); }
+.i-settings  { background-image: url(/static/icons/light/settings.png); }
+.i-box       { background-image: url(/static/icons/light/box.png); }
+.i-building  { background-image: url(/static/icons/light/building.png); }
+.i-chart     { background-image: url(/static/icons/light/chart.png); }
+.i-dashboard { background-image: url(/static/icons/light/dashboard.png); }
+.i-user      { background-image: url(/static/icons/light/user.png); }
+.i-bell      { background-image: url(/static/icons/light/bell.png); }
+.i-security  { background-image: url(/static/icons/light/security.png); }
+.i-approve   { background-image: url(/static/icons/light/approve.png); }
+.i-reject    { background-image: url(/static/icons/light/reject.png); }
+.i-filter    { background-image: url(/static/icons/light/filter.png); }
+
+html[data-theme="dark"] .i-search    { background-image: url(/static/icons/dark/search.png); }
+html[data-theme="dark"] .i-print     { background-image: url(/static/icons/dark/print.png); }
+html[data-theme="dark"] .i-excel     { background-image: url(/static/icons/dark/doc-download.png); }
+html[data-theme="dark"] .i-cart      { background-image: url(/static/icons/dark/cart.png); }
+html[data-theme="dark"] .i-doc-check { background-image: url(/static/icons/dark/doc-check.png); }
+html[data-theme="dark"] .i-doc-list  { background-image: url(/static/icons/dark/doc-list.png); }
+html[data-theme="dark"] .i-doc-add   { background-image: url(/static/icons/dark/doc-add.png); }
+html[data-theme="dark"] .i-doc-edit  { background-image: url(/static/icons/dark/doc-edit.png); }
+html[data-theme="dark"] .i-doc-approve { background-image: url(/static/icons/dark/doc-approve.png); }
+html[data-theme="dark"] .i-doc-warn  { background-image: url(/static/icons/dark/doc-warn.png); }
+html[data-theme="dark"] .i-doc-history { background-image: url(/static/icons/dark/doc-history.png); }
+html[data-theme="dark"] .i-doc-link  { background-image: url(/static/icons/dark/doc-link.png); }
+html[data-theme="dark"] .i-doc-upload { background-image: url(/static/icons/dark/doc-upload.png); }
+html[data-theme="dark"] .i-add       { background-image: url(/static/icons/dark/add.png); }
+html[data-theme="dark"] .i-delete    { background-image: url(/static/icons/dark/delete.png); }
+html[data-theme="dark"] .i-refresh   { background-image: url(/static/icons/dark/refresh.png); }
+html[data-theme="dark"] .i-attach    { background-image: url(/static/icons/dark/attach.png); }
+html[data-theme="dark"] .i-settings  { background-image: url(/static/icons/dark/settings.png); }
+html[data-theme="dark"] .i-box       { background-image: url(/static/icons/dark/box.png); }
+html[data-theme="dark"] .i-building  { background-image: url(/static/icons/dark/building.png); }
+html[data-theme="dark"] .i-chart     { background-image: url(/static/icons/dark/chart.png); }
+html[data-theme="dark"] .i-dashboard { background-image: url(/static/icons/dark/dashboard.png); }
+html[data-theme="dark"] .i-user      { background-image: url(/static/icons/dark/user.png); }
+html[data-theme="dark"] .i-bell      { background-image: url(/static/icons/dark/bell.png); }
+html[data-theme="dark"] .i-security  { background-image: url(/static/icons/dark/security.png); }
+html[data-theme="dark"] .i-approve   { background-image: url(/static/icons/dark/approve.png); }
+html[data-theme="dark"] .i-reject    { background-image: url(/static/icons/dark/reject.png); }
+html[data-theme="dark"] .i-filter    { background-image: url(/static/icons/dark/filter.png); }
+
+.side-foot {
+  margin-top: auto;
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 6px;
+  border-top: 1px solid var(--border-2);
+}
+.avatar {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  /* 시안과 같이 navy 바탕 + card 글자 — 다크에서 두 토큰이 함께 뒤집혀
+     대비가 유지된다. white 로 박으면 다크에서 글자가 사라진다. */
+  background: var(--navy);
+  color: var(--card);
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 600;
+  flex: 0 0 auto;
+}
+.side-foot-text {
+  line-height: 1.25;
+  flex: 1;
+  min-width: 0;
+  /* 좁은 폭에서 이름이 세로로 나뉘지 않도록 한 줄로 강제. 넘치면 ... */
+  overflow: hidden;
+}
+.side-foot-name {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-foot-sub {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* side-foot 안 버튼들 — 컴팩트하게 (인박스/테마/비번/로그아웃 4개). */
+.side-foot .theme-toggle,
+.side-foot .logout-btn {
+  padding: 4px 6px;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+/* 로그아웃 + 다크 모드 토글 버튼 (사이드바 풋) — 같은 고스트 스타일. */
+.logout-btn,
+.theme-toggle {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+.logout-btn:hover,
+.theme-toggle:hover { background: var(--card-2); color: var(--text); }
+
+/* ---------- 메인 ---------- */
+.main {
+  background: var(--bg);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  padding: 18px 24px;
+  flex: 1;
+}
+
+/* ---------- 폰 (WireGuard 로 밖에서 접속) ----------
+   사이드바를 위쪽 띠로 접는다: ≡ + 로고 + 알림·로그아웃. 메뉴는 ≡ 로 여는 왼쪽 서랍.
+   이름은 숨김, 통합 검색은 띠 가운데. 본문 여백도 16px 로. */
+@media (max-width: 760px), ((pointer: coarse) and (max-height: 500px)) {
+  /* 행 높이 고정: 안 하면 본문이 짧은 페이지에서 min-height 100vh 남는 공간이 띠까지 늘림 */
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .side {
+    position: sticky; top: 0; z-index: 20;
+    height: auto;
+    flex-direction: row; align-items: center; gap: 2px;
+    overflow: visible;
+    padding: 6px 8px;
+    border-right: 0; border-bottom: 1px solid var(--border);
+  }
+  .side .brand { border: 0; margin: 0; padding: 2px 6px 2px 0; flex: none; }
+  .side .brand-text, .side-foot-text { display: none; }
+  /* 통합 검색은 폰에서도 띠 안에 둠 — 전화 받다가 "어느 사업에 뭐가 몇 개" 를 바로 찾는 곳 (11/11).
+     결과 창은 띠 폭이 아니라 화면 폭 */
+  .side .global-search { flex: 1; min-width: 0; margin: 0 4px; position: static; }
+  .side .global-search input { padding: 9px 8px; font-size: 16px; }
+  .side .global-search-icon { display: none; }
+  .side .global-search-popup { position: fixed; left: 8px; right: 8px; top: 56px; max-height: calc(100dvh - 72px); }
+  .side .gs-sub { white-space: normal; }
+  .nav-burger {
+    display: grid; place-items: center; flex: none;
+    min-width: 40px; min-height: 40px; padding: 0;
+    background: none; border: 0; color: var(--text); font-size: 24px; line-height: 1;
+  }
+  .nav-panel:not(:popover-open) { display: none; }
+  .nav-panel:popover-open {
+    display: block; position: fixed; inset: 0 auto 0 0; margin: 0;
+    width: min(280px, 85vw); height: 100dvh; padding: 10px; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--side); color: var(--text); border: 0; border-right: 1px solid var(--border);
+  }
+  .nav-panel::backdrop { background: rgba(0, 0, 0, .4); }
+  /* 메뉴가 열린 동안 뒤 화면은 안 움직이게 — 메뉴가 짧아 스크롤할 게 없으면 끄는 손짓이 뒤 화면으로 넘어갔다 (11/21) */
+  html:has(.nav-panel:popover-open), body:has(.nav-panel:popover-open) { overflow: hidden; }
+  /* 서랍 안에 늘 1px 넘치게 — 스크롤할 게 없으면 overscroll-behavior 가 안 먹는 브라우저가 있어
+     메뉴 단추를 잡고 끌 때 손짓이 뒤 화면으로 넘어갔다 */
+  /* 메뉴 묶음 높이를 늘리면 아래 묶음이 바닥으로 밀려 가운데가 빈다 — 안 보이는 1px 기둥으로 넘치게만 한다 */
+  .nav-panel:popover-open::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: calc(100% + 1px); pointer-events: none; }
+  /* 서랍 닫기 — ≡ 자리가 서랍에 덮여 다시 누를 수 없었다. 바깥 탭·Esc 도 그대로 됨 */
+  .nav-panel:popover-open .nav-close { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 0 4px auto; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 24px; line-height: 1; }
+  .side .nav-item, .side summary.nav-section { padding: 10px 9px; }
+  .side summary.nav-section { font-size: 14px; font-weight: 400; color: var(--text-2); }
+  .side-foot { margin: 0 0 0 auto; padding: 0 0 0 6px; border-top: 0; flex: none; }
+  main { padding: 14px 16px; }
+  /* 탭·하단 일괄 처리 띠: 글자가 세로로 쪼개지지 않게 한 줄 + 옆 스크롤 */
+  .status-tabs { overflow-x: auto; }
+  .status-tabs .tab, .action-bar .btn { white-space: nowrap; flex: none; }
+  .action-bar { margin: 12px -16px 0; padding: 8px 16px; overflow-x: auto; }
+  .status-tabs, .action-bar { scrollbar-width: none; }
+  /* 제목 한 줄 통째로, 버튼은 그 아래. 폰에서 안 쓰는 것(단축키 표시·로그·엑셀)은 숨김 */
+  .page-head { flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+  .page-head .title-block { flex: 1 1 100%; }
+  .page-head .btn.ghost, .kbd { display: none; }
+  /* 검색 버튼은 탭 줄 오른쪽 끝에 붙여 둠 (필터는 폰에서 접힌 채 시작) */
+  .status-tabs .filter-hint { position: sticky; right: 0; background: var(--bg); padding-left: 8px; white-space: nowrap; flex: none; }
+}
+
+/* Distinct navigation silhouettes, inheriting light/dark/active text colors. */
+.nav-symbol {
+  display: inline-block;
+  width: 20px; height: 20px; flex: 0 0 20px;
+  background-color: currentColor;
+  -webkit-mask: var(--nav-symbol) center / contain no-repeat;
+  mask: var(--nav-symbol) center / contain no-repeat;
+}
+img.brand-mark { display: block; object-fit: contain; background: none; }

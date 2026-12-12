@@ -27,7 +27,7 @@ VARIANTS = [("harness_b", "전후 비교", "견적서 입력·메일 정리·보
 HALLS = [("업무 도구", ("harness_a", "bapl", "b2b", "harness", "forms", "cad", "imp", "dl", "excel")),
          ("음악", ("tabrip", "ocr"))]
 # 직접 만져 보는 전시물: 영상 페이지 → (exhibits/ 아래 폴더, 열렸는지). 열리기 전엔 "준비 중" 표시만
-LIVE = {"bapl": ("buyflow", False), "forms": ("facility", True)}
+LIVE = {"bapl": ("buyflow", True), "forms": ("facility", True)}
 VARIANT_OF = {"harness": VARIANTS}
 HEAD = '<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n' \
        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'

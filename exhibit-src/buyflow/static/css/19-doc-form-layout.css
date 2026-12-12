@@ -1,0 +1,267 @@
+/* 19-doc-form-layout.css — 발주/구매 폼 — 시안 톤 헤더·컴팩트 그리드
+   style.css 분할본 (원본 3014-3271행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- 발주/구매 폼 — 시안 톤 (헤더/섹션/하단 sticky 액션바) ---------- */
+.form-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 14px 4px 12px;
+  border-bottom: 1px solid var(--border-2);
+  margin-bottom: 14px;
+}
+.form-head .crumbs { font-size: 11px; }
+.form-head .form-h1 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 4px 0 0;
+  display: flex; align-items: center; gap: 10px;
+}
+.form-id-chip {
+  display: inline-flex; align-items: center;
+  font-size: 12px; font-weight: 500;
+  color: var(--text-2);
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.form-status-chip { font-size: 11px; }
+
+.order-form-summary {
+  display: flex; align-items: center; gap: 22px;
+  margin: -4px 0 10px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card-2); font-size: 12px;
+}
+.order-form-summary > div { display: flex; align-items: center; gap: 7px; }
+.order-form-summary span { color: var(--muted); }
+.order-form-summary .summary-money { margin-left: auto; }
+.order-form-summary .summary-money b { color: var(--text); font-size: 15px; }  /* 전엔 정의 없는 --primary 라 색이 안 먹었음. 금액이라 빨강 아님 (12/11) */
+.order-aux-details { margin: 0 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.order-aux-details > summary { cursor: pointer; list-style: none; padding: 10px 14px; font-size: 13px; font-weight: 600; }
+.order-aux-details > summary::-webkit-details-marker { display: none; }
+.order-aux-details > summary::before { content: '▸'; margin-right: 7px; color: var(--muted); }
+.order-aux-details[open] > summary::before { content: '▾'; }
+.order-aux-details .aux-hint { margin-left: 8px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.order-aux-details > .card { margin: 0; border-width: 1px 0 0; border-radius: 0; }
+@media (max-width: 720px) {
+  .order-form-summary { flex-wrap: wrap; gap: 8px 16px; }
+  .order-form-summary .summary-money { margin-left: 0; width: 100%; }
+}
+
+/* 섹션 헤더 (h2 + 부제) */
+.section-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 12px; flex-wrap: wrap;
+  margin: -4px 0 12px;
+}
+.section-head h2 { margin: 0; }
+.section-head .section-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* 섹션 제목 옆 ? 배지 — hover 하면 도움말이 브라우저 툴팁으로 뜸.
+   상시 노출 안내문(section-sub) 대신 써서 폼의 시각 노이즈를 줄인다. */
+.info-tip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 15px; height: 15px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 10px; font-weight: 600;
+  cursor: help;
+  vertical-align: 2px;
+  user-select: none;
+}
+.info-tip:hover { color: var(--text); border-color: var(--muted); }
+
+/* 발주/구매 폼 헤더 — 이카운트식 라벨-좌측 2열 정렬.
+   라벨을 고정폭으로 왼쪽에 두면 입력칸 시작점이 세로로 딱 맞아
+   필드가 많아도 표처럼 한눈에 읽힌다. */
+.form-rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 16px;
+  align-items: center;
+  /* embed iframe가 viewport 높이를 물려받아도 행이 세로로 늘어나지 않게 한다. */
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+.form-rows .fr {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: start;
+  gap: 10px;
+  min-width: 0;
+}
+.form-rows .fr > .t {
+  flex: 0 0 82px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.form-rows .fr > input,
+.form-rows .fr > select {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+}
+/* 시안: 폼 안의 섹션 제목은 본문 제목보다 작고 옅다(12.5px/700, text-2). */
+.section-head h2 { font-size: 12.5px; color: var(--text-2); }
+
+/* 품목 표 아래에 '+ 줄 추가' 띠가 이어 붙으므로 표의 아래 모서리는 각지게. */
+.lines-table { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* 날짜는 내용 폭이 정해져 있어 꽉 늘리지 않는다 — 이카운트의 컴팩트한 일자칸 느낌. */
+.form-rows .fr > input[type="date"] { flex: 0 1 170px; }
+/* 코드+이름 쌍 (프로젝트) — 코드는 좁게, 이름이 나머지를 차지. */
+.form-rows .fr > input.pair-code { flex: 0 1 130px; }
+.form-rows .fr.full { grid-column: 1 / -1; }
+.form-rows .fr > .cell-sub { flex: 0 0 auto; }
+/* 좁은 화면(모달 축소 등)에선 1열로. */
+@media (max-width: 720px) {
+  .form-rows { grid-template-columns: 1fr; }
+}
+
+/* 하단 sticky 액션 바 — 합계 + 저장/취소 통합 */
+.form-foot-bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 10px 18px;
+  margin: 16px -18px -18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  z-index: 10;
+  box-shadow: 0 -4px 8px -4px rgba(0,0,0,0.04);
+}
+.form-foot-bar .foot-totals {
+  display: flex; gap: 22px; align-items: baseline;
+  font-size: 12px;
+}
+.foot-total-item {
+  display: inline-flex; gap: 8px; align-items: baseline;
+}
+.foot-total-item > span { color: var(--muted); }
+.foot-total-item > b {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+}
+.foot-total-item.foot-grand { margin-left: 6px; }
+.foot-total-item.foot-grand > span { color: var(--text-2); }
+.foot-total-item.foot-grand > b {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.form-foot-bar .foot-actions {
+  display: flex; gap: 8px;
+}
+
+/* embed 모드(모달 iframe)에선 카드 padding 이 다를 수 있어 보정. */
+.embed .form-foot-bar { margin-left: 0; margin-right: 0; }
+
+/* ---------- 발주/구매 폼 — 컴팩트 그리드 + 표 셀 호버 노출 ---------- */
+/* 기본 정보 영역: 라벨 위 / 입력 아래. minmax 로 가용 폭에 맞춰 자동 줄 바꿈. */
+.grid-compact {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 14px;
+}
+.grid-compact > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.grid-compact > label > input,
+.grid-compact > label > select,
+.grid-compact > label > textarea {
+  width: 100%;
+  font-size: 13px;
+}
+.grid-compact > label.full {
+  grid-column: 1 / -1;
+}
+/* date 인풋은 내용에 비해 폭이 크게 잡힐 수 있어 자체 폭 제한. */
+.grid-compact > label > input[type="date"] {
+  max-width: 200px;
+}
+
+/* 품목 표 — 평소엔 input 테두리/배경 투명, 행 hover 또는 input focus 시 노출.
+   시안의 '깔끔한 표' 느낌. */
+/* 셀 자체의 수직 padding 축소 — 행 높이 약 10% 감소. */
+.lines-table th,
+.lines-table td {
+  padding: 3px 6px;
+  line-height: 1.3;
+}
+/* 헤더 셀 사이 옅은 수직 구분선 — list-table 과 같은 패턴. */
+.lines-table thead th {
+  border-right: 1px solid var(--border-2);
+}
+.lines-table thead th:last-child { border-right: 0; }
+.lines-table tbody td > input[type="text"],
+.lines-table tbody td > input[type="number"],
+.lines-table tbody td > select,
+.lines-table tbody td > .item-cell > input,
+.lines-table tbody td > .item-cell {
+  border-color: transparent;
+  background: transparent;
+  min-height: 28px;
+  padding: 3px 6px;   /* 헤더 필드(30px)보다 한 단계 촘촘하게 */
+  border-radius: 4px;
+  transition: border-color .12s, background .12s;
+}
+.lines-table tbody tr:hover td > input[type="text"],
+.lines-table tbody tr:hover td > input[type="number"],
+.lines-table tbody tr:hover td > select,
+.lines-table tbody tr:hover td > .item-cell > input {
+  border-color: var(--border);
+  background: var(--card);
+}
+.lines-table tbody td > input:focus,
+.lines-table tbody td > select:focus {
+  border-color: var(--accent);
+  background: var(--card);
+}
+/* 품목 표 하단 합계 행 — 수량합·공급가·부가세, 비고 칸엔 합계금액. */
+.lines-table tfoot .lines-total-row td {
+  border-top: 2px solid var(--border);
+  padding: 7px 8px;
+  font-weight: 600;
+  background: var(--card-2);
+}
+.lines-table tfoot .lt-label { text-align: right; color: var(--muted); }
+.lines-table tfoot .lt-grand { text-align: right; white-space: nowrap; }
+.lines-table tfoot .lt-grand b { color: var(--text); }
+
+/* 합계 카드를 폼 하단 sticky bar 로 — 스크롤 중에도 항상 보임. */
+.vat-summary.sticky-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 14px -18px -18px;   /* card 의 padding 만큼 음수 마진으로 가장자리까지 */
+  width: auto;
+  background: var(--card);
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  padding: 10px 18px;
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+  justify-content: flex-end;
+  z-index: 5;
+}
+.vat-summary.sticky-foot .vat-row {
+  padding: 0;
+  display: inline-flex;
+  gap: 8px;
+}

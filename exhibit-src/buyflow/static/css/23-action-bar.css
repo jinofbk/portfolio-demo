@@ -1,0 +1,48 @@
+/* 23-action-bar.css — 선택 행 작업용 sticky 어두운 액션 바
+   style.css 분할본 (원본 3525-3562행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ---------- Sticky 어두운 액션 바 (선택 행 작업) ----------
+   is-idle 일 때 '선택 행이 있어야 의미 있는' 버튼만 시각적으로 dim 처리.
+   click 자체는 막지 않는다 — 핸들러가 자체 안내(alert) 를 띄움. */
+.action-bar.is-idle .selection-dep { opacity: 0.55; }
+.action-bar.is-idle .selection-dep .btn[disabled] {
+  pointer-events: none;
+  cursor: not-allowed;
+}
+.action-bar {
+  /* main 의 좌우 padding(24px) 만큼 음수 마진으로 빼내 화면 폭을 꽉 채운다.
+     시안은 목록 바닥에 붙는 띠 — 떠 있는 알약이 아니다. */
+  position: sticky; bottom: 0;
+  margin: 12px -24px 0;
+  background: var(--ab);
+  color: var(--on-dark);
+  border-radius: 0;
+  padding: 10px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  box-shadow: 0 -6px 20px rgba(11, 37, 69, 0.15);
+}
+.action-bar-l { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
+.action-bar-l b { font-weight: 600; }
+.ab-divider {
+  width: 1px; height: 20px;
+  background: color-mix(in oklch, var(--on-dark), transparent 78%);
+  margin: 0 2px;
+}
+/* 다크 액션 바 안의 버튼 — ghost 는 반투명 흰 테두리, primary 는 흰 배경 */
+.action-bar .btn.ghost {
+  background: color-mix(in oklch, var(--on-dark), transparent 90%);
+  border-color: color-mix(in oklch, var(--on-dark), transparent 82%);
+  color: var(--on-dark);
+}
+.action-bar .btn.ghost:hover:not(:disabled) { background: color-mix(in oklch, var(--on-dark), transparent 82%); }
+.action-bar .btn.ghost:disabled { opacity: 0.5; cursor: not-allowed; }
+.action-bar .kbd { background: color-mix(in oklch, var(--on-dark) 18%, transparent); color: var(--on-dark); border: 0; }
+.action-bar .btn:not(.ghost) {
+  /* 바탕이 고정 흰색이므로 글자도 두 테마 모두 어두운 값이어야 한다.
+     --text 를 쓰면 다크에서 흰 글자 + 흰 바탕이 되어 사라진다. */
+  background: var(--on-dark); color: var(--ab); border-color: var(--on-dark);
+}
+.action-bar .btn:not(.ghost):hover { background: color-mix(in oklch, var(--on-dark) 90%, var(--ab)); }
+/* 선택 0건이면 막대를 아예 숨김 — 막대 안 버튼이 전부 선택이 있어야 쓰는 것인데
+   늘 화면 아래를 덮어 마지막 줄들을 가렸다(2026-12-11 화면 점검). */
+.action-bar.is-idle:has(.selection-dep) { display: none; }

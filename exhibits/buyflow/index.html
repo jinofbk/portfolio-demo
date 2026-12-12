@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>바이플로우 전시 — 김성진 전시관</title>
+  <meta name="description" content="사업별 발주 계획부터 발주서·결재·입고까지 한 흐름으로 보는 구매 업무 앱. 가짜 데이터로 직접 만져 보는 전시물." />
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F4F2EC; color: #17212B;
+      font: 16px/1.6 "Pretendard Variable", "Malgun Gothic", sans-serif; }
+    .box { text-align: center; padding: 24px; }
+    .bar { width: 160px; height: 4px; margin: 16px auto 0; border-radius: 2px; background: #ddd; overflow: hidden; }
+    .bar::after { content: ""; display: block; width: 40%; height: 100%; background: #5E6AD2; animation: go 1s ease-in-out infinite alternate; }
+    @keyframes go { from { transform: translateX(0); } to { transform: translateX(150%); } }
+    a { color: #5E6AD2; }
+  </style>
+</head>
+<body>
+  <div class="box" id="box">
+    <b>바이플로우 전시를 준비하는 중</b>
+    <div class="bar"></div>
+  </div>
+  <script>
+    // 서버 대신 이 폴더의 서비스 워커(sw.js)가 화면을 만든다. 들어올 때마다 가짜 데이터를 처음 상태로 돌린다.
+    (async function () {
+      var box = document.getElementById("box");
+      function fail(msg) { box.innerHTML = "<p>" + msg + "</p><p><a href='../../'>← 전시관으로</a></p>"; }
+      if (!("serviceWorker" in navigator)) return fail("이 브라우저에서는 전시를 열 수 없습니다 (서비스 워커 미지원 · 사생활 보호 모드면 일반 창에서 열어 주세요).");
+      try {
+        var reg = await navigator.serviceWorker.register("sw.js", { scope: "./" });
+        await navigator.serviceWorker.ready;
+        var sw = reg.active || reg.waiting || reg.installing;
+        await new Promise(function (ok) {
+          var ch = new MessageChannel();
+          ch.port1.onmessage = ok;
+          sw.postMessage({ type: "reset" }, [ch.port2]);
+          setTimeout(ok, 3000);
+        });
+        location.replace("app/");
+      } catch (e) {
+        fail("전시를 준비하지 못했습니다: " + e.message);
+      }
+    })();
+  </script>
+</body>
+</html>

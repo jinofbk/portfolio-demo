@@ -1,0 +1,130 @@
+/* 01-tokens.css — 색 토큰·다크모드·폰트·전역 스크롤바
+   style.css 분할본 (원본 1-93행). 파일명 숫자 = 로드 순서 = cascade 순서.
+   순서를 바꾸면 우선순위가 달라진다. 새 파일도 번호로 위치를 정할 것. */
+/* ============================================================
+   buyflow — Claude Design V1 (Linear-inspired) 디자인 시스템
+   - Pretendard + JetBrains Mono
+   - 좌측 사이드바 + 메인 콘텐츠
+   - CSS 변수로 색상 토큰화 (다크모드 대응은 추후)
+   ============================================================ */
+
+/* ---------- 폰트 ---------- */
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ---------- 색상 / 토큰 ---------- */
+/* 색은 'buyflow 리뉴얼' 시안(Claude Design)의 팔레트.
+   울림음향 브랜드 레드(--accent) + 네이비(--navy) 톤. 토큰 이름이 시안과 같으므로
+   여기 값만 바꾸면 전 화면이 따라온다 — 개별 CSS 에 색을 박지 말 것. */
+:root {
+  --bg:          #F3F5F8;
+  --card:        #FFFFFF;
+  --card-2:      #F7F8FA;
+  --border:      #E1E5EB;
+  --border-2:    #ECEFF3;
+  --text:        #0B2545;
+  --text-2:      #3D4A5C;
+  --muted:       #7B8794;
+  --mutest:      #B5BEC9;
+  --accent:      #C1272D;
+  --accent-2:    #FBEBEC;
+  --accent-hover:#A81F25;
+  --navy:        #0B2545;
+  --blue:        #1A6FD6;
+  --blue-2:      #E8F0FC;
+  --success:     #178F52;
+  --success-2:   #E4F5EB;
+  --warning:     #B8741A;
+  --warning-2:   #FCF1E0;
+  --orange:      #D9731A;
+  --orange-2:    #FDEEDF;
+  /* --side 사이드바 바탕, --ab 선택 행 액션 바 — 시안이 본문과 따로 둔 면. */
+  --side:        #FFFFFF;
+  --ab:          #0B2545;
+  /* 시안은 파괴적 동작도 --accent(레드)로 쓰지만, 저장 버튼과 삭제 버튼이
+     같은 빨강이 되면 구분이 사라진다. --danger 는 브랜드 레드보다 밝은
+     경고 계열로 따로 남긴다. */
+  --danger:      #DC4A4A;
+  --danger-hover:#C13F3F;
+  --info:        #1A6FD6;
+  /* 늘 어두운 면(--ab·--accent 채운 단추) 위의 글자·늘 흰 면(로고 칸·액션 바 단추).
+     다크 테마에서도 뒤집지 않는다 — [data-theme=dark] 에 다시 적지 말 것. */
+  --on-dark:     #FFFFFF;
+
+  /* 발주서 목록 등 컬럼 너비 — 라이트·다크 공통, base.html 인라인 JS 와도 연동. */
+  --col-num-width: 110px;
+  --col-doc-no-width: 130px;
+  --col-date-width: 110px;
+  --col-manager-width: 70px;
+  --col-due-width: 105px;
+  --col-count-width: 70px;
+  --col-amount-width: 120px;
+  --col-print-width: 56px;
+
+  /* 브라우저가 그리는 부분(숫자 칸 위아래 단추·날짜 고르기·스크롤바)은 바플 테마를 따름.
+     전엔 light dark 라 윈도우가 어두운 모드면 밝은 화면에 검은 단추가 떴음 (2026-11-23) */
+  color-scheme: light;
+}
+
+/* 다크 모드 — V1 핸드오프 토큰. 사이드바 풋의 ◐ 버튼으로 [data-theme="dark"] 전환. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:          #0E141C;
+  --card:        #151D28;
+  --card-2:      #1B2431;
+  --border:      #253141;
+  --border-2:    #1F2937;
+  --text:        #E8EDF4;
+  --text-2:      #B6C1CF;
+  --muted:       #7F8CA0;
+  --mutest:      #4E5B6C;
+  --accent:      #E5484D;
+  --accent-2:    #3A1B1F;
+  --accent-hover:#F06A6E;
+  /* 다크에서 --navy 는 '본문과 대비되는 짙은 면' 이 아니라 밝은 글자색이 된다
+     (시안 그대로) — 네이비를 배경으로 쓰는 곳은 --ab 를 쓸 것. */
+  --navy:        #E8EDF4;
+  --blue:        #6FA3F0;
+  --blue-2:      #1B2C45;
+  --success:     #4CC38A;
+  --success-2:   #173428;
+  --warning:     #E0A65A;
+  --warning-2:   #3A2E1A;
+  --orange:      #F0904A;
+  --orange-2:    #3A2616;
+  --side:        #111923;
+  --ab:          #1B2431;
+  --danger:      #E87878;
+  --danger-hover:#F09090;
+  --info:        #6FA3F0;
+}
+
+* { box-sizing: border-box; }
+
+/* 전역 스크롤바 — 브라우저 기본(굵은 회색) 대신 얇은 막대. 상속되므로
+   페이지·모달 iframe·표 안 스크롤 전부에 적용 (전 화면 공용). */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--mutest), transparent 25%) transparent;
+}
+
+body {
+  margin: 0;
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+               'Segoe UI', Roboto, 'Malgun Gothic', '맑은 고딕', sans-serif;
+  font-feature-settings: 'tnum' on, 'ss06' on;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mono, .v1-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-feature-settings: 'tnum' on;
+  font-size: 0.92em;
+  letter-spacing: -0.01em;
+}
