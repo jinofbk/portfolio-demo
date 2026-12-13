@@ -1,4 +1,4 @@
-// 조립 순서 보기: buttonbox.glb(몸체, 조립된 자리) + buttonbox.json(검사를 통과한 걸음). exhibit-src/asm/buttonbox.py 가 만든다.
+// 유로트럭 버튼박스 조립:buttonbox.glb(몸체, 조립된 자리) + buttonbox.json(검사를 통과한 걸음). exhibit-src/asm/buttonbox.py 가 만든다.
 // 걸음 i 에서: 0..i 걸음의 몸체는 보이고, i 걸음의 몸체는 강조색으로 들어오는 방향에서 미끄러져 들어온다. 앞으로 올 몸체는 흐리게.
 // three.js 는 vendor/three-0.170.0 (index.html 의 importmap). 빌드 단계 없음
 import * as THREE from "three";

@@ -23,12 +23,15 @@ PAGES = [("harness_a", "하루의 업무가 일일보고로", "견적 메일·�
          ("ocr", "악보 사진 → 악보 파일", "종이 악보를 손으로 입력하기 힘들어서 만든 프로그램: 폰으로 찍으면 악보 파일이 됨 (개인 프로젝트, 요약 데모)"),
          ("b2b", "현장 IP 관리 앱", "PC 설치·교체·유지보수용 CRM, 코딩 공부 없이 Gemini CLI로 만든 첫 앱의 실제 화면 (데이터는 가상)")]
 # 영상 없이 체험만 있는 전시물: (폴더, 이름, 설명). 목록 그림은 img/preview_<폴더>.jpg (360x640)
-NO_VIDEO = [("asm", "조립 순서 보기", "직접 설계한 게임용 버튼박스 케이스를 3D로 한 단계씩 조립해 봄. 뚜껑을 덮을 때 버튼 뒷부분이 기판에 닿지 않는지 충돌 검사로 확인 (개인 실험)")]
+NO_VIDEO = [("asm", "유로트럭 버튼박스 조립", "직접 설계한 게임용 버튼박스 케이스를 3D로 한 단계씩 조립해 봄. 뚜껑을 덮을 때 버튼 뒷부분이 기판에 닿지 않는지 충돌 검사로 확인 (개인 실험)"),
+            ("pitch", "청음 연습", "운전하면서 귀 훈련을 하려고 만든 웹앱. 계이름·음정·코드·선율·EQ 문제를 내고, 생각할 시간을 준 뒤 답을 말해 줌 (개인 프로젝트)")]
+# 이 저장소 밖에 있는 전시물의 주소 (나머지 체험은 exhibits/<폴더>/)
+OUTSIDE = {"pitch": "/pitch-trainer/"}
 VARIANTS = [("harness_b", "전후 비교", "견적서 입력·메일 정리·보고를 전후로 비교합니다."),
             ("harness_c", "확인과 결재", "사람이 확인하는 지점을 따라갑니다.")]
 # 전시관 분야(이 순서로 보임). 전시물이 없는 분야는 칸을 만들지 않는다
 HALLS = [("업무 도구", ("harness_a", "bapl", "b2b", "harness", "forms", "cad", "imp", "dl", "excel")),
-         ("음악", ("tabrip", "ocr")),
+         ("음악", ("tabrip", "ocr", "pitch")),
          ("설계 실험", ("asm",))]
 # 직접 만져 보는 전시물: 영상 페이지 → exhibits/ 아래 폴더. 대표 카드 화면은 img/shot_<폴더>.jpg (capture_shots.py 로 찍음)
 LIVE = {"bapl": "buyflow", "forms": "facility"} | {k: k for k, *_ in NO_VIDEO}
@@ -98,8 +101,9 @@ def row(page, hall):
     more = ""
     if page in VARIANT_OF:
         more = '<small>다른 구성: ' + " · ".join(f'<a href="{p}.html">{n}</a>' for p, n, _ in VARIANT_OF[page]) + '</small>'
-    live = f'<a class="tag" href="exhibits/{LIVE[page]}/" aria-label="{name} 체험해 보기">체험</a>' if page in LIVE else ""
-    href, v = (f"{page}.html", '<span class="v" aria-hidden="true">영상 →</span>') if page in VIDEO else (f"exhibits/{LIVE[page]}/", "")
+    url = OUTSIDE.get(page) or f"exhibits/{LIVE.get(page)}/"
+    live = f'<a class="tag" href="{url}" aria-label="{name} 체험해 보기">체험</a>' if page in LIVE else ""
+    href, v = (f"{page}.html", '<span class="v" aria-hidden="true">영상 →</span>') if page in VIDEO else (url, "")
     return f'''      <li data-hall="{hall}" data-live="{int(page in LIVE)}" data-video="{int(page in VIDEO)}">
         <img src="img/preview_{page}.jpg" width="54" height="96" alt="" loading="lazy">
         <span class="txt"><a class="main" href="{href}">{name}</a><span>{desc}</span>{more}</span>
@@ -255,7 +259,7 @@ footer a {{ color: inherit }}
 <main>
   <header class="site"><a href="https://jinofbk.com/">김성진</a><span>jinofbk.com/portfolio-demo</span></header>
   <section class="top">
-    <div><h1>전시관</h1><p>반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구를 모았습니다.</p></div>
+    <div><h1>전시관</h1><p>반복 업무를 자동으로 바꾸려고 만든 앱과, 음악을 하다 필요해서 만든 도구, 취미로 만든 것을 모았습니다.</p></div>
     <figure class="count">{pixel_number(len(ALL), f"전시물 {len(ALL)}점")}<figcaption>전시물 {len(ALL)}점 · 체험 {n_live} · 영상 {n_video}</figcaption></figure>
   </section>
   <section aria-labelledby="feat-h">
