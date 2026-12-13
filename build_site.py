@@ -190,69 +190,70 @@ OG_TAGS = f'''<meta property="og:type" content="website">
 <style>
 /* jinofbk.com 홈과 같은 톤: 검은 종이, 명조 제목, 픽셀 숫자. 노란색(--try)은 체험 표시와 '체험해 보기'에만 */
 :root {{ color-scheme: dark; --paper: #0e0e0d; --ink: #ecebe6; --soft: #a9a8a2; --dim: #8a8984; --faint: #6b6a66; --edge: #262624;
-  --card: #161615; --frame: #33332f; --btn: #3a3a37; --try: #ffd84a; --press: 0 -1px 1px rgba(0, 0, 0, .95), 0 1px 0 rgba(255, 255, 255, .09);
+  --card: #161615; --frame: #33332f; --try: #ffd84a; --press: 0 -1px 1px rgba(0, 0, 0, .95), 0 1px 0 rgba(255, 255, 255, .09);
   --serif: "Noto Serif KR", "Nanum Myeongjo", serif; --mono: "IBM Plex Mono", Consolas, monospace }}
 body {{ margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
-  padding: 40px max(5vw, 16px, env(safe-area-inset-right)) 64px max(5vw, 16px, env(safe-area-inset-left)) }}
+  padding: 32px max(5vw, 16px, env(safe-area-inset-right)) 64px max(5vw, 16px, env(safe-area-inset-left)) }}
 main {{ max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px }}
 [hidden] {{ display: none !important }}   /* 필터로 숨긴 줄·묶음 (아래 display 규칙보다 앞서게) */
 a {{ color: var(--ink) }}
-a:focus-visible, button:focus-visible {{ outline: 2px solid var(--ink); outline-offset: 2px }}
-.site {{ display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--edge); padding-bottom: 18px }}
-.site a {{ font: 900 22px/1.2 var(--serif); letter-spacing: .5em; text-decoration: none; text-shadow: var(--press) }}
+a:focus-visible, button:focus-visible, select:focus-visible {{ outline: 2px solid var(--ink); outline-offset: 2px }}
+.site {{ display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--edge); padding-bottom: 8px }}
+.site a {{ font: 900 20px/44px var(--serif); letter-spacing: .5em; text-decoration: none; text-shadow: var(--press) }}
 .site span, .count figcaption {{ font: 13px var(--mono); color: var(--dim) }}
 .top {{ display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 40px }}
-.top div {{ display: flex; flex-direction: column; gap: 18px; max-width: 640px }}
+.top div {{ display: flex; flex-direction: column; gap: 16px; max-width: 640px }}
 h1 {{ margin: 0; font: 900 52px/1.1 var(--serif); letter-spacing: .3em; text-shadow: var(--press) }}
-.top p {{ margin: 0; font-size: 19px; word-break: keep-all }}
-.count {{ margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-end }}
+.top p {{ margin: 0; font-size: 20px; word-break: keep-all }}
+.count {{ margin: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-end }}
 .count svg {{ display: block; max-width: 100%; height: auto }}
 .count figcaption {{ color: var(--soft) }}
-section {{ display: flex; flex-direction: column; gap: 18px }}
+section {{ display: flex; flex-direction: column; gap: 16px }}
 .head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap }}
-h2 {{ margin: 0; font-size: 22px; font-weight: 700 }}
-.head span {{ font-size: 15px; color: var(--soft); word-break: keep-all }}
+h2 {{ margin: 0; font-size: 20px; font-weight: 700 }}
+.head span {{ font-size: 14px; color: var(--soft); word-break: keep-all }}
 .feats {{ display: grid; gap: 24px; grid-template-columns: repeat({len(FEATURED)}, minmax(0, 1fr)) }}
 .feat {{ background: var(--card); border: 1px solid var(--edge); display: flex; flex-direction: column }}
-.shot {{ margin: 20px 20px 0; border: 1px solid var(--frame); background: var(--ink); box-shadow: 0 16px 28px -14px rgba(0, 0, 0, .9); overflow: hidden }}
+.shot {{ margin: 16px 16px 0; border: 1px solid var(--frame); background: var(--ink); overflow: hidden }}
 .shot img {{ display: block; width: 100%; height: auto; aspect-ratio: 1280 / 764; object-fit: cover; object-position: left top }}
-.feat .body {{ padding: 20px; display: flex; flex-direction: column; gap: 6px; flex: 1 }}
-.feat b {{ font-size: 24px }}
-.feat span {{ color: var(--soft); font-size: 15px; word-break: keep-all }}
-.feat p {{ margin: auto 0 0; padding-top: 16px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap }}
-.try {{ background: var(--try); color: var(--paper); font-weight: 700; font-size: 17px; text-decoration: none; padding: 12px 22px }}
+.feat .body {{ padding: 16px; display: flex; flex-direction: column; gap: 6px; flex: 1 }}
+.feat b {{ font-size: 20px }}
+.feat span {{ color: var(--soft); font-size: 14px; word-break: keep-all }}
+.feat p {{ margin: auto 0 0; padding-top: 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap }}
+.try {{ background: var(--try); color: var(--paper); font-weight: 700; font-size: 16px; text-decoration: none; padding: 12px 24px }}
 .try:hover {{ filter: brightness(1.06) }}
-.vid {{ font: 13px var(--mono); color: var(--soft); text-decoration: none }}
+.vid {{ font: 13px/44px var(--mono); color: var(--soft); text-decoration: none }}
 .vid:hover {{ color: var(--ink) }}
-.all {{ gap: 28px }}
+.all {{ gap: 32px }}
 .all .head {{ flex-direction: column; align-items: stretch; gap: 12px; border-top: 1px solid var(--edge); padding-top: 24px }}
 .filters {{ display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap }}
-.filters div {{ display: flex; gap: 8px; flex-wrap: wrap }}
-.filters button {{ font: inherit; font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 16px; cursor: pointer;
-  border: 1px solid var(--btn); background: transparent; color: var(--ink) }}
-.filters button[aria-pressed="true"] {{ background: var(--ink); border-color: var(--ink); color: var(--paper) }}
-.hall {{ display: flex; flex-direction: column; gap: 14px }}
-h3 {{ margin: 0; font-size: 18px; font-weight: 700 }}
+.filters div {{ display: flex; gap: 8px; min-width: 0 }}   /* 늘 한 줄. 안 들어가는 단추는 아래 스크립트가 "더보기"로 접음 */
+.filters button, .filters select {{ flex: none; box-sizing: border-box; font: 500 14px/1.6 "IBM Plex Sans KR", "Malgun Gothic", sans-serif; height: 44px; padding: 0 16px; cursor: pointer;
+  border: 1px solid var(--faint); border-radius: 0; background: var(--paper); color: var(--ink) }}
+.filters button[aria-pressed="true"], .filters select.on {{ background: var(--ink); border-color: var(--ink); color: var(--paper) }}
+.hall {{ display: flex; flex-direction: column; gap: 12px }}
+h3 {{ margin: 0; font-size: 16px; font-weight: 700 }}
 h3 small {{ font: 400 13px var(--mono); color: var(--dim); margin-left: 12px }}
 .rows {{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; border-top: 1px solid var(--edge) }}
-.rows li {{ position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 2px; border-bottom: 1px solid var(--edge) }}
+.rows li {{ position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--edge) }}
 .rows img {{ display: block; width: 54px; height: 96px; object-fit: cover; filter: grayscale(1) contrast(1.05); opacity: .85 }}
 .txt {{ display: flex; flex-direction: column; gap: 2px; min-width: 0 }}
 .txt span, .txt small {{ font-size: 14px; color: var(--soft); word-break: keep-all }}
-.main {{ font-size: 17px; font-weight: 500; text-decoration: none }}
+.main {{ font-size: 16px; font-weight: 500; text-decoration: none }}
 .main::after {{ content: ""; position: absolute; inset: 0 }}   /* 줄 어디를 눌러도 영상 데모로 */
 .txt small a, .tag {{ position: relative; z-index: 1 }}
+.txt small a::after, .tag::after {{ content: ""; position: absolute; inset: -12px 0 }}   /* 보이는 크기는 그대로, 누르는 높이만 44px 넘게 */
 .end {{ display: flex; flex-direction: column; align-items: flex-end; gap: 6px; white-space: nowrap }}
-.tag {{ background: var(--try); color: var(--paper); font-size: 13px; font-weight: 700; padding: 3px 10px; text-decoration: none }}
+.tag {{ background: var(--try); color: var(--paper); font-size: 13px; font-weight: 700; padding: 2px 8px; text-decoration: none }}
 .tag:hover {{ filter: brightness(1.06) }}
-.v {{ font: 13px var(--mono); color: var(--faint) }}
+.v {{ font: 13px var(--mono); color: var(--dim) }}
 .rows li:hover .v {{ color: var(--ink) }}
 .rows li:hover img {{ opacity: 1 }}
 .empty {{ margin: 0; color: var(--soft) }}
-footer {{ font: 13px var(--mono); color: var(--faint) }}
-footer a {{ color: inherit }}
+footer {{ font: 13px var(--mono); color: var(--dim) }}
+footer a {{ color: inherit; padding-block: 16px }}
 @media (max-width: 720px) {{ .feats, .rows {{ grid-template-columns: minmax(0, 1fr) }} .top {{ flex-direction: column; align-items: flex-start }}
-  .count {{ align-items: flex-start }} h1 {{ font-size: 40px }} }}
+  .count {{ align-items: flex-start }} h1 {{ font-size: 40px }} .filters select {{ font-size: 16px }} }}   /* 고르는 칸이 16px 보다 작으면 폰이 화면을 확대함 */
 </style>
 </head>
 <body>
@@ -280,11 +281,34 @@ footer a {{ color: inherit }}
 (function () {{
   var f = document.querySelector(".filters"), cur = {{ kind: "all", hall: "all" }};
   f.hidden = false;
-  f.addEventListener("click", function (e) {{
-    var b = e.target.closest("button"); if (!b) return;
-    var key = b.dataset.kind ? "kind" : "hall";
-    cur[key] = b.dataset[key];
-    b.parentNode.querySelectorAll("button").forEach(function (x) {{ x.setAttribute("aria-pressed", String(x === b)); }});
+  var rows = [].map.call(f.children, function (d) {{
+    var s = document.createElement("select"); s.hidden = true; s.setAttribute("aria-label", d.getAttribute("aria-label") + " 더보기"); d.appendChild(s);
+    return {{ d: d, s: s, key: d.querySelector("button").dataset.kind ? "kind" : "hall", b: [].slice.call(d.querySelectorAll("button")) }};
+  }});
+  // 한 줄에 들어가는 만큼만 단추로 두고 넘치는 것은 "더보기" 하나로 접는다. 몇 개를 꺼낼지는 화면 폭이 정한다
+  function fit() {{
+    rows.forEach(function (r) {{
+      r.b.forEach(function (b) {{ b.hidden = false; }}); r.s.hidden = true;
+      for (var i = r.b.length - 1; i > 0 && r.d.scrollWidth > r.d.clientWidth; i--) {{
+        r.b[i].hidden = true; r.s.hidden = false;
+        r.s.innerHTML = '<option value="">더보기</option>';
+        r.b.slice(i).forEach(function (b) {{ r.s.add(new Option(b.textContent, b.dataset[r.key])); }});
+      }}
+      mark(r);
+    }});
+  }}
+  function mark(r) {{   // 고른 것 표시. 접힌 것을 골랐으면 고르는 칸이 켜진다
+    r.b.forEach(function (b) {{ b.setAttribute("aria-pressed", String(b.dataset[r.key] === cur[r.key])); }});
+    r.s.value = cur[r.key]; if (r.s.selectedIndex < 0) r.s.value = "";
+    r.s.classList.toggle("on", !r.s.hidden && r.s.value !== "");
+  }}
+  rows.forEach(function (r) {{
+    r.d.addEventListener("click", function (e) {{ var b = e.target.closest("button"); if (b) pick(r, b.dataset[r.key]); }});
+    r.s.addEventListener("change", function () {{ pick(r, r.s.value || cur[r.key]); }});
+  }});
+  fit(); addEventListener("resize", fit); if (document.fonts) document.fonts.ready.then(fit);
+  function pick(r, v) {{
+    cur[r.key] = v; mark(r);
     var any = false;
     document.querySelectorAll(".hall").forEach(function (h) {{
       var n = 0;
@@ -295,7 +319,7 @@ footer a {{ color: inherit }}
       h.hidden = !n; h.querySelector("h3 small").textContent = n + "점"; any = any || n > 0;
     }});
     document.querySelector(".empty").hidden = any;
-  }});
+  }}
 }})();
 </script>
 </body>

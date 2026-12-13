@@ -1,0 +1,20 @@
+{
+  "name": "전시관",
+  "scene": "홈피나 카톡 링크로 처음 들어와서, 만든 것 가운데 하나를 골라 눌러 보거나 영상으로 본다.",
+  "ref": ["https://jinofbk.com/", "https://jinofbk.com/lab/"],
+  "code": ["build_site.py"],
+  "pages": [
+    {
+      "name": "전시관",
+      "url": "https://jinofbk.com/portfolio-demo/",
+      "dist": "docs",
+      "states": [
+        { "name": "음악만", "do": "const b=document.querySelector('[data-hall=\"음악\"]'),s=b.parentNode.querySelector('select');if(b.hidden){s.value='음악';s.dispatchEvent(new Event('change'))}else b.click();document.querySelector('.filters').scrollIntoView()", "expect": "[...document.querySelectorAll('.hall')].filter(h=>!h.hidden).length===1" }
+      ]
+    }
+  ],
+  "skip": [
+    { "sel": "h1", "kinds": ["글자 크기", "굵기", "글자 꾸미기"], "why": "홈피와 같은 명조 제목. 소개 페이지 예외" },
+    { "sel": ".site a", "kinds": ["굵기", "글자 꾸미기"], "why": "홈피의 이름 글씨를 그대로 줄인 것" }
+  ]
+}
